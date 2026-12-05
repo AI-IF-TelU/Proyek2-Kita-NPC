@@ -4,7 +4,7 @@ Baseline 5 Desember 2026. Periksa sumber, versi, dan izin penggunaan data.
 
 | ID tugas | Status | Bukti atau commit | Handoff atau penghambat |
 | --- | --- | --- | --- |
-| DATA-01 | Siap ditinjau | [Laporan audit](../../data/audit/DATA-01-audit.md) · [inventaris](../../data/audit/source_inventory.json) · branch `dianne/data-01-audit`, belum dikomit | **Penghambat:** izin distribusi data LIGHT belum jelas (mirror tanpa lisensi, MIT resmi hanya untuk kode). Perlu keputusan tim sebelum DATA-02 memakai LIGHT. |
+| DATA-01 | Siap ditinjau | [Laporan audit](../../data/audit/DATA-01-audit.md) · [inventaris](../../data/audit/source_inventory.json) · commit `8526335` di branch `dianne/data-01-audit` (belum di-push) | **Penghambat:** izin distribusi data LIGHT belum jelas (mirror tanpa lisensi, MIT resmi hanya untuk kode). Perlu keputusan tim sebelum DATA-02 memakai LIGHT. |
 | DATA-02 | Belum mulai | — | — |
 | DATA-03 | Belum mulai | — | — |
 | DATA-04 | Belum mulai | — | — |
@@ -33,6 +33,7 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 - Catatan DATA-03:
   - Nama karakter NPC berulang sekitar 20× per karakter (101 nama unik), sehingga split perlu dikelompokkan per karakter.
   - Persona LIGHT tumpang tindih di antara split resmi.
-- Langkah berikut: keputusan tim soal sumber dan izin LIGHT, lalu DATA-02.
+- Commit: `8526335783904adf12fa5ed9430c3515420c4146` di branch `dianne/data-01-audit`, belum di-push dan belum ada PR.
+- Langkah berikut: push, lalu buka PR untuk ditinjau. Setelah itu keputusan tim soal sumber dan izin LIGHT, lalu DATA-02.
 
 [Checklist Dianne](../tugas/dianne.md) · [Log AI Dianne](../log-ai/dianne.md)
