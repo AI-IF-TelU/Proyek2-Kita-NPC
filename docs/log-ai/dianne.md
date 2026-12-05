@@ -27,7 +27,7 @@ Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau meng
   - `test_audit.py`: fixture emote diganti teks sintetis, karena versi pertama memuat satu ucapan asli LIGHT dan satu potongannya. Ditambah tes `map_to_info`.
   - `check_no_light_text.py` (baru): pemeriksa teks LIGHT memakai shingle 6 kata dan kecocokan persis, dengan kontrol positif.
   - Tes setelah revisi: `unittest` 17 tes OK. Audit dua kali menghasilkan exit 0, `checksum: COCOK`, dan inventaris identik. `check_no_light_text.py` tidak menemukan teks LIGHT.
-- Commit kode terverifikasi: `8526335783904adf12fa5ed9430c3515420c4146` (`feat(data): audit dua sumber data (DATA-01)`) di branch `dianne/data-01-audit`. Author dan committer: Dianne. Belum di-push dan belum ada PR.
+- Commit kode terverifikasi: `8526335783904adf12fa5ed9430c3515420c4146` (`feat(data): audit dua sumber data (DATA-01)`) di branch `dianne/data-01-audit`. Author dan committer: Dianne. Sudah di-push. PR: [#2](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/2).
 
 ### Prompt asli tersanitasi
 
