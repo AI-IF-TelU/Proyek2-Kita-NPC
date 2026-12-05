@@ -1,0 +1,320 @@
+{
+  "sample_seed": 20261205,
+  "samples_per_split": 5,
+  "sources": {
+    "light_dap_exp": {
+      "access": {
+        "disabled": false,
+        "gated": false,
+        "private": false
+      },
+      "audit": {
+        "cross_split_overlap": {
+          "identical_dialogue": {},
+          "identical_self_persona": {
+            "test+train": 425,
+            "test+train+valid": 383,
+            "test+valid": 1,
+            "train+valid": 160
+          },
+          "same_setting_name": {
+            "test+train": 195,
+            "test+train+valid": 282,
+            "train+valid": 58
+          }
+        },
+        "rows_per_split": {
+          "test": 2000,
+          "train": 17075,
+          "valid": 1000
+        },
+        "schema": [
+          "task: string",
+          "setting: struct<description: string, name: string>",
+          "characters: struct<partner_name: string, self_name: string, self_persona: string>",
+          "dialogue: list<element: string>"
+        ],
+        "splits": {
+          "test": {
+            "defect_rows": {
+              "turns_0_1": 31
+            },
+            "emote_candidate_utterances": {
+              "asterisk": 314,
+              "parenthesis": 50,
+              "parlai_tag": 8,
+              "square_bracket": 30
+            },
+            "exact_dialogue_dup_rows": 0,
+            "length_histogram": {
+              "0": 31,
+              "10": 26,
+              "12": 1798,
+              "2": 36,
+              "4": 43,
+              "6": 32,
+              "8": 34
+            },
+            "name_mention_parity": {
+              "partner_named_even": 1014,
+              "partner_named_odd": 479,
+              "self_named_even": 479,
+              "self_named_odd": 852
+            },
+            "null_or_empty_fields": {},
+            "rows": 2000,
+            "rows_with_emote_candidate": 199,
+            "same_dialogue_two_perspectives": 0,
+            "task_values": {
+              "speech": 2000
+            },
+            "utterance_chars": {
+              "max": 652,
+              "median": 71,
+              "min": 1,
+              "n": 22544
+            },
+            "utterances_per_dialogue": {
+              "max": 12,
+              "median": 12,
+              "min": 0,
+              "n": 2000
+            }
+          },
+          "train": {
+            "defect_rows": {
+              "turns_0_1": 703
+            },
+            "emote_candidate_utterances": {
+              "action_prefix": 2,
+              "asterisk": 1629,
+              "parenthesis": 296,
+              "parlai_tag": 32,
+              "square_bracket": 21
+            },
+            "exact_dialogue_dup_rows": 0,
+            "length_histogram": {
+              "0": 703,
+              "10": 209,
+              "12": 15014,
+              "2": 377,
+              "4": 252,
+              "6": 288,
+              "8": 232
+            },
+            "name_mention_parity": {
+              "partner_named_even": 8023,
+              "partner_named_odd": 3632,
+              "self_named_even": 3618,
+              "self_named_odd": 6685
+            },
+            "null_or_empty_fields": {},
+            "rows": 17075,
+            "rows_with_emote_candidate": 1101,
+            "same_dialogue_two_perspectives": 5,
+            "task_values": {
+              "speech": 17075
+            },
+            "utterance_chars": {
+              "max": 646,
+              "median": 66,
+              "min": 1,
+              "n": 187604
+            },
+            "utterances_per_dialogue": {
+              "max": 12,
+              "median": 12,
+              "min": 0,
+              "n": 17075
+            }
+          },
+          "valid": {
+            "defect_rows": {
+              "turns_0_1": 22
+            },
+            "emote_candidate_utterances": {
+              "asterisk": 108,
+              "parenthesis": 7,
+              "square_bracket": 3
+            },
+            "exact_dialogue_dup_rows": 0,
+            "length_histogram": {
+              "0": 22,
+              "10": 23,
+              "12": 891,
+              "2": 17,
+              "4": 15,
+              "6": 13,
+              "8": 19
+            },
+            "name_mention_parity": {
+              "partner_named_even": 544,
+              "partner_named_odd": 235,
+              "self_named_even": 233,
+              "self_named_odd": 443
+            },
+            "null_or_empty_fields": {},
+            "rows": 1000,
+            "rows_with_emote_candidate": 67,
+            "same_dialogue_two_perspectives": 1,
+            "task_values": {
+              "speech": 1000
+            },
+            "utterance_chars": {
+              "max": 565,
+              "median": 68,
+              "min": 2,
+              "n": 11246
+            },
+            "utterances_per_dialogue": {
+              "max": 12,
+              "median": 12,
+              "min": 0,
+              "n": 1000
+            }
+          }
+        }
+      },
+      "card_license": null,
+      "checksums_ok": true,
+      "files": {
+        "data/test-00000-of-00001.parquet": {
+          "checksum_match": true,
+          "git_blob_sha1": "2bb2a1489eee931d66cd047509d3f0bca11f7db5",
+          "remote_blob_id": "b7678eb33abe085e00fe92377f94c932d7c88e24",
+          "remote_lfs_sha256": "93f977b0144362ede135ba54792a1a7b5cdd746b0bb72b407c8a1d949b474345",
+          "remote_size": 977853,
+          "sha256": "93f977b0144362ede135ba54792a1a7b5cdd746b0bb72b407c8a1d949b474345",
+          "size_bytes": 977853,
+          "split": "test"
+        },
+        "data/train-00000-of-00001.parquet": {
+          "checksum_match": true,
+          "git_blob_sha1": "caa7a9f9185d8d7de991ec8eaba3c6880c6604f0",
+          "remote_blob_id": "7f19a923318151bbbd2ed961911a522270e33912",
+          "remote_lfs_sha256": "443a900f5756e02f53c592da7df772a04adcdd1b9fb971edb3f4c0d37b966503",
+          "remote_size": 8121470,
+          "sha256": "443a900f5756e02f53c592da7df772a04adcdd1b9fb971edb3f4c0d37b966503",
+          "size_bytes": 8121470,
+          "split": "train"
+        },
+        "data/valid-00000-of-00001.parquet": {
+          "checksum_match": true,
+          "git_blob_sha1": "69e5f72b2172658d0f977296e6c9d5322e555406",
+          "remote_blob_id": "5f5b26ca4ef10b0d0aa40d9cb45bbb1a90f27272",
+          "remote_lfs_sha256": "11a7a64904b69212933f92b52f9c2ee80225f8080addfb321c7b94e43287923d",
+          "remote_size": 480613,
+          "sha256": "11a7a64904b69212933f92b52f9c2ee80225f8080addfb321c7b94e43287923d",
+          "size_bytes": 480613,
+          "split": "valid"
+        }
+      },
+      "license_tags": [],
+      "repo_id": "dap-exp/light_dialog",
+      "revision": "71a32a9923578c08c93821aaa645d5dbe87531eb",
+      "url": "https://huggingface.co/datasets/dap-exp/light_dialog"
+    },
+    "npc_dialogue_v2": {
+      "access": {
+        "disabled": false,
+        "gated": false,
+        "private": false
+      },
+      "audit": {
+        "blank_lines": 0,
+        "card_claim_conversations": 1688,
+        "defect_rows": {
+          "empty_message": 3
+        },
+        "duplicates": {
+          "character_names_repeated": 99,
+          "character_names_unique": 101,
+          "exact_conversation_dup_rows": 0,
+          "rows_in_repeated_names": 1687,
+          "same_first_user_message_dup_rows": 0
+        },
+        "empty_message_count": 4,
+        "file_lines": 1689,
+        "generated_info": {
+          "keys": {
+            "Character Bio,Extracted Info,Location Description,System Prompt": 1723
+          },
+          "mapping_to_conversations": {
+            "conversations": 1689,
+            "exact_matches": 1654,
+            "info_rows_matched_more_than_once": 0,
+            "info_rows_matched_once": 1689,
+            "info_rows_unmatched": 34,
+            "near_match_min_ratio": 0.966,
+            "near_matches": 35
+          },
+          "rows": 1723
+        },
+        "length_histogram": {
+          "16": 1689
+        },
+        "messages_per_conversation": {
+          "max": 16,
+          "median": 16,
+          "min": 16,
+          "n": 1689
+        },
+        "parse_errors": 0,
+        "persona_hypothesis": {
+          "conversations_with_system_role": 0,
+          "first_role_counts": {
+            "user": 1689
+          },
+          "first_user_equals_generated_info_system_prompt": 1654,
+          "first_user_starts_with_enter_roleplay": 1689,
+          "first_user_starts_with_generated_info_system_prompt": 1654
+        },
+        "rows_per_split": {
+          "train": 1689
+        },
+        "schema": {
+          "message_keys": [
+            "role",
+            "content"
+          ],
+          "role_counts": {
+            "assistant": 13512,
+            "user": 13512
+          },
+          "top_level_keys": {
+            "messages": 1689
+          }
+        }
+      },
+      "card_license": "apache-2.0",
+      "checksums_ok": true,
+      "files": {
+        "Generated_info.jsonl": {
+          "checksum_match": true,
+          "git_blob_sha1": "1a5b79df3bad786b3d364a8375b6104782ecbea3",
+          "remote_blob_id": "1a5b79df3bad786b3d364a8375b6104782ecbea3",
+          "remote_size": 5601413,
+          "sha256": "bd687ee106541c7de617fa5e50372d2586231b3100146081cc12077bc28e1534",
+          "size_bytes": 5601413,
+          "split": "info"
+        },
+        "npc_dialogue.jsonl": {
+          "checksum_match": true,
+          "git_blob_sha1": "66803eb848b129b18e92e2c1cfbd04551e067849",
+          "remote_blob_id": "66803eb848b129b18e92e2c1cfbd04551e067849",
+          "remote_size": 9190434,
+          "sha256": "549a1fe0c3f8ad751a01b161849cb57e55050fb5668dd89a30340b9b212757e0",
+          "size_bytes": 9190434,
+          "split": "train"
+        }
+      },
+      "license_tags": [
+        "license:apache-2.0"
+      ],
+      "repo_id": "chimbiwide/NPC-Dialogue_v2",
+      "revision": "098599c78366d56e15ba49db0b0484fc0931f302",
+      "url": "https://huggingface.co/datasets/chimbiwide/NPC-Dialogue_v2"
+    }
+  },
+  "task": "DATA-01"
+}

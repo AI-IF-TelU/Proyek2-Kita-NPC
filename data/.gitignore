@@ -1,0 +1,7 @@
+# Data mentah, sampel, dan lingkungan lokal tidak masuk Git (DATA-01).
+raw/
+samples/
+.venv/
+__pycache__/
+*.parquet
+*.arrow
