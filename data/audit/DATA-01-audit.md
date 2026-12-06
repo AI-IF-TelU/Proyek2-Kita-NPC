@@ -6,7 +6,7 @@ Angka di dokumen ini diambil dari [`source_inventory.json`](source_inventory.jso
 
 ## Status
 
-**Siap ditinjau** (istilah status mengikuti [progres proyek](../../docs/progres/README.md)). Keluaran DATA-01 sudah lengkap. Penghambat yang tercatat: izin distribusi data LIGHT belum jelas (lihat [Penghambat](#penghambat)). NPC-Dialogue v2 dapat dilanjutkan ke DATA-02. LIGHT menunggu keputusan tim. Struktur LIGHT sudah diaudit tanpa mengutip atau meng-commit teksnya.
+**Selesai** (istilah status mengikuti [progres proyek](../../docs/progres/README.md)). Keluaran DATA-01 sudah lengkap, dan PR #2 ditinjau Darel lalu di-merge ke `main`. Penghambat izin distribusi LIGHT (lihat [Penghambat](#penghambat)) **sudah diputuskan** oleh Darel pada 6 Desember 2026: LIGHT dicoba digabung dan hanya diolah lokal (opsi b). Struktur LIGHT sudah diaudit tanpa mengutip atau meng-commit teksnya.
 
 ## Inventaris sumber
 
