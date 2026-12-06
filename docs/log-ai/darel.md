@@ -30,7 +30,7 @@ Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau meng
   - Loader pada train/valid asli: token konten assistant sama persis dengan DATA-03 (1.073.629 untuk train) dan 0 token batas.
   - Parser PowerShell: 0 error untuk kedua skrip.
   - Smoke run GPU **belum** dijalankan, karena laptop tidak memenuhi syarat 16 GB.
-- **Commit kode:** `fd9976de878a9edbba4cc6cd4658cd8ed8d2f29c` (`feat(ml): siapkan smoke run QLoRA dan lingkungan GPU portabel (ML-01)`) di branch `darel/ml-01-gpu`. Author dan committer: Darel. Belum di-push.
+- **Commit kode:** `fd9976de878a9edbba4cc6cd4658cd8ed8d2f29c` (`feat(ml): siapkan smoke run QLoRA dan lingkungan GPU portabel (ML-01)`) di branch `darel/ml-01-gpu`. Author dan committer: Darel. Sudah di-push ke `origin/darel/ml-01-gpu` (2026-12-06).
 
 ### Prompt asli tersanitasi
 
@@ -45,5 +45,25 @@ Ya, saya Darel, ML-01
 Windows native
 Ya, verifikasi di laptop (Recommended)
 ```
+
+## 2026-12-06 · ML-01 · Satu perintah untuk seluruh ML-01 di PC GPU
+
+- **Anggota aktif dan peran:** Darel, ML Engineer (sesi yang sama dengan entri sebelumnya).
+- **Agen atau alat:** Claude Code di aplikasi desktop Claude (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:**
+  - Push branch `darel/ml-01-gpu` atas persetujuan Darel.
+  - Menulis skrip sekali jalan untuk PC GPU dan pencatat progres otomatis beserta tesnya.
+  - Menjalankan tes dan parser PowerShell.
+  - Membuat commit kode.
+- **File repo yang diubah:**
+  - `training/gpu_ml01.ps1`: cek identitas Git dan branch, setup lingkungan, clone dan penerimaan `data-v1.0`, smoke run, pencatatan progres, commit lock, dan push bila diminta.
+  - `training/scripts/report_ml01.py`: mengisi baris ML-01 dan riwayat [progres Darel](../progres/darel.md) dari `report.json`, `compare.json`, dan receipt data. Aman untuk CRLF. Status Terhambat ditulis beserta penyebabnya bila gagal.
+  - `training/tests/test_ml01.py`: 3 tes baru (lulus, gagal dengan CRLF, laporan hilang).
+  - `training/README.md`: bagian "PC GPU: sekali jalan".
+- **Tes dan hasil aktual:**
+  - `python -X utf8 -I -m unittest discover -s training/tests`: `Ran 23 tests … OK`.
+  - Parser PowerShell: 0 error untuk `gpu_ml01.ps1`, `setup_env.ps1`, dan `run_ml01.ps1`.
+  - `gpu_ml01.ps1` belum dijalankan end-to-end, karena butuh PC GPU 16 GB.
+- **Commit kode:** `ee959ac7b04d6d49f28f8f7c33b1884dfffc55d7` (`feat(ml): jalankan ML-01 di PC GPU dengan satu perintah (ML-01)`). Author dan committer: Darel. Di-push bersama commit dokumentasi ini.
 
 [Checklist Darel](../tugas/darel.md) · [Progres Darel](../progres/darel.md)
