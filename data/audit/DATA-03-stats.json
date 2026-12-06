@@ -7,14 +7,22 @@
       "K2_npc_groups_cross_split": 0,
       "K3_persona_exact_cross_split": 0,
       "K4_persona_near_pairs_cross_split": 0,
-      "K4_persona_near_pairs_total": 0,
+      "K4_persona_near_pairs_within_split": 0,
       "K5_dialog_near_pairs_cross_source": 0,
       "K5_dialog_near_pairs_cross_split": 0,
-      "K5_dialog_near_pairs_within_split": 0,
+      "K5_dialog_near_pairs_within_split": 1,
       "K6_shared_utterances_cross_split": 0
     },
     "failed": [],
+    "method": "lengkap: Jaccard semua shingle untuk setiap pasangan (batas rasio ukuran eksak)",
     "reported_only": {
+      "K5_dialog_near_pairs_within_split_ids": [
+        [
+          "light:valid:00044",
+          "light:valid:00045",
+          0.507
+        ]
+      ],
       "light_character_name_shared": {
         "train-test": 42,
         "train-valid": 47,
@@ -44,7 +52,8 @@
         "test": 146,
         "train": 281,
         "valid": 146
-      }
+      },
+      "within_split_note": "Pasangan mirip di dalam split yang sama tidak bocor antarsplit; dedup di dalam split memakai pencarian cepat sehingga pasangan ini dilaporkan, tidak diubah."
     }
   },
   "light": {

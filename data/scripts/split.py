@@ -67,11 +67,18 @@ CRITERIA = {
     "K4_persona_near": f"Jaccard bigram kata persona >= {PERSONA_JACCARD} tidak boleh ada di dua split.",
     "K5_dialog_near": (f"Jaccard {DIALOG_NGRAM}-gram kata atas pesan non-system >= {DIALOG_JACCARD}, atau dialog "
                        "ternormalisasi identik, tidak boleh ada di dua split. Di dalam satu split diambil "
-                       "satu baris per kelompok (dedup)."),
+                       "satu baris per kelompok (dedup memakai pencarian cepat); pasangan di dalam split yang "
+                       "terlewat dedup dilaporkan audit akhir, tidak diubah."),
     "K6_shared_utterance": (f"Ucapan ternormalisasi >= {UTTERANCE_MIN_CHARS} karakter yang identik tidak boleh ada "
                             "di dua split."),
-    "candidate_search": (f"Pasangan kandidat dicari lewat indeks terbalik shingle; shingle dengan frekuensi dokumen "
-                         f"> {SHINGLE_DF_MAX} dilewati, lalu Jaccard dihitung dari jumlah shingle bersama."),
+    "candidate_search": (f"Hanya untuk seleksi dan dedup: pasangan kandidat dicari lewat indeks terbalik shingle; "
+                         f"shingle dengan frekuensi dokumen > {SHINGLE_DF_MAX} dilewati. Cepat, tetapi bisa "
+                         "melewatkan pasangan yang shingle bersamanya sebagian besar umum."),
+    "final_audit": ("Audit akhir K4/K5 lengkap (review Darel PR #4): Jaccard dihitung dari SEMUA shingle untuk "
+                    "setiap pasangan baris final (dialog) dan setiap pasangan persona unik, di split berbeda "
+                    "termasuk lintas sumber, serta di dalam split yang sama (dilaporkan). Jalan pintas eksak: "
+                    "J(A,B) <= min(|A|,|B|)/max(|A|,|B|), jadi pasangan dengan rasio ukuran < ambang pasti "
+                    "di bawah ambang dan irisannya tidak perlu dihitung. Pasangan antarsplit harus 0."),
     "reported_only": "Overlap setting LIGHT dan nama karakter LIGHT diukur dan dilaporkan, bukan syarat mutlak.",
 }
 
@@ -138,6 +145,33 @@ def similar_pairs(sets: list[set], threshold: float) -> list[tuple[int, int]]:
                     shared[(ks[x], ks[y])] += 1
     return sorted((i, j) for (i, j), c in shared.items()
                   if c / (len(sets[i]) + len(sets[j]) - c) >= threshold)
+
+
+def exhaustive_pairs(sets: list[set], threshold: float) -> list[tuple[int, int, float]]:
+    """Audit akhir (review Darel PR #4): Jaccard dari SEMUA shingle untuk setiap pasangan (i < j).
+
+    Tidak ada shingle yang dilewati. Satu-satunya jalan pintas adalah batas atas yang eksak
+    J(A, B) <= min(|A|, |B|) / max(|A|, |B|): jika rasio ukuran < threshold, pasangan pasti di bawah
+    ambang sehingga irisannya tidak perlu dihitung. Indeks diurutkan menurut ukuran, sehingga
+    pasangan yang memenuhi batas itu adalah rentang yang bersebelahan.
+    """
+    vocab: dict[str, int] = {}
+    enc = [frozenset(vocab.setdefault(g, len(vocab)) for g in s) for s in sets]
+    order = sorted((k for k in range(len(enc)) if enc[k]), key=lambda k: (len(enc[k]), k))
+    sizes = [len(enc[k]) for k in order]
+    out = []
+    for x, i in enumerate(order):
+        a, la = enc[i], sizes[x]
+        limit = la / threshold  # |B| <= |A| / threshold agar rasio ukuran >= threshold
+        for y in range(x + 1, len(order)):
+            lb = sizes[y]
+            if lb > limit:
+                break
+            j = order[y]
+            c = len(a & enc[j])
+            if c and c >= threshold * (la + lb - c):
+                out.append((min(i, j), max(i, j), c / (la + lb - c)))
+    return sorted(out)
 
 
 def exact_groups(keys: list[str]) -> list[list[int]]:
@@ -412,27 +446,33 @@ def audit(rows: list[dict], feats: list[dict], final: dict[tuple[str, str], list
     for k in order:
         psplits[feats[k]["persona_key"]].add(split_of[k])
     out["K3_persona_exact_cross_split"] = sum(1 for v in psplits.values() if len(v) > 1)
+    # K4/K5 dihitung lengkap (exhaustive_pairs), bukan dengan indeks cepat yang dipakai saat seleksi.
     keys = sorted(psplits)
     ksh = {f["persona_key"]: f["persona_sh"] for f in (feats[k] for k in order)}
-    near = similar_pairs([ksh[k] for k in keys], PERSONA_JACCARD)
-    out["K4_persona_near_pairs_cross_split"] = sum(1 for i, j in near
-                                                   if len(psplits[keys[i]] | psplits[keys[j]]) > 1)
-    out["K4_persona_near_pairs_total"] = len(near)
-    dpairs = set(similar_pairs([feats[k]["dialog_sh"] for k in order], DIALOG_JACCARD))
+    near = exhaustive_pairs([ksh[k] for k in keys], PERSONA_JACCARD)
+    pcross = sum(1 for i, j, _ in near if len(psplits[keys[i]] | psplits[keys[j]]) > 1)
+    out["K4_persona_near_pairs_cross_split"] = pcross
+    out["K4_persona_near_pairs_within_split"] = len(near) - pcross
+    dpairs = {(i, j): jac for i, j, jac in exhaustive_pairs([feats[k]["dialog_sh"] for k in order],
+                                                            DIALOG_JACCARD)}
     for grp in exact_groups([feats[k]["dialog_key"] for k in order]):
-        dpairs |= {(x, y) for x in grp for y in grp if x < y}
+        dpairs.update({(x, y): 1.0 for x in grp for y in grp if x < y})
     cross = [(i, j) for i, j in dpairs if split_of[order[i]] != split_of[order[j]]]
     out["K5_dialog_near_pairs_cross_split"] = len(cross)
     out["K5_dialog_near_pairs_within_split"] = len(dpairs) - len(cross)
     out["K5_dialog_near_pairs_cross_source"] = sum(1 for i, j in dpairs
                                                    if rows[order[i]]["source"] != rows[order[j]]["source"])
+    within_ids = sorted([rows[order[i]]["example_id"], rows[order[j]]["example_id"], round(jac, 3)]
+                        for (i, j), jac in dpairs.items() if split_of[order[i]] == split_of[order[j]])
     usplits = collections.defaultdict(set)
     for k in order:
         for u in feats[k]["utterances"]:
             usplits[u].add(split_of[k])
     out["K6_shared_utterances_cross_split"] = sum(1 for v in usplits.values() if len(v) > 1)
     # Dilaporkan saja (bukan syarat).
-    report = {}
+    report = {"K5_dialog_near_pairs_within_split_ids": within_ids,
+              "within_split_note": ("Pasangan mirip di dalam split yang sama tidak bocor antarsplit; dedup di dalam "
+                                    "split memakai pencarian cepat sehingga pasangan ini dilaporkan, tidak diubah.")}
     for label, field in (("setting", "setting"), ("character_name", "name")):
         per = {sp: {feats[k][field] for (src, s2), ks in final.items() if src == "light" and s2 == sp for k in ks}
                for sp in SPLITS}
@@ -444,7 +484,8 @@ def audit(rows: list[dict], feats: list[dict], final: dict[tuple[str, str], list
                     if any(feats[k][field] in per[o] for o in SPLITS if o != sp))
             for sp in SPLITS}
     failed = [k for k, v in out.items() if k.endswith("cross_split") or k.startswith("K1_")]
-    return {"checks": out, "failed": sorted(k for k in failed if out[k]), "reported_only": report}
+    return {"method": "lengkap: Jaccard semua shingle untuk setiap pasangan (batas rasio ukuran eksak)",
+            "checks": out, "failed": sorted(k for k in failed if out[k]), "reported_only": report}
 
 
 # ---------- token ----------

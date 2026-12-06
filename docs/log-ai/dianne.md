@@ -480,4 +480,82 @@ Jalankan ulang pemeriksaan yang terdampak, tunjukkan hasilnya, lalu tunggu
 persetujuanku sebelum commit B.
 ```
 
+## 2026-12-06 · DATA-03 · Audit akhir K4/K5 lengkap (review Darel di PR #4)
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code). Model Claude Opus 5.5.
+- Tindakan AI yang benar-benar dilakukan:
+  - Mengukur audit lengkap pada split final secara baca-saja.
+  - Menyusun rencana dan menunggu persetujuan.
+  - Menulis tes regresi lebih dulu dan menjalankannya pada audit lama.
+  - Mengimplementasikan audit lengkap, menjalankan ulang semua pemeriksaan, dan memperbarui laporan, progres, dan log.
+- File repo yang diubah:
+  - `data/scripts/split.py`:
+    - `exhaustive_pairs` (baru) menghitung Jaccard semua shingle dengan batas rasio ukuran yang eksak.
+    - `audit` memakainya untuk K4/K5, termasuk pasangan di dalam split dan daftar ID pasangan di dalam split.
+    - `CRITERIA` diperbarui: `candidate_search` hanya untuk seleksi, `final_audit` baru, dan `K5_dialog_near` diperjelas.
+  - `data/tests/test_split.py`: kelas `ExhaustiveAudit` (4 tes, fixture sintetis).
+  - `data/audit/DATA-03-manifest.json`: hanya teks kriteria yang berubah.
+  - `data/audit/DATA-03-stats.json`: hanya bagian `audit` yang berubah.
+  - `data/audit/DATA-03-split.md`: kriteria, dua tahap pengecekan, hasil audit lengkap, dan koreksi klaim "0 di dalam split".
+- Tes yang dijalankan:
+  - `ExhaustiveAudit` pada audit lama (tes ditulis sebelum perbaikan): `Ran 27 tests … FAILED (failures=3)`, `AssertionError: 0 != 1` untuk pasangan dialog, persona, dan di dalam split.
+  - Setelah perbaikan: `python -I -m unittest discover -s data/tests` menghasilkan `Ran 80 tests … OK`.
+  - `split.py` dua kali: exit 0, dan SHA-256 6 JSONL, manifest `ff7450f2…`, serta statistik `c3f895fc…` identik. Keenam JSONL sama dengan run sebelum revisi.
+  - Audit lengkap: 0 pasangan K4/K5 antarsplit, dan 1 pasangan K5 di dalam valid (`light:valid:00044` ↔ `00045`, Jaccard 0,507). Pada pasangan itu, pencarian cepat melewatkan 1 dari 37 shingle bersama, sehingga Jaccard terhitung 0,486.
+  - `validate.py --final data/splits/*.jsonl`: 4.726 baris, 0 ditolak.
+  - `check_no_light_text.py`: bersih.
+- Commit kode terverifikasi: **Belum dikomit**.
+
+### Prompt asli tersanitasi
+
+```text
+Saya Dianne, Data Engineer. Revisi DATA-03 berdasarkan review Darel di PR #4,
+di branch dianne/data-03-split (jangan buat branch baru).
+
+Review Darel: satu revisi wajib, yaitu audit kemiripan persona dan dialog
+antarsplit (K4–K5). Indeks terbalik yang melewati shingle yang muncul di lebih
+dari 50 dokumen bisa melewatkan pasangan mirip yang shingle-nya sebagian besar
+umum. Darel menemukan pasangan dengan Jaccard 0,67 yang lolos.
+
+Yang diminta:
+1. Audit final K4 dan K5 menghitung Jaccard dari SEMUA shingle (tanpa ada yang
+   dilewati) untuk setiap pasangan baris yang berada di split berbeda, termasuk
+   lintas sumber. Pencarian cepat boleh tetap dipakai saat memilih sampel, tapi
+   tidak boleh menjadi satu-satunya pengecekan akhir.
+2. Tes regresi: buat pasangan sintetis dengan Jaccard sekitar 0,67 yang shingle-
+   nya sebagian besar umum (muncul di banyak dokumen), sehingga lolos dari indeks
+   lama. Audit baru harus menandainya jika berada di split berbeda. Tes ini harus
+   gagal di kode sekarang dan lulus setelah perbaikan.
+3. Jalankan ulang audit pada split final. Jika ada benturan, perbaiki split
+   (tetap deterministik dan tetap memenuhi target), lalu perbarui manifest,
+   checksum, statistik, dan laporan. Jika tidak ada, jangan ubah split; cukup
+   catat hasil audit baru.
+4. Laporkan juga (tanpa wajib mengubah) apakah audit lengkap menemukan pasangan
+   mirip di dalam split yang sama yang terlewat oleh dedup.
+5. Perbaikan penulisan file (atomic.py, normalize.py) jangan diubah.
+
+Perbarui bagian kriteria dan bukti di DATA-03-split.md (jelaskan bahwa audit
+akhir kini lengkap), progres, dan log AI (sebutkan review Darel di PR #4).
+Jalankan semua tes, split.py dua kali (determinisme), validate.py --final, dan
+check_no_light_text.py.
+
+Commit: satu commit fix (ID DATA-03). Setelah aku setujui: push, lalu satu commit
+docs yang mencatat hash-nya. Buat rencana dulu dan tunggu persetujuanku. Jangan
+push sebelum aku setujui.
+```
+
+```text
+Rencana disetujui, dengan catatan:
+1. Jangan ubah split. Pasangan light:valid:00044 ↔ 00045 cukup dilaporkan,
+   sesuai instruksi Darel (split hanya diubah jika ada benturan antarsplit).
+2. Laporan DATA-03 sebelumnya menulis K5 "0 di dalam split". Koreksi semua
+   tempat yang menyatakan itu (laporan, statistik, manifest jika ada) supaya
+   sesuai hasil audit lengkap: 1 pasangan di dalam valid, dilaporkan, tidak
+   diubah. Jelaskan juga bahwa dedup di dalam split memakai pencarian cepat,
+   sedangkan audit akhir lengkap.
+3. Jalan pintas rasio ukuran boleh dipakai, dan catat alasannya di kriteria.
+Silakan jalankan.
+```
+
 [Checklist Dianne](../tugas/dianne.md) · [Progres Dianne](../progres/dianne.md)
