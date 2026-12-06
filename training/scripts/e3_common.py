@@ -24,22 +24,40 @@ class E3Error(ValueError):
 
 
 def load_e3_config(path: Path) -> dict:
+    """Muat e3.json dan tolak konfigurasi tidak sah. Pengecekan eksplisit (bukan assert) agar tetap
+    berlaku walau Python dijalankan dengan -O."""
     cfg = json.loads(Path(path).read_text(encoding="utf-8"))
+
+    def need(ok: bool, msg: str) -> None:
+        if not ok:
+            raise E3Error(f"konfigurasi E3 {path} tidak sah: {msg}")
+
     try:
-        assert re.fullmatch(r"[0-9a-f]{40}", cfg["model"]["revision"]), "model.revision harus hash 40 karakter"
-        assert cfg["sampling"]["rule"] == "natural", "hanya sampling natural yang diimplementasikan"
-        assert isinstance(cfg["sampling"]["epochs"], int) and cfg["sampling"]["epochs"] > 0, "epochs > 0"
+        need(bool(re.fullmatch(r"[0-9a-f]{40}", cfg["model"]["revision"])), "model.revision harus hash 40 karakter")
+        need(cfg["sampling"]["rule"] == "natural", "hanya sampling natural yang diimplementasikan")
+        need(isinstance(cfg["sampling"]["epochs"], int) and cfg["sampling"]["epochs"] > 0, "epochs > 0")
         for split in SPLITS:
-            assert set(cfg["data"][split]) == set(SOURCES), f"data.{split} harus memuat {SOURCES}"
+            need(set(cfg["data"][split]) == set(SOURCES), f"data.{split} harus memuat {SOURCES}")
             for rel in cfg["data"][split].values():
-                assert "test" not in Path(rel).name, f"berkas test dilarang di konfigurasi: {rel}"
+                need("test" not in Path(rel).name, f"berkas test dilarang di konfigurasi: {rel}")
         eff = cfg["train"]["effective_batch_size"]
         for bs, acc in cfg["train"]["micro_batch_ladder"]:
-            assert bs * acc == eff, f"tangga micro-batch {bs}x{acc} harus = batch efektif {eff}"
-        assert cfg["selection"]["metric"] == "macro_valid_nll", "metrik seleksi tidak dikenal"
-    except (KeyError, TypeError, AssertionError) as e:
-        raise E3Error(f"konfigurasi E3 {path} tidak sah: {e}") from None
+            need(bs * acc == eff, f"tangga micro-batch {bs}x{acc} harus = batch efektif {eff}")
+        need(cfg["selection"]["metric"] == "macro_valid_nll", "metrik seleksi tidak dikenal")
+    except (KeyError, TypeError) as e:
+        raise E3Error(f"konfigurasi E3 {path} tidak sah: {type(e).__name__} {e}") from None
     return cfg
+
+
+def counting_collator(collate, counts: dict[str, int]):
+    """Bungkus collator pelatihan: hitung token target (label != IGNORE) per sumber yang benar-benar
+    dikirim ke model. Setiap baris membawa `src` = indeks di SOURCES, yang dibuang sebelum collate."""
+    def wrapped(batch: list[dict]):
+        for b in batch:
+            src = SOURCES[b["src"]]
+            counts[src] = counts.get(src, 0) + sum(1 for x in b["labels"] if x != cd.IGNORE)
+        return collate([{k: v for k, v in b.items() if k != "src"} for b in batch])
+    return wrapped
 
 
 def lock_artifacts(cfg: dict) -> dict:

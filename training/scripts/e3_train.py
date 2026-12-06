@@ -209,13 +209,16 @@ def train(cfg: dict, data_root: Path, out: Path, report: dict, micro: int, accum
     kept, dropped = sq.filter_fields(SFTConfig, wanted)
     report["sft_config"] = {"applied": {k: v for k, v in kept.items() if k != "output_dir"}, "dropped": dropped,
                             "precision": "bf16" if bf16 else "fp16", "micro_batch": micro, "grad_accum": accum}
-    order = [e for src in ec.SOURCES for e in train_ex[src]]  # urutan tetap; diacak sampler dengan seed
-    ds = Dataset.from_list([{k: e[k] for k in ("input_ids", "labels", "attention_mask")} for e in order])
+    # Urutan tetap; diacak sampler dengan seed. `src` dipakai collator penghitung token aktual.
+    ds = Dataset.from_list([{"src": i, **{k: e[k] for k in ("input_ids", "labels", "attention_mask")}}
+                            for i, src in enumerate(ec.SOURCES) for e in train_ex[src]])
     tok_arg = "processing_class" if "processing_class" in inspect.signature(SFTTrainer.__init__).parameters \
         else "tokenizer"
-    trainer = SFTTrainer(model=model, train_dataset=ds, data_collator=sq.make_collator(
-        tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id), args=SFTConfig(**kept),
-        callbacks=[ValidEval()], **{tok_arg: tok})
+    seen: dict[str, int] = {}
+    collate = ec.counting_collator(sq.make_collator(
+        tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id), seen)
+    trainer = SFTTrainer(model=model, train_dataset=ds, data_collator=collate, args=SFTConfig(**kept),
+                         callbacks=[ValidEval()], **{tok_arg: tok})
     torch.cuda.reset_peak_memory_stats()
     t0 = time.perf_counter()
     trainer.train()
@@ -224,14 +227,18 @@ def train(cfg: dict, data_root: Path, out: Path, report: dict, micro: int, accum
     report["train"] = {"seconds": round(time.perf_counter() - t0, 1), "global_step": trainer.state.global_step,
                        "expected_steps": expected, "epochs": cfg["sampling"]["epochs"],
                        "unique_samples": plan["unique_samples"], "times_each_sample_seen": plan["epochs"],
-                       "target_tokens_actual": plan["target_tokens_by_source"],
-                       "target_token_share": plan["target_token_share"],
+                       "target_tokens_actual": dict(seen),  # dihitung dari batch yang dikirim ke model
+                       "target_tokens_budget": plan["target_tokens_by_source"],
+                       "target_token_share": {s: round(v / max(sum(seen.values()), 1), 4) for s, v in seen.items()},
                        "log": [h for h in trainer.state.log_history if "loss" in h],
                        "peak_vram_allocated_bytes": torch.cuda.max_memory_allocated(),
                        "peak_vram_reserved_bytes": torch.cuda.max_memory_reserved()}
     deviations = []
     if trainer.state.global_step != expected:
         deviations.append(f"langkah optimizer {trainer.state.global_step}, perkiraan ML-02 {expected}")
+    for s in ec.SOURCES:
+        if seen.get(s, 0) != plan["target_tokens_by_source"][s]:
+            deviations.append(f"token target {s} {seen.get(s, 0)}, anggaran ML-02 {plan['target_tokens_by_source'][s]}")
     report["deviations"] = deviations
     losses = [h["loss"] for h in report["train"]["log"]]
     checks["loss_finite"] = bool(losses) and all(x == x and abs(x) != float("inf") for x in losses)
