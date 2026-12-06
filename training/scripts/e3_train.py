@@ -220,11 +220,21 @@ def train(cfg: dict, data_root: Path, out: Path, report: dict, micro: int, accum
     seen: dict[str, int] = {}
     collate = ec.counting_collator(sq.make_collator(
         tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id), seen)
-    trainer = SFTTrainer(model=model, train_dataset=ds, data_collator=collate, args=SFTConfig(**kept),
-                         callbacks=[ValidEval()], **{tok_arg: tok})
+    # Loss mentah setiap micro-batch dicek di compute_loss; NaN/Inf pertama menghentikan run sebelum backward.
+    trainer = ec.guard_nonfinite_loss(SFTTrainer)(model=model, train_dataset=ds, data_collator=collate,
+                                                  args=SFTConfig(**kept), callbacks=[ValidEval()], **{tok_arg: tok})
     torch.cuda.reset_peak_memory_stats()
     t0 = time.perf_counter()
-    trainer.train()
+    try:
+        trainer.train()
+    except ec.NonFiniteLoss as e:
+        checks["loss_finite"] = False
+        report["evals"] = evals
+        report["train"] = {"stopped": e.info, "seconds": round(time.perf_counter() - t0, 1),
+                           "global_step": trainer.state.global_step,
+                           "log": [h for h in trainer.state.log_history if "loss" in h]}
+        raise
+    checks["loss_guard_active"] = trainer.loss_guard_calls > 0
     plan = ec.budget(cfg, train_ex)
     expected = plan["optimizer_steps_by_ladder"][f"{micro}x{accum}"]
     report["train"] = {"seconds": round(time.perf_counter() - t0, 1), "global_step": trainer.state.global_step,
@@ -330,6 +340,9 @@ def main(argv: list[str]) -> int:
             train(cfg, args.data_root, args.out, report, *gates["chosen"])
         report["status"] = "ok" if report["checks"] and all(report["checks"].values()) else "failed"
         code = 0 if report["status"] == "ok" else 1
+    except ec.NonFiniteLoss as e:  # dihentikan penjaga loss: hasil gagal yang diketahui, bukan crash
+        report["status"] = "failed"
+        report["error"] = f"NonFiniteLoss: {e}"
     except Exception as e:  # noqa: BLE001 - dicatat di laporan
         oom = type(e).__name__ in ("OutOfMemoryError", "MemoryError")
         report["status"] = "oom" if oom else "error"

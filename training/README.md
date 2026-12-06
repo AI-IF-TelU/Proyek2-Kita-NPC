@@ -48,7 +48,7 @@ powershell -ExecutionPolicy Bypass -File training\gpu_run.ps1 -Commit -Push
    - `report_e3.py --stage ML-02`.
 
    Hasilnya di-commit.
-6. **ML-03:** menjalankan `e3_train.py train` dengan micro-batch terpilih. Laporan kelayakan ditolak bila gagal, dibuat dengan konfigurasi lain, atau berasal dari mesin lain. Setiap 50 langkah dan di langkah akhir, NLL valid per sumber dihitung dan checkpoint disimpan. Checkpoint dengan macro NLL terendah di antara evaluasi yang finite dipilih; langkah dengan NLL valid NaN/Inf ditolak dan dicatat. Loss train dicatat mentah (`logging_nan_inf_filter=False`) agar NaN/Inf tidak tersamarkan di log. Setelah itu, lalu E0 dan adapter terbaik dimuat ulang untuk verifikasi. Hasilnya dicatat lewat `report_e3.py --stage ML-03` dan di-commit.
+6. **ML-03:** menjalankan `e3_train.py train` dengan micro-batch terpilih. Laporan kelayakan ditolak bila gagal, dibuat dengan konfigurasi lain, atau berasal dari mesin lain. Setiap 50 langkah dan di langkah akhir, NLL valid per sumber dihitung dan checkpoint disimpan. Checkpoint dengan macro NLL terendah di antara evaluasi yang finite dipilih; langkah dengan NLL valid NaN/Inf ditolak dan dicatat. Loss train dicatat mentah (`logging_nan_inf_filter=False`) agar NaN/Inf tidak tersamarkan di log. Selain itu, loss mentah setiap micro-batch dicek di `compute_loss`: NaN/Inf pertama menghentikan run sebelum backward, ML-03 dicatat gagal beserta nomor micro-batch dan langkah optimizernya, dan cek `loss_guard_active` membuktikan pemeriksaan ini benar-benar berjalan. Setelah itu, lalu E0 dan adapter terbaik dimuat ulang untuk verifikasi. Hasilnya dicatat lewat `report_e3.py --stage ML-03` dan di-commit.
 7. `-Push` mendorong semua commit.
 
 Hasil dan cara melanjutkan:
