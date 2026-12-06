@@ -20,6 +20,17 @@ from test_test_pack import split_rows, write_jsonl, write_manifest  # noqa: E402
 
 TARGETS = {"npc_v2": {"train": 2, "valid": 1, "test": 2}, "light": {"train": 2, "valid": 1, "test": 3}}
 BASE = "f" * 40
+AUDIT = ["data/audit/source_inventory.json", "data/audit/DATA-02-stats.json",
+         "data/audit/DATA-03-manifest.json", "data/audit/DATA-03-stats.json"]
+# Daftar wajib versi fixture: berkas sama dengan verify_data.REQUIRED, jumlahnya mengikuti fixture.
+FIXTURE_REQUIRED = {
+    "darel": {"data/splits/npc_v2_train.jsonl": {"npc_v2": 2}, "data/splits/light_train.jsonl": {"light": 2},
+              "data/splits/npc_v2_valid.jsonl": {"npc_v2": 1}, "data/splits/light_valid.jsonl": {"light": 1}},
+    "yasser": {"data/splits/npc_v2_test.jsonl": {"npc_v2": 2}, "data/splits/light_test.jsonl": {"light": 3},
+               "data/packages/test_heldout.jsonl": {"npc_v2": 2, "light": 3}},
+    "shared_audit": {rel: None for rel in AUDIT},
+    "regenerate_only": {"data/processed/npc_v2.jsonl": {"npc_v2": 5}, "data/processed/light.jsonl": {"light": 6}},
+}
 
 
 def quiet(fn, *args, **kwargs):
@@ -32,6 +43,10 @@ class RepoFixture(unittest.TestCase):
     """Repo sintetis: data/{processed,splits,packages,audit,scripts} yang saling konsisten."""
 
     def setUp(self):
+        # create=True: tes regresi ini juga dapat dijalankan pada verify_data lama (tanpa REQUIRED).
+        patcher = mock.patch.object(V, "REQUIRED", FIXTURE_REQUIRED, create=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self._tmp = tempfile.TemporaryDirectory()
         self.repo = Path(self._tmp.name)
         self.data = self.repo / "data"
@@ -106,7 +121,9 @@ class LockContent(RepoFixture):
         self.assertEqual(self.lock.read_bytes(), first)
 
 
-class Verify(RepoFixture):
+class VerifyBase(RepoFixture):
+    """Repo sintetis dengan lock yang sah; tanpa tes sendiri."""
+
     def setUp(self):
         super().setUp()
         code, out = self.make_lock()
@@ -119,6 +136,8 @@ class Verify(RepoFixture):
         self.assertIn("GAGAL", out)
         self.assertNotIn("Traceback", out)
 
+
+class Verify(VerifyBase):
     def test_all_scopes_pass(self):
         for scope in ("all", "darel", "yasser"):
             code, out = self.verify_main("--scope", scope)
@@ -172,6 +191,80 @@ class Verify(RepoFixture):
         self.assertEqual(code, 2)
 
 
+class RequiredList(VerifyBase):
+    """Review Darel di PR #5: daftar berkas wajib ditulis tetap di verify_data.py, bukan diambil dari lock."""
+
+    def drop(self, group, rel):
+        self.edit_lock(lambda lk: lk["packages"][group].remove(rel))
+
+    # --- regresi: gagal di verify_data lama (daftar diambil dari lock) ---
+    def test_empty_darel_list(self):
+        self.edit_lock(lambda lk: lk["packages"].update(darel=[]))
+        self.expect_fail("DAFTAR LOCK TIDAK SESUAI packages.darel", "--scope", "darel")
+
+    def test_empty_yasser_list(self):
+        self.edit_lock(lambda lk: lk["packages"].update(yasser=[]))
+        self.expect_fail("DAFTAR LOCK TIDAK SESUAI packages.yasser", "--scope", "yasser")
+
+    def test_list_missing_one_file(self):
+        self.drop("darel", "data/splits/light_valid.jsonl")
+        self.expect_fail("kurang ['data/splits/light_valid.jsonl']", "--scope", "darel")
+
+    def test_required_file_deleted_and_unlisted(self):
+        (self.data / "splits" / "light_valid.jsonl").unlink()
+        self.drop("darel", "data/splits/light_valid.jsonl")
+        self.expect_fail("HILANG data/splits/light_valid.jsonl", "--scope", "darel")
+
+    def test_empty_audit_and_processed_lists(self):
+        self.edit_lock(lambda lk: lk["packages"].update(shared_audit=[], regenerate_only=[]))
+        self.expect_fail("DAFTAR LOCK TIDAK SESUAI packages.regenerate_only")
+        self.expect_fail("DAFTAR LOCK TIDAK SESUAI packages.shared_audit", "--scope", "darel")
+
+    # --- penjaga ---
+    def test_required_file_deleted(self):
+        (self.data / "splits" / "npc_v2_train.jsonl").unlink()
+        self.expect_fail("HILANG data/splits/npc_v2_train.jsonl", "--scope", "darel")
+
+    def test_list_with_extra_or_duplicate(self):
+        self.edit_lock(lambda lk: lk["packages"]["yasser"].extend(["data/splits/light_train.jsonl",
+                                                                    "data/splits/light_test.jsonl"]))
+        out = self.verify_main("--scope", "yasser")[1]
+        self.assertIn("berlebih ['data/splits/light_train.jsonl']", out)
+        self.assertIn("duplikat ['data/splits/light_test.jsonl']", out)
+        self.expect_fail("DAFTAR LOCK TIDAK SESUAI packages.yasser", "--scope", "yasser")
+
+    def test_list_not_strings(self):
+        self.edit_lock(lambda lk: lk["packages"].update(darel=[{"x": 1}]))
+        self.expect_fail("tidak memuat version/artifacts/counts/packages/code", "--scope", "darel")
+
+    def test_required_artifact_entry_missing(self):
+        self.edit_lock(lambda lk: lk["artifacts"].pop("data/packages/test_heldout.jsonl"))
+        self.expect_fail("LOCK TIDAK LENGKAP data/packages/test_heldout.jsonl", "--scope", "yasser")
+
+    def test_extra_artifact_in_lock(self):
+        self.edit_lock(lambda lk: lk["artifacts"].update({"data/splits/lain.jsonl": {"sha256": "0"}}))
+        self.expect_fail("ARTIFACTS LOCK TIDAK SESUAI: berlebih ['data/splits/lain.jsonl']")
+
+    def test_count_differs_from_required(self):
+        required = {**FIXTURE_REQUIRED, "darel": {**FIXTURE_REQUIRED["darel"],
+                                                  "data/splits/npc_v2_train.jsonl": {"npc_v2": 1350}}}
+        with mock.patch.object(V, "REQUIRED", required):
+            self.expect_fail("JUMLAH WAJIB TIDAK COCOK data/splits/npc_v2_train.jsonl", "--scope", "darel")
+
+
+class RealRequired(unittest.TestCase):
+    def test_required_matches_targets(self):
+        import split as S
+        for src in S.SOURCES:
+            for sp in S.SPLITS:
+                group = "yasser" if sp == "test" else "darel"
+                self.assertEqual(V.REQUIRED[group][f"data/splits/{src}_{sp}.jsonl"], {src: S.TARGETS[src][sp]})
+        self.assertEqual(V.REQUIRED["yasser"]["data/packages/test_heldout.jsonl"],
+                         {src: S.TARGETS[src]["test"] for src in S.SOURCES})
+        self.assertEqual(set(V.REQUIRED["shared_audit"]), set(L.AUDIT_FILES))
+        self.assertEqual(set(V.REQUIRED["regenerate_only"]), set(L.PROCESSED.values()))
+
+
 class LockFailures(RepoFixture):
     OLD = b'{"lama": true}\n'
 
@@ -208,7 +301,7 @@ class LockFailures(RepoFixture):
 
     def test_count_differs_from_target(self):
         targets = {**TARGETS, "light": {**TARGETS["light"], "train": 2700}}
-        self.expect_fail("target 2700", targets=targets)
+        self.expect_fail("target light/train = 2700", targets=targets)
 
     def test_missing_artifact(self):
         (self.data / "processed" / "npc_v2.jsonl").unlink()
@@ -230,6 +323,17 @@ class LockFailures(RepoFixture):
             raise PermissionError("berkas terkunci")
         with mock.patch.object(atomic.os, "replace", boom):
             self.expect_fail("PermissionError")
+
+    def test_required_differs_from_targets(self):
+        required = {**FIXTURE_REQUIRED, "yasser": {**FIXTURE_REQUIRED["yasser"],
+                                                   "data/splits/light_test.jsonl": {"light": 169}}}
+        with mock.patch.object(V, "REQUIRED", required):
+            self.expect_fail("verify_data.REQUIRED[yasser][data/splits/light_test.jsonl]")
+
+    def test_required_without_artifact(self):
+        required = {**FIXTURE_REQUIRED, "darel": {**FIXTURE_REQUIRED["darel"], "data/splits/lain.jsonl": {"light": 1}}}
+        with mock.patch.object(V, "REQUIRED", required):
+            self.expect_fail("REQUIRED tanpa artefak ['data/splits/lain.jsonl']")
 
     def test_generators_differ_from_head(self):
         fake = subprocess.CompletedProcess([], 0, stdout="data/scripts/split.py\n", stderr="")

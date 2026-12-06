@@ -1,7 +1,10 @@
 """DATA-04: verifikasi artefak data terhadap file lock (data-v1.0), untuk Darel dan Yasser.
 
-Menghitung ulang SHA-256, jumlah baris, dan jumlah per sumber setiap artefak di lingkup yang
-dipilih, serta SHA-1 blob Git semua skrip data/scripts/*.py, lalu membandingkannya dengan lock.
+Daftar berkas wajib per lingkup beserta jumlah per sumber ditulis tetap di REQUIRED (skrip ini),
+bukan diambil dari lock (revisi atas review Darel di PR #5). Lock harus memuat tepat daftar itu;
+daftar yang kurang, berlebih, duplikat, atau rusak, serta berkas yang hilang, menghasilkan exit 1.
+Untuk setiap berkas wajib, SHA-256, jumlah baris, dan jumlah per sumber dihitung ulang dan
+dibandingkan dengan lock dan REQUIRED. SHA-1 blob Git semua skrip data/scripts/*.py juga dicek.
 Hanya memakai pustaka standar Python.
 
     python -I data/scripts/verify_data.py                   # semua artefak
@@ -21,6 +24,30 @@ REPO_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_LOCK = REPO_DIR / "data" / "audit" / "data-v1.0.lock.json"
 SCOPES = {"darel": ("darel", "shared_audit"), "yasser": ("yasser", "shared_audit"),
           "all": ("darel", "yasser", "shared_audit", "regenerate_only")}
+# Berkas wajib per grup paket data-v1.0: {path: {sumber: jumlah baris}}, atau None untuk berkas non-JSONL.
+REQUIRED = {
+    "darel": {
+        "data/splits/npc_v2_train.jsonl": {"npc_v2": 1350},
+        "data/splits/light_train.jsonl": {"light": 2700},
+        "data/splits/npc_v2_valid.jsonl": {"npc_v2": 169},
+        "data/splits/light_valid.jsonl": {"light": 169},
+    },
+    "yasser": {
+        "data/splits/npc_v2_test.jsonl": {"npc_v2": 169},
+        "data/splits/light_test.jsonl": {"light": 169},
+        "data/packages/test_heldout.jsonl": {"npc_v2": 169, "light": 169},
+    },
+    "shared_audit": {
+        "data/audit/source_inventory.json": None,
+        "data/audit/DATA-02-stats.json": None,
+        "data/audit/DATA-03-manifest.json": None,
+        "data/audit/DATA-03-stats.json": None,
+    },
+    "regenerate_only": {
+        "data/processed/npc_v2.jsonl": {"npc_v2": 1689},
+        "data/processed/light.jsonl": {"light": 19293},
+    },
+}
 HINT = "buat ulang dengan langkah di data/audit/DATA-04-serah-terima.md"
 
 
@@ -52,7 +79,8 @@ def load_lock(path: Path) -> dict:
     try:
         ok = (isinstance(lock["version"], str) and isinstance(lock["artifacts"], dict)
               and isinstance(lock["counts"], dict) and isinstance(lock["code"]["scripts_git_blob_sha1"], dict)
-              and all(isinstance(lock["packages"][k], list) for k in SCOPES["all"]))
+              and all(isinstance(lock["packages"][k], list)
+                      and all(isinstance(r, str) for r in lock["packages"][k]) for k in SCOPES["all"]))
     except (KeyError, TypeError):
         ok = False
     if not ok:
@@ -84,9 +112,12 @@ def split_of(rel: str) -> tuple[str, str] | None:
     return src, sp
 
 
-def check_artifact(repo_dir: Path, rel: str, entry, counts: dict) -> list[tuple[bool, str]]:
+def check_artifact(repo_dir: Path, rel: str, entry, counts: dict, need: dict | None) -> list[tuple[bool, str]]:
+    """Cek satu berkas wajib. `need` = jumlah wajib per sumber dari REQUIRED (None untuk non-JSONL)."""
     if not isinstance(entry, dict) or not isinstance(entry.get("sha256"), str):
         return [(False, f"LOCK TIDAK SAH {rel}: entri artefak tanpa sha256")]
+    if need is not None and not isinstance(entry.get("rows"), int):
+        return [(False, f"LOCK TIDAK SAH {rel}: entri artefak tanpa jumlah baris")]
     path = repo_dir / rel
     if not path.is_file():
         return [(False, f"HILANG {rel}: {HINT}")]
@@ -106,6 +137,8 @@ def check_artifact(repo_dir: Path, rel: str, entry, counts: dict) -> list[tuple[
         if sp and counts.get(sp[0], {}).get(sp[1]) != n:
             results.append((False, f"JUMLAH TIDAK COCOK {rel}: {n} baris, counts lock "
                                    f"{sp[0]}/{sp[1]} = {counts.get(sp[0], {}).get(sp[1])}"))
+        if need is not None and by_source != need:
+            results.append((False, f"JUMLAH WAJIB TIDAK COCOK {rel}: dihitung {by_source}, wajib {need}"))
         if len(results) == 1:
             results.append((True, f"cocok {rel} {n} baris {by_source}"))
     return results
@@ -113,15 +146,25 @@ def check_artifact(repo_dir: Path, rel: str, entry, counts: dict) -> list[tuple[
 
 def verify(lock_path: Path, repo_dir: Path = REPO_DIR, scope: str = "all") -> list[tuple[bool, str]]:
     lock = load_lock(lock_path)
-    rels: list[str] = []
-    for key in SCOPES[scope]:
-        rels += [r for r in lock["packages"][key] if r not in rels]
     results = []
-    for rel in rels:
-        if rel not in lock["artifacts"]:
-            results.append((False, f"LOCK TIDAK SAH {rel}: tercantum di packages tetapi tidak di artifacts"))
-            continue
-        results += check_artifact(repo_dir, rel, lock["artifacts"][rel], lock["counts"])
+    for group in SCOPES[scope]:
+        required, listed = REQUIRED[group], lock["packages"][group]
+        missing = sorted(set(required) - set(listed))
+        extra = sorted(set(listed) - set(required))
+        dup = sorted({r for r in listed if listed.count(r) > 1})
+        if missing or extra or dup:
+            results.append((False, f"DAFTAR LOCK TIDAK SESUAI packages.{group}: kurang {missing}, "
+                                   f"berlebih {extra}, duplikat {dup}"))
+        for rel, need in required.items():  # yang diperiksa selalu daftar wajib, bukan daftar di lock
+            if rel not in lock["artifacts"]:
+                results.append((False, f"LOCK TIDAK LENGKAP {rel}: berkas wajib tidak ada di artifacts"))
+            else:
+                results += check_artifact(repo_dir, rel, lock["artifacts"][rel], lock["counts"], need)
+    if scope == "all":
+        want, have = {r for g in REQUIRED.values() for r in g}, set(lock["artifacts"])
+        if have != want:
+            results.append((False, f"ARTIFACTS LOCK TIDAK SESUAI: berlebih {sorted(have - want)}, "
+                                   f"kurang {sorted(want - have)}"))
     for rel, blob in sorted(lock["code"]["scripts_git_blob_sha1"].items()):
         path = repo_dir / rel
         if not path.is_file():

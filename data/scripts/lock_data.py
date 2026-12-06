@@ -30,6 +30,7 @@ import split as S  # noqa: E402
 import test_pack as T  # noqa: E402
 from audit_sources import SAMPLE_SEED, SOURCES as HF_SOURCES, sha256_file  # noqa: E402
 from validate import final_split_errors, validate_rows  # noqa: E402
+import verify_data  # noqa: E402  (REQUIRED dibaca saat dipanggil: satu sumber daftar wajib)
 from verify_data import VerifyError, git_blob_sha1_lf, verify  # noqa: E402
 
 VERSION = "data-v1.0"
@@ -110,6 +111,20 @@ def load_json(path: Path):
         raise LockError(f"{path} bukan JSON yang sah: {e}") from None
 
 
+def check_required(artifacts: dict, targets: dict) -> None:
+    """Daftar wajib di verify_data.REQUIRED harus sama dengan artefak lock dan target split."""
+    required = verify_data.REQUIRED
+    want = {rel for group in required.values() for rel in group}
+    if want != set(artifacts):
+        raise LockError(f"verify_data.REQUIRED tidak sama dengan artefak lock: REQUIRED tanpa artefak "
+                        f"{sorted(want - set(artifacts))}, artefak di luar REQUIRED {sorted(set(artifacts) - want)}")
+    for (src, sp), rel in SPLIT_FILES.items():
+        group = "yasser" if sp == "test" else "darel"
+        if required[group].get(rel) != {src: targets[src][sp]}:
+            raise LockError(f"verify_data.REQUIRED[{group}][{rel}] = {required[group].get(rel)}, "
+                            f"target {src}/{sp} = {targets[src][sp]}")
+
+
 def cross_check(repo_dir: Path, artifacts: dict, data02: dict, manifest: dict, targets: dict) -> None:
     for src, rel in PROCESSED.items():
         expected = data02.get(src, {}).get("output", {}).get("sha256")
@@ -155,6 +170,7 @@ def build_lock(repo_dir: Path, base_commit: str, targets: dict = S.TARGETS) -> d
     artifacts[TEST_PACK] = artifact_entry(repo_dir, TEST_PACK, "test_pack")
     for rel in AUDIT_FILES:
         artifacts[rel] = artifact_entry(repo_dir, rel, "audit")
+    check_required(artifacts, targets)
     cross_check(repo_dir, artifacts, data02, manifest, targets)
 
     scripts = sorted((repo_dir / "data" / "scripts").glob("*.py"))
@@ -180,12 +196,8 @@ def build_lock(repo_dir: Path, base_commit: str, targets: dict = S.TARGETS) -> d
                       ("repo", "revision", "tokenizer_json_sha256", "tokenizer_config_json_sha256")},
         "counts": {src: {sp: artifacts[SPLIT_FILES[(src, sp)]]["rows"] for sp in S.SPLITS} for src in S.SOURCES},
         "artifacts": artifacts,
-        "packages": {
-            "darel": [SPLIT_FILES[(src, sp)] for sp in ("train", "valid") for src in S.SOURCES],
-            "yasser": [SPLIT_FILES[(src, "test")] for src in S.SOURCES] + [TEST_PACK],
-            "shared_audit": AUDIT_FILES,
-            "regenerate_only": list(PROCESSED.values()),
-        },
+        # Tepat daftar wajib verify_data.REQUIRED; verify_data menolak daftar yang kurang atau berlebih.
+        "packages": {group: list(rels) for group, rels in verify_data.REQUIRED.items()},
         "audit_summary": {
             "method": audit.get("method"),
             "checks": audit.get("checks"),

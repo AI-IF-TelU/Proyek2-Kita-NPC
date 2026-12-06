@@ -155,12 +155,12 @@
       "data/scripts/atomic.py": "471c407170bf64a918b7fd72ca01096e2afa9784",
       "data/scripts/audit_sources.py": "1788baf7ceb31eb23697cfa8101105bf6d12d206",
       "data/scripts/check_no_light_text.py": "e4b9c558eb3d5807eba2408ec4e8d628b3fea88f",
-      "data/scripts/lock_data.py": "f5043c757e2fdd32ff81ef1f8c7d7da94e02cd01",
+      "data/scripts/lock_data.py": "036285394a8c1d7e4931ac97cfb249243b59459f",
       "data/scripts/normalize.py": "93e91915e0f25a7423056c910a9718aca5bb8d8f",
       "data/scripts/split.py": "ab9457f7f343da1eabf48259679fc38fbf722ecc",
       "data/scripts/test_pack.py": "1ac7bcf8c9dc67959f0d7ff41e9f1e0ecaa2010a",
       "data/scripts/validate.py": "c2c34c19bcc141d211b8e98e751f7cd5bb2d6724",
-      "data/scripts/verify_data.py": "d67b5d83af2d5cd3d1cb9e9a315808ae8fed6c84"
+      "data/scripts/verify_data.py": "2b4a403cd5e926280fdf2fc5ea54318e7382e12c"
     }
   },
   "counts": {
