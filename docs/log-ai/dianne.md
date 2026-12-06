@@ -505,7 +505,7 @@ persetujuanku sebelum commit B.
   - Audit lengkap: 0 pasangan K4/K5 antarsplit, dan 1 pasangan K5 di dalam valid (`light:valid:00044` ↔ `00045`, Jaccard 0,507). Pada pasangan itu, pencarian cepat melewatkan 1 dari 37 shingle bersama, sehingga Jaccard terhitung 0,486.
   - `validate.py --final data/splits/*.jsonl`: 4.726 baris, 0 ditolak.
   - `check_no_light_text.py`: bersih.
-- Commit kode terverifikasi: **Belum dikomit**.
+- Commit kode terverifikasi: `f7039908b369008ba15460bfb4c75fd50c024ee7` (`fix(data): audit K4/K5 lengkap tanpa melewati shingle (DATA-03)`) di branch `dianne/data-03-split`. Author dan committer: Dianne. Sudah di-push, [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4).
 
 ### Prompt asli tersanitasi
 
