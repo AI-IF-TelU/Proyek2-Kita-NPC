@@ -178,6 +178,77 @@ class Compare(unittest.TestCase):
             self.assertEqual(compare_runs.main([d, d]), 1)
 
 
+class ReportMl01(unittest.TestCase):
+    PROGRES = ("# Progres\n\n| ID tugas | Status | Bukti | Handoff |\n| --- | --- | --- | --- |\n"
+               "| ML-01 | Berjalan | lama | lama |\n| ML-02 | Belum mulai | — | — |\n\nTeks.\n\n## Riwayat\n\n"
+               "### entri lama\n")
+
+    def make_run(self, d, status="ok", cmp_status="ok"):
+        import report_ml01  # noqa: F401
+        run = Path(d) / "ml01-x"
+        rep = {"status": status, "checks": {"loss_finite": status == "ok"}, "config_sha256": "c" * 64,
+               "config": json.loads(CONFIG.read_text(encoding="utf-8")),
+               "env": {"os": "Windows-11", "python": "3.13.9", "packages": {"torch": "2.9.0+cu130", "unsloth": "x"},
+                       "nvidia_smi": {"gpus": [{"name": "RTX 5060 Ti", "memory.total": "16311 MiB"}],
+                                      "driver_cuda_version": "13.4"}},
+                "sft_config": {"precision": "bf16", "dropped": []},
+               "train": {"losses": [2.5, 1.1], "steps": 20, "seconds": 30.0,
+                         "peak_vram_allocated_bytes": 6 * 2**30, "peak_vram_reserved_bytes": 7 * 2**30},
+               "vram_stress": {"batch_size": 2, "seq_len": 2048, "status": "ok", "peak_reserved_bytes": 11 * 2**30},
+               "probe": {"base": 3.0, "trained": 1.0, "adapter_reloaded": 1.0},
+               "adapter": {"sha256": {"adapter_model.safetensors": "ab" * 32}}}
+        for n in ("a", "b"):
+            (run / n).mkdir(parents=True)
+            (run / n / "report.json").write_text(json.dumps(rep), encoding="utf-8")
+        (run / "compare.json").write_text(json.dumps({"status": cmp_status, "checks": {"loss_within_tol": True},
+                                                      "max_step_loss_diff": 0.001, "tolerance": 0.05}), encoding="utf-8")
+        return run
+
+    def run_report(self, d, run, receipt=None, crlf=False):
+        import report_ml01
+        prog = Path(d) / "darel.md"
+        text = self.PROGRES.replace("\n", "\r\n") if crlf else self.PROGRES
+        prog.write_bytes(text.encode("utf-8"))
+        args = ["--run", str(run), "--progres", str(prog), "--date", "2026-12-07"]
+        if receipt:
+            args += ["--receipt", str(receipt)]
+        code = report_ml01.main(args)
+        return code, prog.read_bytes().decode("utf-8")
+
+    def test_pass_updates_row_and_inserts_entry_first(self):
+        with tempfile.TemporaryDirectory() as d:
+            rc = Path(d) / "receipt.json"
+            rc.write_text(json.dumps({"status": "LULUS", "head": "285f0e8b", "python": "3.13.9",
+                                      "verify_data": {"last_line": "LULUS: versi data-v1.0 lingkup darel"}}),
+                          encoding="utf-8")
+            code, text = self.run_report(d, self.make_run(d), rc)
+        self.assertEqual(code, 0)
+        self.assertIn("| ML-01 | Siap ditinjau | Smoke run GPU `ml01-x`", text)
+        self.assertIn("| ML-02 | Belum mulai |", text)
+        self.assertLess(text.index("ML-01 · Hasil smoke run GPU `ml01-x`"), text.index("### entri lama"))
+        self.assertIn("RTX 5060 Ti", text)
+        self.assertIn("7.00 GiB reserved", text)
+        self.assertIn("LULUS: versi data-v1.0 lingkup darel", text)
+
+    def test_failure_marks_blocked_and_keeps_crlf(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, text = self.run_report(d, self.make_run(d, status="oom", cmp_status="failed"), crlf=True)
+        self.assertEqual(code, 1)
+        self.assertIn("| ML-01 | Terhambat |", text)
+        self.assertIn("run a: status oom", text)
+        self.assertNotIn("\n", text.replace("\r\n", ""))
+
+    def test_missing_reports_and_receipt_are_problems(self):
+        with tempfile.TemporaryDirectory() as d:
+            run = Path(d) / "kosong"
+            run.mkdir()
+            code, text = self.run_report(d, run, Path(d) / "tidak-ada.json")
+        self.assertEqual(code, 1)
+        self.assertIn("report.json tidak ada", text)
+        self.assertIn("compare.json tidak ada", text)
+        self.assertIn("penerimaan data-v1.0 GAGAL", text)
+
+
 class DriverCuda(unittest.TestCase):
     def test_old_and_new_nvidia_smi_headers(self):
         import env_report
