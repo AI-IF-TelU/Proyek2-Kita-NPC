@@ -6,12 +6,31 @@ Baseline 5 Desember 2026. Periksa sumber, versi, dan izin penggunaan data.
 | --- | --- | --- | --- |
 | DATA-01 | Selesai | [Laporan audit](../../data/audit/DATA-01-audit.md) · [inventaris](../../data/audit/source_inventory.json) · commit `8526335` · [PR #2](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/2) ditinjau Darel dan di-merge ke `main` (`aa51ae6`) | Penghambat izin LIGHT **sudah diputuskan** (keputusan Darel, 2026-12-06): LIGHT dicoba digabung dan diolah lokal saja. Lihat riwayat DATA-02. |
 | DATA-02 | Selesai | [Laporan normalisasi](../../data/audit/DATA-02-normalisasi.md) · [statistik](../../data/audit/DATA-02-stats.json) · commit `0b9cbfc`, `5046d80` · [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) ditinjau Darel dan di-merge ke `main` (`0629d73`) · perbaikan atomik dari review akhir: commit `f5c4e8c` · [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4) | Catatan untuk Darel, Yasser, Debby, dan DATA-03 ada di laporan. |
-| DATA-03 | Siap ditinjau | [Laporan split](../../data/audit/DATA-03-split.md) · [manifest](../../data/audit/DATA-03-manifest.json) · [statistik](../../data/audit/DATA-03-stats.json) · commit `5822600` di branch `dianne/data-03-split` · [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4), menunggu tinjauan | Semua target tercapai tepat dan audit K1–K6 = 0. Revisi tokenizer Qwen perlu dicocokkan Darel dengan ML-01. Penguncian dan serah terima di DATA-04. |
+| DATA-03 | Siap ditinjau | [Laporan split](../../data/audit/DATA-03-split.md) · [manifest](../../data/audit/DATA-03-manifest.json) · [statistik](../../data/audit/DATA-03-stats.json) · commit `5822600` di branch `dianne/data-03-split` · [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4) · revisi audit lengkap K4/K5 atas review Darel (belum dikomit) | Semua target tercapai tepat. Audit lengkap menunjukkan 0 overlap antarsplit, dan ada 1 pasangan dialog mirip di dalam valid yang dilaporkan. Revisi tokenizer Qwen perlu dicocokkan Darel dengan ML-01. Penguncian dan serah terima di DATA-04. |
 | DATA-04 | Belum mulai | — | — |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-06 · DATA-03 · Audit akhir K4/K5 lengkap (review Darel di PR #4)
+
+- **Masukan:** review Darel di [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4). Indeks terbalik yang melewati shingle yang muncul di lebih dari 50 dokumen bisa melewatkan pasangan mirip yang shingle-nya sebagian besar umum. Darel menemukan pasangan dengan Jaccard 0,67 yang lolos.
+- **Perbaikan:**
+  - `split.py`: fungsi `exhaustive_pairs` menghitung Jaccard dari semua shingle untuk setiap pasangan. Satu-satunya jalan pintas adalah batas rasio ukuran yang eksak.
+  - Audit akhir K4/K5 memakai fungsi itu untuk semua pasangan antarsplit, termasuk lintas sumber, dan juga pasangan di dalam split (dilaporkan).
+  - Pencarian cepat tetap dipakai hanya untuk seleksi dan dedup. `atomic.py` dan `normalize.py` tidak diubah.
+- **Hasil audit lengkap:**
+  - 0 pasangan persona atau dialog mirip antarsplit, sehingga **split tidak diubah** dan keenam JSONL byte-identik dengan sebelumnya.
+  - 1 pasangan dialog mirip di dalam valid (`light:valid:00044` ↔ `00045`, Jaccard 0,507, perspektif ganda) terlewat oleh dedup cepat. Pasangan ini dilaporkan dan tidak diubah, sesuai instruksi Darel.
+  - Klaim sebelumnya "0 di dalam split" sudah dikoreksi di laporan dan statistik.
+- **Hasil tes:**
+  - Tes regresi `ExhaustiveAudit` gagal pada audit lama (`FAILED (failures=3)`, `0 != 1`).
+  - Setelah perbaikan `unittest` 80/80.
+  - Dua kali run `split.py` menghasilkan keluaran yang byte-identik (manifest `ff7450f2…`, statistik `c3f895fc…`).
+  - `validate.py --final`: 4.726 baris, 0 ditolak.
+  - `check_no_light_text.py` bersih.
+- **Commit:** belum dikomit.
 
 ### 2026-12-06 · DATA-03 · Bersihkan kebocoran dan bentuk split
 

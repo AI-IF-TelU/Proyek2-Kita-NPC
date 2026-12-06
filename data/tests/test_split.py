@@ -1,4 +1,5 @@
 """Tes DATA-03 (split.py dan validate.py --final) dengan fixture sintetis, tanpa data asli dan tanpa jaringan."""
+import collections
 import contextlib
 import copy
 import io
@@ -365,6 +366,68 @@ class FinalValidator(unittest.TestCase):
         code, out = self.check(self.write("lain.jsonl", self.rows("train", 0)))
         self.assertEqual(code, 1)
         self.assertIn("nama berkas", out)
+
+
+class ExhaustiveAudit(unittest.TestCase):
+    """Review Darel PR #4: pasangan mirip yang shingle-nya sebagian besar umum (> 50 dokumen)
+    lolos dari indeks cepat. Audit akhir harus menghitung Jaccard dari semua shingle."""
+
+    COMMON_DIALOG = words("umum", 20)          # 16 shingle 5-gram, dipakai 62 dokumen
+    COMMON_PERSONA = words("pumum", 10)        # 9 bigram, dipakai 62 persona
+
+    def build(self, a_split, b_split, kind):
+        rows = []
+        for i in range(60):  # pengisi: frasa umum + ekor unik panjang (Jaccard ke A/B < 0,5)
+            if kind == "dialog":
+                rows.append(light_row("train", 100 + i, words(f"fp{i}", 12),
+                                      dialog=[self.COMMON_DIALOG, words(f"fu{i}", 20), words(f"fv{i}", 20)]))
+            else:
+                rows.append(light_row("train", 100 + i, f"{self.COMMON_PERSONA} {words(f'fp{i}', 30)}"))
+        for tag, split, i in (("a", a_split, 1), ("b", b_split, 2)):
+            if kind == "dialog":  # 20 shingle per dialog, 16 bersama -> Jaccard 16/24 = 0,67
+                rows.append(light_row(split, i, words(f"p{tag}", 12),
+                                      dialog=[self.COMMON_DIALOG, f"{tag}q1 {tag}q2", f"{tag}q3 {tag}q4"]))
+            else:  # 11 bigram per persona, 9 bersama -> Jaccard 9/13 = 0,69
+                rows.append(light_row(split, i, f"{self.COMMON_PERSONA} {tag}z1 {tag}z2"))
+        feats = [S.features(r) for r in rows]
+        final = collections.defaultdict(list)
+        for k, r in enumerate(rows):
+            final[("light", r["split"])].append(k)
+        return S.audit(rows, feats, dict(final))
+
+    def test_dialog_pair_with_common_shingles_cross_split(self):
+        aud = self.build("train", "valid", "dialog")
+        self.assertEqual(aud["checks"]["K5_dialog_near_pairs_cross_split"], 1)
+        self.assertIn("K5_dialog_near_pairs_cross_split", aud["failed"])
+
+    def test_persona_pair_with_common_shingles_cross_split(self):
+        aud = self.build("train", "test", "persona")
+        self.assertEqual(aud["checks"]["K4_persona_near_pairs_cross_split"], 1)
+        self.assertIn("K4_persona_near_pairs_cross_split", aud["failed"])
+
+    def test_size_bound_matches_brute_force(self):
+        import random
+        rng = random.Random(7)
+        sets = [{f"s{rng.randrange(12)}" for _ in range(rng.randrange(1, 14))} for _ in range(80)]
+        brute = []
+        for i in range(len(sets)):
+            for j in range(i + 1, len(sets)):
+                c = len(sets[i] & sets[j])
+                jac = c / len(sets[i] | sets[j])
+                if jac >= 0.5:
+                    brute.append((i, j, jac))
+        got = S.exhaustive_pairs(sets, 0.5)
+        self.assertEqual([(i, j) for i, j, _ in got], [(i, j) for i, j, _ in brute])
+        self.assertTrue(all(abs(a[2] - b[2]) < 1e-12 for a, b in zip(got, brute)))
+        self.assertGreater(len(brute), 10)
+
+    def test_same_split_pairs_reported_not_failed(self):
+        aud = self.build("train", "train", "dialog")
+        self.assertEqual(aud["failed"], [])
+        self.assertEqual(aud["checks"]["K5_dialog_near_pairs_within_split"], 1)
+        aud = self.build("train", "train", "persona")
+        self.assertEqual(aud["failed"], [])
+        self.assertEqual(aud["checks"]["K4_persona_near_pairs_within_split"], 1)
 
 
 class Features(unittest.TestCase):

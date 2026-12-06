@@ -43,9 +43,10 @@
     "K2_npc_character": "Kunci kelompok NPC = token pertama nama karakter dari 'You are (.+?)\\. Background:' (huruf kecil, honorifik dr/mr/mrs/ms/lady/lord/sir/captain/agent dibuang). Satu kelompok hanya di satu split.",
     "K3_persona_exact": "Persona ternormalisasi (huruf kecil, token [a-z0-9']+) sama tidak boleh ada di dua split, termasuk lintas sumber. LIGHT: self_persona (baris 2 system). NPC: teks setelah 'Background:'.",
     "K4_persona_near": "Jaccard bigram kata persona >= 0.5 tidak boleh ada di dua split.",
-    "K5_dialog_near": "Jaccard 5-gram kata atas pesan non-system >= 0.5, atau dialog ternormalisasi identik, tidak boleh ada di dua split. Di dalam satu split diambil satu baris per kelompok (dedup).",
+    "K5_dialog_near": "Jaccard 5-gram kata atas pesan non-system >= 0.5, atau dialog ternormalisasi identik, tidak boleh ada di dua split. Di dalam satu split diambil satu baris per kelompok (dedup memakai pencarian cepat); pasangan di dalam split yang terlewat dedup dilaporkan audit akhir, tidak diubah.",
     "K6_shared_utterance": "Ucapan ternormalisasi >= 40 karakter yang identik tidak boleh ada di dua split.",
-    "candidate_search": "Pasangan kandidat dicari lewat indeks terbalik shingle; shingle dengan frekuensi dokumen > 50 dilewati, lalu Jaccard dihitung dari jumlah shingle bersama.",
+    "candidate_search": "Hanya untuk seleksi dan dedup: pasangan kandidat dicari lewat indeks terbalik shingle; shingle dengan frekuensi dokumen > 50 dilewati. Cepat, tetapi bisa melewatkan pasangan yang shingle bersamanya sebagian besar umum.",
+    "final_audit": "Audit akhir K4/K5 lengkap (review Darel PR #4): Jaccard dihitung dari SEMUA shingle untuk setiap pasangan baris final (dialog) dan setiap pasangan persona unik, di split berbeda termasuk lintas sumber, serta di dalam split yang sama (dilaporkan). Jalan pintas eksak: J(A,B) <= min(|A|,|B|)/max(|A|,|B|), jadi pasangan dengan rasio ukuran < ambang pasti di bawah ambang dan irisannya tidak perlu dihitung. Pasangan antarsplit harus 0.",
     "reported_only": "Overlap setting LIGHT dan nama karakter LIGHT diukur dan dilaporkan, bukan syarat mutlak."
   },
   "deviations": [],

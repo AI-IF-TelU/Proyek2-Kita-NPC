@@ -37,23 +37,47 @@ Semua angka sama dengan target rancangan, sehingga tidak ada deviasi (`deviation
 
 ## Kriteria kebocoran
 
-Kriteria berikut dicek saat memilih sampel, lalu dihitung ulang oleh audit atas keluaran final. Normalisasi teks: huruf kecil, lalu diambil token `[a-z0-9']+`.
+Kriteria berikut dicek saat memilih sampel, lalu dihitung ulang oleh audit atas keluaran final. Normalisasi teks: huruf kecil, lalu diambil token `[a-z0-9']+`. Untuk K4 dan K5, **audit akhir dilakukan secara lengkap** (lihat [Dua tahap pengecekan kemiripan](#dua-tahap-pengecekan-kemiripan-k4k5)).
 
 | # | Kriteria | Ambang | Hasil audit |
 | --- | --- | --- | ---: |
 | K1 | `example_id`, `conversation_id`, dan `provenance.content_sha256` unik di semua split dan sumber | persis | 0 duplikat |
 | K2 | Kelompok karakter NPC hanya ada di satu split | kunci = token pertama nama, setelah honorifik dibuang | 0 |
 | K3 | Persona yang sama tidak ada di dua split, termasuk lintas sumber | persis setelah normalisasi | 0 |
-| K4 | Persona mirip tidak ada di dua split | Jaccard bigram kata ≥ 0,5 | 0 (total pasangan mirip di keluaran: 0) |
-| K5 | Dialog mirip (semua pesan non-`system`) tidak ada di dua split. Di dalam split diambil satu baris per kelompok. | Jaccard 5-gram kata ≥ 0,5, atau dialog identik | 0 lintas split, 0 di dalam split, 0 lintas sumber |
+| K4 | Persona mirip tidak ada di dua split | Jaccard bigram kata ≥ 0,5 | 0 lintas split, 0 di dalam split |
+| K5 | Dialog mirip (semua pesan non-`system`) tidak ada di dua split. Di dalam split diambil satu baris per kelompok. | Jaccard 5-gram kata ≥ 0,5, atau dialog identik | 0 lintas split, 0 lintas sumber, **1 di dalam split** (dilaporkan, tidak diubah) |
 | K6 | Ucapan panjang yang identik tidak ada di dua split | ≥ 40 karakter ternormalisasi | 0 |
 
 - **Persona.** Untuk LIGHT, persona adalah `self_persona` (baris ke-2 `system`). Untuk NPC, persona adalah teks setelah `Background:`.
-- **Pencarian pasangan kandidat** memakai indeks terbalik shingle. Shingle yang muncul di lebih dari 50 dokumen dilewati agar komputasi tetap ringan. Pasangan mirip memiliki banyak shingle langka, sehingga pasangan tersebut tetap terdeteksi.
 - **Dialog identik** dicek terpisah dengan kecocokan persis. Langkah ini juga menangkap dialog pendek yang shingle-nya umum.
-- **Ambang 0,5 dipilih dari sebaran data.**
-  - Persona: kemiripan tertinggi antara persona LIGHT yang berbeda adalah 0,30, sedangkan antara bio NPC yang berbeda 0,22. Di atas ambang hanya tersisa kecocokan persis.
+- **Ambang 0,5 dipilih dari sebaran data** pada analisis awal, yang memakai pencarian cepat.
+  - Persona: kemiripan tertinggi antara persona LIGHT yang berbeda adalah 0,30, sedangkan antara bio NPC yang berbeda 0,22.
   - Dialog: sebarannya bimodal. Hampir semua pasangan berada di < 0,1 atau ≥ 0,7.
+
+### Dua tahap pengecekan kemiripan (K4/K5)
+
+Revisi ini dibuat setelah review Darel di [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4).
+
+| Tahap | Dipakai untuk | Metode | Bisa melewatkan pasangan? |
+| --- | --- | --- | --- |
+| Pencarian cepat | Seleksi sampel, pemblokiran antarsplit, dan dedup di dalam split | Indeks terbalik shingle. Shingle yang muncul di lebih dari 50 dokumen dilewati. | **Ya.** Pasangan yang shingle bersamanya sebagian besar umum bisa tampak di bawah ambang. |
+| **Audit akhir lengkap** | Bukti akhir bebas kebocoran | Jaccard dari **semua** shingle untuk setiap pasangan baris final (dialog) dan setiap pasangan persona unik (2.708 persona), di split berbeda termasuk lintas sumber, juga di dalam split yang sama (dilaporkan) | Tidak |
+
+- **Jalan pintas di audit lengkap.** Satu-satunya jalan pintas adalah batas atas eksak J(A,B) ≤ min(\|A\|,\|B\|) / max(\|A\|,\|B\|).
+  - Jika rasio ukuran dua himpunan di bawah 0,5, Jaccard-nya pasti di bawah 0,5, sehingga irisannya tidak perlu dihitung.
+  - Batas ini berlaku untuk semua himpunan, jadi tidak ada pasangan ≥ 0,5 yang terlewat.
+  - Tes `test_size_bound_matches_brute_force` membandingkan hasilnya dengan perhitungan brute force tanpa jalan pintas.
+- **Aturan audit.** Pasangan antarsplit harus 0, jika tidak `split.py` exit 1 dan tidak ada berkas yang berubah. Pasangan di dalam split yang sama hanya dilaporkan.
+- **Waktu.** Audit lengkap menambah sekitar 1,5 menit per run.
+
+**Hasil audit lengkap pada split final:**
+- 0 pasangan persona atau dialog mirip antarsplit. Split tidak diubah.
+- **1 pasangan dialog mirip di dalam valid** yang terlewat oleh dedup: `light:valid:00044` ↔ `light:valid:00045`, dengan Jaccard 0,507.
+  - Kedua baris bersebelahan dengan nama self/partner tertukar, jadi ini satu episode perspektif ganda.
+  - Pencarian cepat melewatkan 1 dari 37 shingle bersama karena shingle itu muncul di lebih dari 50 dokumen. Akibatnya Jaccard terhitung 0,486, tepat di bawah ambang, sehingga keduanya tidak dikelompokkan saat dedup.
+  - Pasangan ini tidak bocor antarsplit, jadi **dilaporkan dan tidak diubah**, sesuai instruksi Darel bahwa split hanya diubah jika ada benturan antarsplit.
+  - ID-nya tercatat di `audit.reported_only.K5_dialog_near_pairs_within_split_ids` pada statistik.
+  - Untuk Darel: valid berisi 1 episode yang muncul dari dua perspektif. Dampaknya pada validasi per sumber kecil (2 dari 169 baris LIGHT).
 
 **Diukur dan dilaporkan, bukan syarat mutlak:**
 
@@ -79,7 +103,7 @@ Kriteria berikut dicek saat memilih sampel, lalu dihitung ulang oleh audit atas 
 
 - **Split final sama dengan split resmi asal.** Baris dari `test` resmi hanya bisa masuk test, dan seterusnya. Baris yang tidak terpilih tidak dipindah ke split lain. Kebijakan ini dinyatakan di `light_split_policy` pada manifest.
 - **Urutan pemilihan** adalah test → valid → train, setelah NPC. Setiap split diacak dengan seed, lalu baris diambil satu per satu dengan dua syarat:
-  - hanya satu baris per kelompok dialog mirip (K5) di dalam split;
+  - hanya satu baris per kelompok dialog mirip (K5) di dalam split, dengan kelompok dibentuk oleh pencarian cepat;
   - baris dilewati jika melanggar K3–K6 terhadap baris yang sudah terpilih di split lain, dari sumber mana pun.
 
 | Split resmi | Masuk | Kelompok dialog (K5) | Dilewati: kelompok sudah terpakai | Diblokir: persona sama (K3) | Diblokir: dialog mirip (K5) | Terpilih |
@@ -95,7 +119,7 @@ Kriteria berikut dicek saat memilih sampel, lalu dihitung ulang oleh audit atas 
   - Total pasangan dialog mirip di kedua sumber adalah 9.364. Tidak ada pasangan lintas sumber. Sisa 46 pasangan dijelaskan di bawah.
 - **DATA-02 hanya membuang 6 pasangan.** Cek multiset DATA-02 hanya menangkap 6 pasangan dengan multiset ucapan yang persis sama. Pasangan lain berbeda satu ucapan di awal atau akhir, sehingga tidak tertangkap.
 - **Dampak.** Semua pasangan berada di split resmi yang sama, sehingga tidak bocor antarsplit. Masalahnya adalah duplikat dekat di dalam split.
-- **Penanganan di DATA-03.** Hanya satu baris per kelompok yang diambil. Data DATA-02 tidak diubah, dan catatan silang sudah ditambahkan di [laporan DATA-02](DATA-02-normalisasi.md#catatan-dari-data-03-perspektif-ganda-light).
+- **Penanganan di DATA-03.** Hanya satu baris per kelompok yang diambil. Audit lengkap menemukan satu pasangan yang terlewat di valid (`light:valid:00044` ↔ `00045`), dan pasangan itu dilaporkan tanpa diubah (lihat [Dua tahap pengecekan kemiripan](#dua-tahap-pengecekan-kemiripan-k4k5)). Data DATA-02 tidak diubah, dan catatan silang sudah ditambahkan di [laporan DATA-02](DATA-02-normalisasi.md#catatan-dari-data-03-perspektif-ganda-light).
 
 ### 46 pasangan dialog mirip lainnya: pembuka LIGHT yang identik
 
@@ -114,7 +138,7 @@ Selisih 9.364 − 9.318 = 46 pasangan **bukan berasal dari NPC v2**. NPC v2 tida
 | E | 3 kata | 1 baris train + 1 baris test | 1 | tidak ada yang terpilih |
 
 - **Penanganan.** Di dalam split diambil paling banyak satu baris per kelompok (dedup K5). Antarsplit, baris yang identik dengan baris terpilih di split lain diblokir.
-- **Hasil.** Audit atas keluaran final menunjukkan 0 pasangan dialog mirip, baik di dalam maupun antarsplit. Kelompok B dan E adalah dua kelompok lintas split yang disebut di analisis awal, dan keduanya tidak bocor.
+- **Hasil.** Audit lengkap atas keluaran final tidak menemukan pasangan antarsplit dari kelompok-kelompok ini, dan tidak ada dua baris dari satu kelompok yang masuk split yang sama. Kelompok B dan E adalah dua kelompok lintas split yang disebut di analisis awal, dan keduanya tidak bocor. Satu-satunya pasangan di dalam split yang ditemukan audit adalah perspektif ganda di valid, bukan baris pembuka.
 
 ## Baris pembuka NPC (system → assistant)
 
@@ -179,7 +203,7 @@ Baris yang hanya berisi `system` + satu `assistant` (NPC membuka percakapan tanp
 
 Hasil pada 6 Desember 2026:
 
-- **`unittest`: 76/76 lulus.** Tes baru `test_split.py` (24 tes, fixture sintetis) mencakup:
+- **`unittest`: 80/80 lulus.** Tes baru `test_split.py` (28 tes, fixture sintetis) mencakup:
   - determinisme dan pengaruh seed;
   - satu karakter NPC hanya di satu split, normalisasi nama, dan pemangkasan train yang mengutamakan baris terpotong;
   - kelebihan test/valid dibuang dan tidak dipindah ke train;
@@ -188,8 +212,17 @@ Hasil pada 6 Desember 2026:
   - audit menangkap kebocoran saat pemblokiran dimatikan;
   - 8 kelompok input buruk;
   - validator `--final`;
-  - `render_chat` sesuai format template Qwen.
-- **Determinisme:** dua kali menjalankan `split.py` menghasilkan SHA-256 yang identik untuk keenam JSONL, manifest (`efd9e127…`), dan statistik (`d64196ff…`). Keenam JSONL juga sama dengan run sebelum hitungan token pasti ditambahkan, karena perubahan itu hanya menyentuh statistik.
+  - `render_chat` sesuai format template Qwen;
+  - regresi audit lengkap (review Darel PR #4), dengan rincian di bawah.
+- **Regresi audit lengkap** (`ExhaustiveAudit`, 4 tes):
+  - Pasangan sintetis dialog (Jaccard 0,67) dan persona (Jaccard 0,69) yang shingle bersamanya muncul di 62 dokumen harus ditandai jika berada di split berbeda.
+  - Pasangan yang sama di dalam satu split hanya dilaporkan.
+  - Jalan pintas rasio ukuran harus memberi hasil yang sama dengan brute force.
+  - Pada audit lama, 3 tes pertama gagal (`AssertionError: 0 != 1`, `FAILED (failures=3)`), dan semuanya lulus setelah perbaikan.
+- **Determinisme:** dua kali menjalankan `split.py` menghasilkan SHA-256 yang identik untuk keenam JSONL, manifest (`ff7450f2…`), dan statistik (`c3f895fc…`).
+  - Keenam JSONL sama dengan run sebelumnya, karena revisi audit tidak mengubah split.
+  - Pada manifest hanya teks kriteria yang berubah (`candidate_search`, `K5_dialog_near`, dan `final_audit` yang baru).
+  - Pada statistik hanya bagian `audit` yang berubah.
 - **`validate.py --final data/splits/*.jsonl`:** 4.726 baris, 0 ditolak, 0 pelanggaran split, exit 0.
 - **`check_no_light_text.py`:** semua berkas di `data/audit`, `data/scripts`, dan `data/tests` bersih, dan kontrol positif terdeteksi.
 - **`git check-ignore`:** memastikan `data/splits/` diabaikan Git.
