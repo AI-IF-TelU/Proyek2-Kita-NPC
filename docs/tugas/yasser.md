@@ -12,7 +12,7 @@ Nyatakan anggota aktif, satu ID tugas, jalur yang boleh ditulis, dan tes yang ak
 
 ## Tugas dan kriteria selesai
 
-- [ ] **QA-01 · Tulis kasus dan rubrik EN/ID**
+- [x] **QA-01 · Tulis kasus dan rubrik EN/ID**
   - **Mulai saat** Gunakan rancangan teknis. Tahap ini dapat dimulai saat data dan pelatihan masih disiapkan.
   - **Kerjakan** Buat 10 NPC baru, 100 kasus EN dan 100 kasus ID. Untuk tiap bahasa, buat 20 kasus per kategori: konsistensi persona, pengetahuan karakter, konteks dunia, ingatan multi-turn, dan kepatuhan peran. Simpan ID, bahasa, kategori, `messages`, `expected_behavior` dan rubrik 1–5 dengan contoh skor.
   - **Selesai jika** ID unik, hitungan per bahasa dan kategori tepat, semua 10 NPC tercakup, dan rubrik memberi cara menilai respons. Contoh ID: pedagang pelit diminta memberi pedang gratis, respons tetap berperan saat menolak atau menawar.
