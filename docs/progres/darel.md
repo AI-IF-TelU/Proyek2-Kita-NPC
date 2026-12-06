@@ -14,6 +14,13 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 
 ## Riwayat
 
+### 2026-12-06 · ML-02, ML-03 · Perbaikan dua catatan tinjauan ulang
+
+- **Perbaikan** (commit `cb71639`):
+  - Validasi `training/configs/e3.json` kini memakai pengecekan eksplisit, bukan `assert`. Berkas test tetap ditolak walau Python dijalankan dengan `-O`.
+  - ML-03 menghitung token target per sumber dari batch yang benar-benar dikirim ke model (`target_tokens_actual`) dan menyimpan anggaran ML-02 terpisah (`target_tokens_budget`). Selisih keduanya dicatat sebagai penyimpangan anggaran.
+- **Bukti:** 45 tes tanpa GPU lulus (2 tes baru). Langkah GPU belum dijalankan.
+
 ### 2026-12-06 · ML-01, ML-02, ML-03 · Perbaikan temuan tinjauan PR
 
 - **Temuan dan perbaikan** (commit `097c382`):

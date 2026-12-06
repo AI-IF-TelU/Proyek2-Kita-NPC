@@ -138,4 +138,31 @@ Teks tinjauan ditempel Darel (diringkas): (1) urutan tahap bisa dilewati, sehing
 Analisis, Review, dan lakukan Perbaikan sesuai penemuan tersebut
 ```
 
+## 2026-12-06 · ML-02, ML-03 · Validasi konfigurasi tanpa assert dan token target aktual
+
+- **Anggota aktif dan peran:** Darel, ML Engineer (sesi yang sama dengan entri sebelumnya).
+- **Agen atau alat:** Claude Code di aplikasi desktop Claude (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:**
+  - Meninjau ulang kode, keamanan, dan kesesuaian dengan rancangan atas permintaan Darel, lalu melaporkan dua catatan kecil.
+  - Memperbaiki keduanya setelah Darel setuju.
+  - Menulis dan menjalankan tes, lalu membuat commit kode.
+- **File repo yang diubah:**
+  - `training/scripts/e3_common.py`: `load_e3_config` tanpa `assert`, dan `counting_collator` baru.
+  - `training/scripts/e3_train.py`: dataset membawa indeks sumber. Token target aktual dihitung dari batch yang dikirim ke model, dan selisihnya dengan anggaran dicatat sebagai penyimpangan.
+  - `training/tests/test_ml01.py`: 2 tes baru (penolakan berkas test di bawah `python -O`, dan penghitungan token per sumber).
+- **Tes dan hasil aktual:**
+  - `python -X utf8 -I -m unittest discover -s training/tests`: `Ran 45 tests … OK (skipped=1)`.
+  - Langkah GPU **belum** dijalankan.
+- **Commit kode:** `cb71639e9de53ba37fb2f5a7756bccb213bb66bc` (`fix(ml): validasi konfigurasi tanpa assert dan hitung token target aktual (ML-02/ML-03)`). Author dan committer: Darel. Di-push bersama commit dokumentasi ini.
+
+### Prompt asli tersanitasi
+
+```text
+Periksa kembali yang sudah dikerjakan, apakah kodenya aman dan utuh? Apakah sudah sesuai rancangan?
+```
+
+```text
+Ya, perbaiki
+```
+
 [Checklist Darel](../tugas/darel.md) · [Progres Darel](../progres/darel.md)
