@@ -1,0 +1,94 @@
+{
+  "task": "ML-02",
+  "experiment_id": "E3",
+  "config": "training/configs/e3.json",
+  "config_sha256": "377feab8ced06c6fbe5084ff0de0df0fe3924eb9bd39d65c265b6421027856a2",
+  "data_version": "data-v1.0",
+  "data_files_sha256": {
+    "data/splits/npc_v2_train.jsonl": "243284e2d65470e6491383b7c4991bd27f7acfcd83fd8de856fa72a3f7266a71",
+    "data/splits/light_train.jsonl": "9ab39a87a2209303f36a5147501d11ccfdc2a1e3e781980d49ebf8e05f826915",
+    "data/splits/npc_v2_valid.jsonl": "a9e6a80ea3d58f37a8232b1e097963dadf05db9647a530a57e8f536a1c2284e0",
+    "data/splits/light_valid.jsonl": "b2a0d4b7dc21043418403c55276bbfdf6b88c56921c9afe90c3bb9e3e4d29518"
+  },
+  "tokenizer": {
+    "repo": "Qwen/Qwen3-4B-Instruct-2507",
+    "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "tokenizer_json_sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+  },
+  "max_seq_len": 2048,
+  "tokens": {
+    "train": {
+      "npc_v2": {
+        "rows": 1350,
+        "tokens_total": 1554340,
+        "target_tokens_total": 794625,
+        "max_tokens": 1700,
+        "boundary_tokens": 0,
+        "truncated_rows": 0
+      },
+      "light": {
+        "rows": 2700,
+        "tokens_total": 992136,
+        "target_tokens_total": 305130,
+        "max_tokens": 868,
+        "boundary_tokens": 0,
+        "truncated_rows": 0
+      }
+    },
+    "valid": {
+      "npc_v2": {
+        "rows": 169,
+        "tokens_total": 193545,
+        "target_tokens_total": 98355,
+        "max_tokens": 1530,
+        "boundary_tokens": 0,
+        "truncated_rows": 0
+      },
+      "light": {
+        "rows": 169,
+        "tokens_total": 63025,
+        "target_tokens_total": 19685,
+        "max_tokens": 827,
+        "boundary_tokens": 0,
+        "truncated_rows": 0
+      }
+    }
+  },
+  "budget": {
+    "rule": "natural",
+    "epochs": 2,
+    "unique_samples": {
+      "npc_v2": 1350,
+      "light": 2700
+    },
+    "times_each_sample_seen": 2,
+    "target_tokens_budget": 2199510,
+    "target_tokens_by_source": {
+      "npc_v2": 1589250,
+      "light": 610260
+    },
+    "target_token_share": {
+      "npc_v2": 0.7225,
+      "light": 0.2775
+    },
+    "forward_tokens_budget": 5092952,
+    "optimizer_steps_by_ladder": {
+      "4x4": 508,
+      "2x8": 508,
+      "1x16": 508
+    }
+  },
+  "valid_target_tokens": {
+    "npc_v2": 98355,
+    "light": 19685
+  },
+  "checks": {
+    "tokenizer_sha256_matches_data_lock": true,
+    "model_revision_matches_data_lock": true,
+    "data_sha256_matches_lock": true,
+    "rows_match_lock_counts": true,
+    "no_truncation": true,
+    "no_boundary_tokens": true
+  },
+  "status": "ok"
+}

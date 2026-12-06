@@ -1,0 +1,8 @@
+# Lingkungan lokal, cache, dan keluaran run (adapter, laporan, receipt) tidak masuk Git.
+.venv/
+__pycache__/
+runs/
+unsloth_compiled_cache/
+*.safetensors
+*.bin
+*.pt
