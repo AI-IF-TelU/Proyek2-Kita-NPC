@@ -7,6 +7,7 @@ Pustaka standar saja; torch dibaca bila terpasang. Aman dijalankan di laptop tan
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import platform
 import re
@@ -60,9 +61,16 @@ def collect() -> dict:
             versions[name] = metadata.version(name)
         except metadata.PackageNotFoundError:
             pass
+    smi = nvidia_smi()
     return {"os": platform.platform(), "machine": platform.machine(), "python": sys.version.split()[0],
-            "python_executable": sys.executable, "packages": versions, "nvidia_smi": nvidia_smi(),
-            "torch": torch_info()}
+            "python_executable": sys.executable, "packages": versions, "nvidia_smi": smi,
+            "machine_id": machine_id(platform.node(), smi), "torch": torch_info()}
+
+
+def machine_id(host: str, smi: dict) -> str:
+    """Sidik mesin untuk gerbang antartahap: hash host + GPU (nama, driver, VRAM). Hostname tidak disimpan."""
+    gpus = [[g.get("name"), g.get("driver_version"), g.get("memory.total")] for g in smi.get("gpus", [])]
+    return hashlib.sha256(json.dumps([host, gpus]).encode("utf-8")).hexdigest()[:16]
 
 
 def main(argv: list[str]) -> int:

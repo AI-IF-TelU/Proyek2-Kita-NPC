@@ -38,24 +38,24 @@ powershell -ExecutionPolicy Bypass -File training\gpu_run.ps1 -Commit -Push
 
 `gpu_run.ps1` menjalankan langkah berikut. Setiap tahap hanya berjalan bila tahap sebelumnya lulus.
 
-1. Memeriksa identitas Git Darel dan branch `darel/*`.
+1. Dengan `-Commit`: memeriksa identitas Git Darel dan branch `darel/*`, lalu menolak berjalan bila staging area sudah berisi perubahan lain. Setiap commit otomatis memakai `git commit --only -- <file tahap>`, jadi hanya file tahap itu yang masuk.
 2. Menjalankan `setup_env.ps1` bila venv belum ada. Daftar paket persis di-commit (`build(ml) … (ML-01)`).
 3. **Data DATA-04:** membuat clone bersih `..\kita-npc-data-v1.0` pada commit rilis, membuat ulang data, lalu menjalankan `receive_data.py`.
 4. **ML-01:** menjalankan `run_ml01.ps1` (dua smoke run dan perbandingan), lalu `report_ml01.py`. Hasilnya di-commit.
 5. **ML-02:** menjalankan berurutan:
-   - `ml02_plan.py`, yang mengecek ulang rencana CPU dengan data di PC itu;
-   - `e3_train.py feasibility`, yang mencoba tangga micro-batch 4×4 → 2×8 → 1×16 pada batch terpanjang (batch efektif tetap 16), memilih yang pertama muat, lalu mengukur throughput;
+   - `ml02_plan.py --expect audit/ML-02-plan.json`, yang mengecek ulang rencana CPU dengan data di PC itu dan harus sama persis dengan rencana ter-commit. Bila gagal, langkah GPU tidak dijalankan dan ML-02 dicatat Terhambat;
+   - `e3_train.py feasibility --plan … --ml01 …`, yang menolak berjalan (status `blocked`) tanpa rencana CPU lulus dan bukti ML-01 lulus dari mesin yang sama (`machine_id` = hash nama host dan GPU). Setelah itu ia mencoba tangga micro-batch 4×4 → 2×8 → 1×16 pada batch terpanjang (batch efektif tetap 16), memilih yang pertama muat, lalu mengukur throughput;
    - `report_e3.py --stage ML-02`.
 
    Hasilnya di-commit.
-6. **ML-03:** menjalankan `e3_train.py train` dengan micro-batch terpilih. Setiap 50 langkah dan di langkah akhir, NLL valid per sumber dihitung dan checkpoint disimpan. Checkpoint dengan macro NLL terendah dipilih, lalu E0 dan adapter terbaik dimuat ulang untuk verifikasi. Hasilnya dicatat lewat `report_e3.py --stage ML-03` dan di-commit.
+6. **ML-03:** menjalankan `e3_train.py train` dengan micro-batch terpilih. Laporan kelayakan ditolak bila gagal, dibuat dengan konfigurasi lain, atau berasal dari mesin lain. Setiap 50 langkah dan di langkah akhir, NLL valid per sumber dihitung dan checkpoint disimpan. Checkpoint dengan macro NLL terendah dipilih, lalu E0 dan adapter terbaik dimuat ulang untuk verifikasi. Hasilnya dicatat lewat `report_e3.py --stage ML-03` dan di-commit.
 7. `-Push` mendorong semua commit.
 
 Hasil dan cara melanjutkan:
 - Progres Darel terisi sendiri: Siap ditinjau, atau Terhambat beserta penyebabnya.
-- Bukti tanpa teks data ada di `training/audit/`.
+- Bukti tanpa teks data ada di `training/audit/`. Bila tahap gagal, berkas audit dan progres hanya memuat ringkasan error satu baris tanpa path lokal; traceback lengkap tetap di `training\runs\` saja.
 - Adapter, checkpoint, dan laporan lengkap ada di `training\runs\run-<waktu>\`, dan tidak masuk Git.
-- Untuk mengulang sebagian, misalnya setelah memperbaiki penyebab Terhambat, pakai `-Stages ML02,ML03`. ML-03 memakai laporan ML-02 terakhir bila ML-02 tidak dijalankan ulang.
+- Untuk mengulang sebagian, misalnya setelah memperbaiki penyebab Terhambat, pakai `-Stages ML02,ML03`. ML-02 tanpa ML-01 memakai run ML-01 terbaru di `training\runs\`, dan ML-03 tanpa ML-02 memakai laporan ML-02 terbaru; keduanya tetap harus lulus dan berasal dari mesin ini.
 - Tanpa `-Commit`, file ditulis tetapi tidak di-commit, jadi hasilnya bisa ditinjau dulu dengan `git diff`.
 
 ### Konfigurasi E3 (ML-02, terkunci)

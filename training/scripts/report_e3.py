@@ -24,10 +24,20 @@ TRAINING = Path(__file__).resolve().parents[1]
 GIB = 2**30
 
 
-def sanitized(report: dict) -> dict:
+def error_summary(report: dict) -> str:
+    """Baris terakhir traceback (jenis dan pesan exception) tanpa path lokal; traceback penuh tetap di runs/."""
+    lines = (report.get("error") or "").strip().splitlines()
+    return rm.scrub(lines[-1])[:300] if lines else ""
+
+
+def sanitized(report: dict, run_id: str, stage_dir: str) -> dict:
+    """Salinan laporan untuk Git: tanpa path Python, tanpa traceback, dan semua path lokal disaring."""
     r = json.loads(json.dumps(report))
     r.get("env", {}).pop("python_executable", None)
-    return r
+    if r.pop("error", None) is not None:
+        r["error_summary"] = error_summary(report)
+        r["error_detail"] = f"traceback lengkap di training/runs/{run_id}/{stage_dir}/report.json (tidak di-commit)"
+    return rm.scrub_tree(r)
 
 
 def failed_checks(r: dict) -> list[str]:
@@ -35,9 +45,9 @@ def failed_checks(r: dict) -> list[str]:
 
 
 def problem(r: dict) -> str:
-    err = (r.get("error") or "").strip().splitlines()
+    err = error_summary(r)
     return f"status {r.get('status')}" + (f", cek gagal {failed_checks(r)}" if failed_checks(r) else "") \
-        + (f", {err[-1][:200]}" if err else "")
+        + (f", {err[:200]}" if err else "")
 
 
 def ml02_entry(r: dict, plan: dict | None, run_id: str, today: str) -> str:
@@ -90,14 +100,21 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run", required=True, type=Path)
     ap.add_argument("--progres", type=Path, default=rm.REPO / "docs" / "progres" / "darel.md")
-    ap.add_argument("--plan", type=Path, default=TRAINING / "audit" / "ML-02-plan.json")
+    ap.add_argument("--plan", type=Path, help="rencana CPU (default: <run>/ml02/plan.json, lalu audit/ML-02-plan.json)")
     ap.add_argument("--audit-dir", type=Path, default=TRAINING / "audit")
     ap.add_argument("--date", default=date.today().isoformat())
     ap.add_argument("--stage", choices=("ML-02", "ML-03"), help="catat satu tahap saja (commit per tugas)")
     args = ap.parse_args(argv)
     run_id = args.run.name
-    r2, r3, plan = rm.load(args.run / "ml02" / "report.json"), rm.load(args.run / "ml03" / "report.json"), rm.load(args.plan)
+    plan_path = args.plan or next((p for p in (args.run / "ml02" / "plan.json", TRAINING / "audit" / "ML-02-plan.json")
+                                   if p.is_file()), None)
+    r2, r3 = rm.load(args.run / "ml02" / "report.json"), rm.load(args.run / "ml03" / "report.json")
+    plan = rm.load(plan_path) if plan_path else None
     want2, want3 = args.stage in (None, "ML-02"), args.stage in (None, "ML-03")
+    if want2 and r2 is None and (plan or {}).get("status") not in (None, "ok"):
+        # Pengecekan CPU gagal sehingga kelayakan GPU sengaja tidak dijalankan: catat sebagai Terhambat.
+        failed = [k for k, v in plan.get("checks", {}).items() if not v]
+        r2 = {"status": "blocked", "checks": {}, "error": f"E3Error: pengecekan CPU ML-02 gagal {failed}; GPU tidak dijalankan"}
     for want, rep, name in ((want2, r2, "ml02"), (args.stage == "ML-03", r3, "ml03")):
         if want and rep is None:
             print(f"GAGAL: {args.run / name / 'report.json'} tidak ada; tahap belum dijalankan")
@@ -107,15 +124,16 @@ def main(argv: list[str]) -> int:
     if want2:
         ok2 = r2.get("status") == "ok" and (plan or {}).get("status") == "ok"
         ok &= ok2
-        (args.audit_dir / "ML-02-feasibility.json").write_text(json.dumps(sanitized(r2), indent=2) + "\n",
-                                                                encoding="utf-8")
+        (args.audit_dir / "ML-02-feasibility.json").write_text(
+            json.dumps(sanitized(r2, run_id, "ml02"), indent=2) + "\n", encoding="utf-8")
         edits.append(("ML-02", "Siap ditinjau" if ok2 else "Terhambat",
                       f"Konfigurasi terkunci `training/configs/e3.json`, rencana CPU dan kelayakan GPU `{run_id}` di riwayat",
                       "Konfigurasi dipakai ML-03." if ok2 else problem(r2), ml02_entry(r2, plan, run_id, args.date)))
     if want3 and r3 is not None:
         ok3 = r3.get("status") == "ok"
         ok &= ok3
-        (args.audit_dir / "ML-03-E3-run.json").write_text(json.dumps(sanitized(r3), indent=2) + "\n", encoding="utf-8")
+        (args.audit_dir / "ML-03-E3-run.json").write_text(
+            json.dumps(sanitized(r3, run_id, "ml03"), indent=2) + "\n", encoding="utf-8")
         edits.append(("ML-03", "Siap ditinjau" if ok3 else "Terhambat",
                       f"Pelatihan E3 `{run_id}` di riwayat, adapter terbaik langkah {r3.get('best', {}).get('step', '-')}",
                       "Unggah adapter_best ke penyimpanan tim dan catat lokasinya." if ok3 else problem(r3),

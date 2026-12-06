@@ -107,9 +107,33 @@ def entry(run_id: str, a, b, cmp, receipt, lock: str | None, ok: bool, problems:
     return "\n".join(lines) + "\n"
 
 
+_QUOTED_PATH = re.compile(r"""(['"])(?:[A-Za-z]:[\\/]|\\\\|/)[^'"\n]*\1""")
+_BARE_PATH = re.compile(r"""(?:\b[A-Za-z]:[\\/]|\\\\[^\\\s]+\\|(?<![\w.])/(?:home|Users|root|tmp|content|mnt|var|opt|private|media|srv)/)[^\s'"<>|,;()]*""")
+
+
+def scrub(text: str) -> str:
+    """Hapus path lokal (Windows, UNC, home POSIX) dari teks yang akan masuk Git, termasuk path berspasi."""
+    for base in {str(REPO.parent), str(Path.home())}:
+        for form in (base, base.replace("\\", "/"), base.replace("\\", "\\\\")):
+            text = text.replace(form, "<path>")
+    text = _QUOTED_PATH.sub(lambda m: f"{m.group(1)}<path>{m.group(1)}", text)
+    return _BARE_PATH.sub("<path>", text)
+
+
+def scrub_tree(value):
+    """scrub() untuk setiap string di dalam struktur JSON."""
+    if isinstance(value, str):
+        return scrub(value)
+    if isinstance(value, list):
+        return [scrub_tree(v) for v in value]
+    if isinstance(value, dict):
+        return {k: scrub_tree(v) for k, v in value.items()}
+    return value
+
+
 def set_row(text: str, task: str, status: str, evidence: str, handoff: str) -> str:
     """Ganti satu baris tabel progres `| <task> | ... |`."""
-    clean = lambda s: s.replace("|", "/").replace("\n", " ")  # noqa: E731
+    clean = lambda s: scrub(s).replace("|", "/").replace("\n", " ")  # noqa: E731
     row = f"| {task} | {status} | {clean(evidence)} | {clean(handoff)} |"
     text, n = re.subn(rf"^\| {re.escape(task)} \|.*\|$", lambda _: row, text, count=1, flags=re.M)
     if n != 1:
@@ -121,7 +145,7 @@ def add_entry(text: str, new_entry: str) -> str:
     """Sisipkan entri riwayat paling atas di bawah '## Riwayat'."""
     if "\n## Riwayat\n" not in text:
         raise ValueError("bagian '## Riwayat' tidak ditemukan di progres")
-    return text.replace("\n## Riwayat\n", f"\n## Riwayat\n\n{new_entry}", 1)
+    return text.replace("\n## Riwayat\n", f"\n## Riwayat\n\n{scrub(new_entry)}", 1)
 
 
 def rewrite(path: Path, edit) -> None:

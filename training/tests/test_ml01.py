@@ -294,10 +294,6 @@ class RenderMatchesDataPipeline(unittest.TestCase):
             self.assertEqual(cd.render_chat(r["messages"]), split.render_chat(r["messages"]))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 # ---------- ML-02 / ML-03 ----------
 import e3_common as ec  # noqa: E402
 import e3_train  # noqa: E402
@@ -469,3 +465,165 @@ class E3Summary(unittest.TestCase):
         text = e3_train.summary(r)
         self.assertIn("4x4 OOM; 2x8 3.00 GiB", text)
         self.assertIn("| config_fits_vram | lulus |", text)
+
+
+import ml02_plan  # noqa: E402
+import report_ml01 as rm  # noqa: E402
+
+
+class StageGates(unittest.TestCase):
+    """Temuan review 1: tahap tidak boleh dilewati, dan bukti harus dari mesin yang sama."""
+    M, SHA = "m" * 16, "c" * 64
+
+    def ml01_run(self, d, machine=None, cmp_status="ok"):
+        run = Path(d) / "run-ml01"
+        for n in ("a", "b"):
+            (run / n).mkdir(parents=True)
+            (run / n / "report.json").write_text(json.dumps(
+                {"status": "ok", "env": {"machine_id": machine or self.M}}), encoding="utf-8")
+        (run / "compare.json").write_text(json.dumps({"status": cmp_status}), encoding="utf-8")
+        return run
+
+    def feas(self, **over):
+        f = {"status": "ok", "config_sha256": self.SHA, "env": {"machine_id": self.M},
+             "gates": {"ml01": {"ml01_run": "run-ml01", "machine_id": self.M}}, "ladder": {"chosen": [4, 4]}}
+        f.update(over)
+        return f
+
+    def test_ml01_required_from_this_machine(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaisesRegex(ec.E3Error, "tidak ada"):
+                ec.require_ml01_pass(Path(d) / "kosong", self.M)
+            self.assertEqual(ec.require_ml01_pass(self.ml01_run(d), self.M)["machine_id"], self.M)
+            with self.assertRaisesRegex(ec.E3Error, "mesin lain"):
+                ec.require_ml01_pass(Path(d) / "run-ml01", "x" * 16)
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaisesRegex(ec.E3Error, "pengulangan"):
+                ec.require_ml01_pass(self.ml01_run(d, cmp_status="failed"), self.M)
+
+    def test_plan_gate(self):
+        ok = {"status": "ok", "config_sha256": self.SHA, "checks": {"a": True}}
+        ec.require_plan_pass(ok, self.SHA)
+        for bad, msg in ((None, "tidak ada"), ({**ok, "status": "failed", "checks": {"a": False}}, "gagal"),
+                         ({**ok, "config_sha256": "d" * 64}, "konfigurasi lain")):
+            with self.assertRaisesRegex(ec.E3Error, msg):
+                ec.require_plan_pass(bad, self.SHA)
+
+    def test_feasibility_gate(self):
+        self.assertEqual(ec.require_feasibility(self.feas(), self.SHA, self.M), [4, 4])
+        for bad, msg in ((self.feas(status="oom"), "oom"), (self.feas(config_sha256="d" * 64), "konfigurasi lain"),
+                         (self.feas(env={"machine_id": "x"}), "mesin lain"), (self.feas(gates={}), "ML-01"),
+                         (self.feas(ladder={}), "micro-batch")):
+            with self.assertRaisesRegex(ec.E3Error, msg):
+                ec.require_feasibility(bad, self.SHA, self.M)
+
+    def test_run_gates(self):
+        with tempfile.TemporaryDirectory() as d:
+            run = self.ml01_run(d)
+            plan, feas = Path(d) / "plan.json", Path(d) / "run-y" / "ml02" / "report.json"
+            plan.write_text(json.dumps({"status": "failed", "checks": {"x": False}}), encoding="utf-8")
+            feas.parent.mkdir(parents=True)
+            feas.write_text(json.dumps(self.feas()), encoding="utf-8")
+            ns = lambda **k: mock.Mock(**{"plan": None, "ml01": None, "feasibility": None, **k})  # noqa: E731
+            with self.assertRaisesRegex(ec.E3Error, "butuh --plan"):
+                e3_train.run_gates(ns(mode="feasibility"), self.SHA, self.M)
+            with self.assertRaisesRegex(ec.E3Error, "CPU ML-02 gagal"):
+                e3_train.run_gates(ns(mode="feasibility", plan=plan, ml01=run), self.SHA, self.M)
+            plan.write_text(json.dumps({"status": "ok", "config_sha256": self.SHA}), encoding="utf-8")
+            self.assertEqual(e3_train.run_gates(ns(mode="feasibility", plan=plan, ml01=run), self.SHA, self.M)
+                             ["ml01"]["ml01_run"], "run-ml01")
+            with self.assertRaisesRegex(ec.E3Error, "butuh --feasibility"):
+                e3_train.run_gates(ns(mode="train"), self.SHA, self.M)
+            g = e3_train.run_gates(ns(mode="train", feasibility=feas), self.SHA, self.M)
+            self.assertEqual((g["chosen"], g["feasibility_run"]), ([4, 4], "run-y"))
+            with self.assertRaisesRegex(ec.E3Error, "mesin lain"):
+                e3_train.run_gates(ns(mode="train", feasibility=feas), self.SHA, "x" * 16)
+
+    def test_same_plan(self):
+        a = {k: {"v": 1} for k in ml02_plan.PLAN_KEYS}
+        self.assertTrue(ml02_plan.same_plan(a, {**a, "checks": {}, "status": "x"}))
+        self.assertFalse(ml02_plan.same_plan(a, {**a, "budget": {"v": 2}}))
+
+    def test_machine_id_depends_on_host_and_gpu(self):
+        import env_report
+        smi = {"gpus": [{"name": "RTX 5060 Ti", "driver_version": "617", "memory.total": "16311 MiB"}]}
+        self.assertEqual(env_report.machine_id("pc", smi), env_report.machine_id("pc", smi))
+        self.assertNotEqual(env_report.machine_id("pc", smi), env_report.machine_id("laptop", smi))
+        self.assertNotEqual(env_report.machine_id("pc", smi), env_report.machine_id("pc", {"gpus": []}))
+
+    def test_report_e3_blocks_when_cpu_plan_failed(self):
+        with tempfile.TemporaryDirectory() as d:
+            run = Path(d) / "run-x"
+            (run / "ml02").mkdir(parents=True)
+            (run / "ml02" / "plan.json").write_text(json.dumps(
+                {"status": "failed", "checks": {"matches_committed_plan": False}}), encoding="utf-8")
+            prog = Path(d) / "darel.md"
+            prog.write_text(ReportE3.PROGRES, encoding="utf-8")
+            code = report_e3.main(["--run", str(run), "--progres", str(prog), "--audit-dir", str(Path(d) / "audit"),
+                                   "--stage", "ML-02"])
+            text = prog.read_text(encoding="utf-8")
+            audit = json.loads((Path(d) / "audit" / "ML-02-feasibility.json").read_text(encoding="utf-8"))
+        self.assertEqual(code, 1)
+        self.assertIn("| ML-02 | Terhambat |", text)
+        self.assertIn("matches_committed_plan", text)
+        self.assertEqual(audit["status"], "blocked")
+
+
+class Sanitize(unittest.TestCase):
+    """Temuan review 3: traceback dan path lokal tidak boleh masuk berkas yang di-commit."""
+    TB = ('Traceback (most recent call last):\n  File "C:\\Users\\Nama Saya\\proj\\training\\scripts\\e3_train.py", '
+          'line 10, in main\n    x()\n  File "/home/nama/venv/lib/site.py", line 2\n'
+          'torch.OutOfMemoryError: CUDA out of memory saat memuat D:\\Kuliah S1\\data\\x.jsonl')
+
+    def test_scrub_paths(self):
+        for raw in ("C:\\Users\\Nama Saya\\x.py", "'D:\\Kuliah S1\\a b\\c.jsonl'", "/home/nama/x.py",
+                    "\\\\server\\share\\x", str(REPO / "training" / "x.py"), str(Path.home() / "a b" / "c")):
+            out = rm.scrub(f"gagal di {raw} ya")
+            self.assertNotIn("Nama", out)
+            self.assertNotIn("nama", out)
+            self.assertNotIn("Kuliah", out)
+            self.assertIn("<path>", out)
+        self.assertEqual(rm.scrub("micro 4x4, 12.5 GiB, https://hf.co/x"), "micro 4x4, 12.5 GiB, https://hf.co/x")
+
+    def test_sanitized_report_has_summary_not_traceback(self):
+        rep = {"status": "oom", "error": self.TB, "env": {"python_executable": "C:\\Users\\Nama Saya\\py.exe",
+                                                          "cwd": "D:\\Kuliah S1\\proj"}}
+        s = report_e3.sanitized(rep, "run-x", "ml03")
+        blob = json.dumps(s)
+        self.assertNotIn("error", {k for k in s if k == "error"})
+        self.assertNotIn("Traceback", blob)
+        self.assertNotIn("Nama", blob)
+        self.assertNotIn("Kuliah", blob)
+        self.assertTrue(s["error_summary"].startswith("torch.OutOfMemoryError: CUDA out of memory"))
+        self.assertIn("training/runs/run-x/ml03/report.json", s["error_detail"])
+        self.assertNotIn("python_executable", s["env"])
+        self.assertIn("Traceback", rep["error"])  # laporan asli di runs/ tetap utuh
+
+    def test_progres_entries_have_no_paths(self):
+        with tempfile.TemporaryDirectory() as d:
+            run = Path(d) / "run-x"
+            (run / "ml02").mkdir(parents=True)
+            (run / "ml02" / "report.json").write_text(json.dumps(
+                {"status": "error", "error": self.TB, "checks": {}}), encoding="utf-8")
+            prog = Path(d) / "darel.md"
+            prog.write_text(ReportE3.PROGRES, encoding="utf-8")
+            plan = Path(d) / "plan.json"
+            plan.write_text(json.dumps({"status": "ok"}), encoding="utf-8")
+            report_e3.main(["--run", str(run), "--plan", str(plan), "--progres", str(prog),
+                            "--audit-dir", str(Path(d) / "audit"), "--stage", "ML-02"])
+            text = prog.read_text(encoding="utf-8")
+            receipt = Path(d) / "receipt.json"
+            receipt.write_text(json.dumps({"status": "GAGAL", "error": "tidak ada C:\\Users\\Nama Saya\\data"}),
+                               encoding="utf-8")
+            rm.main(["--run", str(run), "--receipt", str(receipt), "--progres", str(prog)])
+            text2 = prog.read_text(encoding="utf-8")
+        self.assertIn("| ML-02 | Terhambat |", text)
+        self.assertIn("OutOfMemoryError", text)
+        for t in (text, text2):
+            self.assertNotIn("Nama", t)
+            self.assertNotIn("Kuliah", t)
+            self.assertNotIn("Traceback", t)
+
+
+if __name__ == "__main__":
+    unittest.main()
