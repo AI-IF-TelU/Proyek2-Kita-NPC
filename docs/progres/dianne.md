@@ -5,7 +5,7 @@ Baseline 5 Desember 2026. Periksa sumber, versi, dan izin penggunaan data.
 | ID tugas | Status | Bukti atau commit | Handoff atau penghambat |
 | --- | --- | --- | --- |
 | DATA-01 | Selesai | [Laporan audit](../../data/audit/DATA-01-audit.md) · [inventaris](../../data/audit/source_inventory.json) · commit `8526335` · [PR #2](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/2) ditinjau Darel dan di-merge ke `main` (`aa51ae6`) | Penghambat izin LIGHT **sudah diputuskan** (keputusan Darel, 2026-12-06): LIGHT dicoba digabung dan diolah lokal saja. Lihat riwayat DATA-02. |
-| DATA-02 | Siap ditinjau | [Laporan normalisasi](../../data/audit/DATA-02-normalisasi.md) · [statistik](../../data/audit/DATA-02-stats.json) · commit `0b9cbfc` di branch `dianne/data-02-normalisasi` (belum di-push) | Catatan untuk Darel, Yasser, Debby, dan DATA-03 ada di laporan. |
+| DATA-02 | Siap ditinjau | [Laporan normalisasi](../../data/audit/DATA-02-normalisasi.md) · [statistik](../../data/audit/DATA-02-stats.json) · commit `0b9cbfc` di branch `dianne/data-02-normalisasi` · [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) | Catatan untuk Darel, Yasser, Debby, dan DATA-03 ada di laporan. |
 | DATA-03 | Belum mulai | — | — |
 | DATA-04 | Belum mulai | — | — |
 
@@ -37,8 +37,9 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
   - Checksum data mentah cocok.
   - `check_no_light_text.py` bersih.
   - `git check-ignore` memastikan `data/processed/` diabaikan.
-- Commit: `0b9cbfc5e22dd79e644f3dd96d13a715ae80d528` (`feat(data): normalisasi dialog dan validator (DATA-02)`) di branch `dianne/data-02-normalisasi`. Author dan committer: Dianne. Belum di-push.
-- Langkah berikut: push dan PR ke `main`, tinjauan, lalu DATA-03.
+- Commit: `0b9cbfc5e22dd79e644f3dd96d13a715ae80d528` (`feat(data): normalisasi dialog dan validator (DATA-02)`) di branch `dianne/data-02-normalisasi`. Author dan committer: Dianne. Sudah di-push.
+- PR: [#3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) ke `main`, menunggu tinjauan.
+- Langkah berikut: tinjauan dan merge PR #3, lalu DATA-03.
 
 ### 2026-12-06 · DATA-01 · Audit dua sumber data
 
