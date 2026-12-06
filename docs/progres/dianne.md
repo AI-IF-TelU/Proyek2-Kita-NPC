@@ -22,7 +22,7 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
   - `verify_data.py`: daftar berkas wajib dan jumlah per sumber ditulis tetap di `REQUIRED` untuk keempat grup. Lock harus memuat tepat daftar itu. Daftar yang kurang, berlebih, duplikat, atau rusak, entri yang hilang, berkas yang hilang, dan jumlah yang berbeda menghasilkan exit 1.
   - `lock_data.py`: `packages` diambil dari `REQUIRED`, dan skrip menolak jika `REQUIRED` berbeda dari target atau artefak.
   - Dokumen serah terima: instruksi yang menimpa berkas dihapus. Gantinya checkout bersih ke folder baru pada commit rilis yang dipatok, dengan [patokan rilis](../../data/audit/DATA-04-serah-terima.md#patokan-rilis):
-    - kandidat rilis selama review adalah commit `fix` ini, yang hashnya dicatat di sini dan di PR #5;
+    - kandidat rilis selama review adalah commit `fix` ini, yang hashnya dicatat di progres ini;
     - commit rilis resmi adalah commit merge PR #5 di `main`, yang hashnya dicatat di sini saat DATA-04 ditutup;
     - patokan utamanya SHA-256 lock ditambah cek blob oleh `verify_data.py`.
 - **Lock dibuat ulang**, versi tetap `data-v1.0` (PR #5 belum di-merge dan paket belum diterima siapa pun). Ke-13 artefak, `counts`, `packages`, dan `base_commit` `fbfd17d` tidak berubah. Yang berubah hanya blob `verify_data.py` dan `lock_data.py`, sehingga SHA lock berubah dari `cb292ec9…` menjadi `760a41d7…`.
@@ -34,6 +34,7 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
   - `check_no_light_text.py` bersih.
 - **Commit:** `5c9ccbc45a00f6d034b8a400364359cd288e7dd3` (`fix(data): wajibkan daftar artefak lengkap di verify_data (DATA-04)`) di branch `dianne/data-04-kunci`. Author dan committer: Dianne. Sudah di-push ke [PR #5](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/5). Commit ini adalah **kandidat rilis** `data-v1.0` selama review.
 - **Uji langkah checkout baru** pada kandidat ini, di clone folder baru: `rev-parse` cocok, `status --porcelain` kosong, SHA lock `760a41d7…`, dan `verify_data` mencocokkan 9 blob skrip dengan 0 yang berbeda.
+- **Rujukan hash (keputusan Dianne):** hash kandidat rilis dan commit rilis resmi hanya dirujuk ke progres ini, tidak ke komentar PR. Dokumen serah terima sudah disesuaikan, sedangkan lock dan skrip tidak berubah.
 - **Langkah berikut:** tinjauan ulang Darel di PR #5 dan merge. Setelah itu Darel dan Yasser mengonfirmasi daftar cek. Status DATA-04 tetap **Siap ditinjau**.
 
 ### 2026-12-06 · DATA-04 · Kunci data-v1.0 dan serahkan dua paket

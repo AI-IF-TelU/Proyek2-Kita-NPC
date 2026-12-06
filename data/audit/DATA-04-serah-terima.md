@@ -174,7 +174,7 @@ Dokumen ini tidak bisa memuat hash commit tempat dirinya sendiri di-commit. Kare
 
 | Kapan | Commit yang di-checkout | Tempat hash dicatat |
 | --- | --- | --- |
-| Selama review PR #5 | **Kandidat rilis**: commit `fix` revisi terakhir DATA-04 di branch `dianne/data-04-kunci` | Baris DATA-04 dan riwayat di [progres Dianne](../../docs/progres/dianne.md), serta komentar di [PR #5](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/5) |
+| Selama review PR #5 | **Kandidat rilis**: commit `fix` revisi terakhir DATA-04 di branch `dianne/data-04-kunci` | Baris DATA-04 dan riwayat di [progres Dianne](../../docs/progres/dianne.md) |
 | Setelah PR #5 di-merge | **Commit rilis resmi**: commit merge PR #5 di `main`. Tetap berlaku walaupun PR di-squash atau branch dihapus. | Baris DATA-04 di [progres Dianne](../../docs/progres/dianne.md), dicatat saat DATA-04 ditutup |
 
 **Patokan utama bukan hash commit**, melainkan dua hal berikut:
@@ -190,7 +190,7 @@ Hash commit dipakai untuk memilih apa yang di-checkout. Merge squash menghasilka
 ```powershell
 git clone https://github.com/AI-IF-TelU/Proyek2-Kita-NPC.git kita-npc-data-v1.0
 cd kita-npc-data-v1.0
-git checkout --detach <hash-rilis>                    # dari progres Dianne / PR #5
+git checkout --detach <hash-rilis>                    # dari baris DATA-04 di docs/progres/dianne.md
 git rev-parse HEAD                                    # harus sama dengan <hash-rilis>
 git status --porcelain                                # harus kosong
 (Get-FileHash data\audit\data-v1.0.lock.json).Hash    # harus 760A41D7…F94 (huruf besar/kecil tidak berpengaruh)
@@ -209,7 +209,7 @@ $PY = "data\.venv\Scripts\python.exe"
 ```bash
 git clone https://github.com/AI-IF-TelU/Proyek2-Kita-NPC.git kita-npc-data-v1.0
 cd kita-npc-data-v1.0
-git checkout --detach <hash-rilis>                    # dari progres Dianne / PR #5
+git checkout --detach <hash-rilis>                    # dari baris DATA-04 di docs/progres/dianne.md
 git rev-parse HEAD                                    # harus sama dengan <hash-rilis>
 git status --porcelain                                # harus kosong
 sha256sum data/audit/data-v1.0.lock.json              # harus 760a41d7…af94
