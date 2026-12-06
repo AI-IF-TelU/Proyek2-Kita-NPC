@@ -15,9 +15,34 @@ Kode pelatihan E3 dan pembuktian lingkungan GPU. Semua langkah berjalan di **Win
 | `scripts/compare_runs.py` | Membuktikan dua run dengan seed sama memberi loss yang sama dalam toleransi. |
 | `scripts/env_report.py` | Mencatat OS, Python, GPU, driver, CUDA, dan versi paket. |
 | `scripts/receive_data.py` | Menerima `data-v1.0` (DATA-04) di mesin mana pun dan menulis receipt. |
+| `gpu_ml01.ps1` | Menjalankan seluruh ML-01 di PC GPU: setup, data, smoke run, progres, serta commit dan push bila diminta. |
+| `scripts/report_ml01.py` | Menulis hasil run dan receipt ke progres Darel tanpa menyalin manual. |
 | `tests/test_ml01.py` | Tes tanpa GPU dan jaringan. |
 
 Keluaran ditulis ke `training\runs\` dan diabaikan Git, termasuk adapter, laporan, dan receipt data. Ringkasan dan hash dipindahkan ke [progres Darel](../docs/progres/darel.md).
+
+## PC GPU: sekali jalan
+
+Satu perintah di PC GPU menjalankan semua langkah ML-01, tanpa perlu kembali ke laptop:
+
+```powershell
+git clone -b darel/ml-01-gpu https://github.com/AI-IF-TelU/Proyek2-Kita-NPC.git
+cd Proyek2-Kita-NPC
+powershell -ExecutionPolicy Bypass -File training\gpu_ml01.ps1 -Commit -Push
+```
+
+`gpu_ml01.ps1` menjalankan langkah berikut:
+1. Memeriksa identitas Git Darel dan branch sebelum mulai.
+2. Menjalankan `setup_env.ps1` bila venv belum ada.
+3. Membuat clone data bersih `..\kita-npc-data-v1.0` pada commit rilis DATA-04, membuat ulang data, lalu menjalankan `receive_data.py`.
+4. Menjalankan `run_ml01.ps1`.
+5. Menjalankan `report_ml01.py`, yang mengisi baris ML-01 dan riwayat di [progres Darel](../docs/progres/darel.md): Siap ditinjau, atau Terhambat beserta penyebabnya.
+6. Membuat commit `env/lock/windows-<indeks>.txt` dan progres, lalu push.
+
+Hasil dan cara melanjutkan:
+- Kode keluar 0 berarti ML-01 lulus. Lanjutkan dengan membuka PR.
+- Bila OOM atau gagal, progres tetap tercatat. Ulangi dengan konfigurasi lebih ringan, misalnya `training\gpu_ml01.ps1 -Commit -Push --batch-size 1 --grad-accum 4`.
+- Tanpa `-Commit`, semua file ditulis tetapi tidak di-commit, sehingga hasilnya bisa ditinjau dulu dengan `git diff`.
 
 ## Mesin baru (Windows native)
 
