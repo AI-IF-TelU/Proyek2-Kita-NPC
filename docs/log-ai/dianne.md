@@ -106,7 +106,7 @@ persetujuanku sebelum commit.
   - `git check-ignore data/processed/` lulus.
   - Template `system` LIGHT diganti ke format berlabel atas permintaan keempat, lalu semua pemeriksaan di atas dijalankan ulang.
   - Atas permintaan kelima, baris kedua dari 6 pasangan dua perspektif dibuang (`rotated_perspective_duplicate`), lalu semua pemeriksaan dijalankan ulang.
-- Commit kode: **Belum dikomit**.
+- Commit kode terverifikasi: `0b9cbfc5e22dd79e644f3dd96d13a715ae80d528` (`feat(data): normalisasi dialog dan validator (DATA-02)`) di branch `dianne/data-02-normalisasi`. Author dan committer: Dianne. Belum di-push.
 
 ### Prompt asli tersanitasi
 
