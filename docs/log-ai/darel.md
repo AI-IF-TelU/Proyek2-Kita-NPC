@@ -165,4 +165,31 @@ Periksa kembali yang sudah dikerjakan, apakah kodenya aman dan utuh? Apakah suda
 Ya, perbaiki
 ```
 
+## 2026-12-06 · ML-03 · Pemilih checkpoint menolak NLL NaN/Inf dan loss dicatat mentah
+
+- **Anggota aktif dan peran:** Darel, ML Engineer (sesi yang sama dengan entri sebelumnya).
+- **Agen atau alat:** Claude Code di aplikasi desktop Claude (model Claude Opus 5.5). Subagen web-fetch membaca dokumentasi Trainer Transformers v5.0.0 untuk memastikan argumen `logging_nan_inf_filter`.
+- **Tindakan AI yang benar-benar dilakukan:**
+  - Mereproduksi temuan Darel pada kode lama.
+  - Memperbaiki seleksi checkpoint dan pencatatan loss.
+  - Menerapkan perbaikan yang sama pada smoke run ML-01, yang mengecek loss dari log Trainer yang sama.
+  - Menulis dan menjalankan tes, lalu membuat commit kode.
+- **File repo yang diubah:**
+  - `training/scripts/e3_common.py`: `nonfinite_steps`, `select_best` yang menolak non-finite, dan `nonfinite_losses`.
+  - `training/scripts/e3_train.py`: `logging_nan_inf_filter=False`, cek `raw_loss_logging` dan `valid_nll_finite`, serta pencatatan langkah non-finite.
+  - `training/scripts/smoke_qlora.py`: `logging_nan_inf_filter=False`, cek `raw_loss_logging`, dan `math.isfinite`.
+  - `training/scripts/report_e3.py`: langkah non-finite ditampilkan di riwayat ML-03.
+  - `training/README.md` dan `training/tests/test_ml01.py`: 2 tes baru. Tes `select_best` lama memakai evaluasi lengkap per sumber.
+- **Tes dan hasil aktual:**
+  - Reproduksi: kode lama `select_best` memilih langkah 50 (NaN). Kode baru memilih langkah 100 dan menolak `[50]`.
+  - `python -X utf8 -I -m unittest discover -s training/tests`: `Ran 47 tests … OK (skipped=1)`.
+  - Langkah GPU **belum** dijalankan. Argumen `logging_nan_inf_filter` belum diuji pada TRL/Transformers terpasang. Bila tidak dikenal, cek `raw_loss_logging` gagal.
+- **Commit kode:** `ee306888966a680b28fafd887462ad33a35ed7c7` (`fix(ml): tolak NLL valid non-finite saat memilih checkpoint dan catat loss mentah (ML-03)`). Author dan committer: Darel. Di-push bersama commit dokumentasi ini.
+
+### Prompt asli tersanitasi
+
+```text
+Pemilih checkpoint (https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/blob/b3b453dd5660b7965dac6b5ab924cacb4bd7da5f/training/scripts/e3_common.py#L175-L179) belum menolak NLL NaN atau Inf. Aku reproduksi: ketika step 50 punya NLL NaN dan step 100 punya NLL 1,25, fungsi justru memilih step 50. Tolak metrik non-finite dan laporkan step-nya. Cek loss dari nilai mentah juga, karena Trainer bisa menyaring NaN/Inf dari log (https://huggingface.co/docs/transformers/v5.0.0/en/main_classes/trainer).
+```
+
 [Checklist Darel](../tugas/darel.md) · [Progres Darel](../progres/darel.md)

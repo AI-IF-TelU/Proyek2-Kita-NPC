@@ -14,6 +14,14 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 
 ## Riwayat
 
+### 2026-12-06 · ML-03 · Pemilih checkpoint menolak NLL NaN/Inf
+
+- **Temuan tinjauan:** `select_best` bisa memilih checkpoint dengan NLL valid NaN. Contohnya NaN di langkah 50 dan 1,25 di langkah 100 menghasilkan langkah 50. Selain itu, Trainer secara default mengganti loss NaN/Inf di log dengan rerata sebelumnya, sehingga `loss_finite` bisa lolos.
+- **Perbaikan** (commit `ee30688`):
+  - Evaluasi dengan NLL valid NaN/Inf, per sumber atau macro, dibuang sebelum seleksi. Langkahnya dicatat di laporan dan riwayat, dengan cek `valid_nll_finite`.
+  - Loss train ML-01 dan ML-03 dicatat mentah (`logging_nan_inf_filter=False`, dengan cek `raw_loss_logging`). Langkah dengan loss non-finite dicatat.
+- **Bukti:** reproduksi kode lama memilih langkah 50, sedangkan kode baru memilih langkah 100 dan menolak langkah 50. 47 tes tanpa GPU lulus. Langkah GPU belum dijalankan.
+
 ### 2026-12-06 · ML-02, ML-03 · Perbaikan dua catatan tinjauan ulang
 
 - **Perbaikan** (commit `cb71639`):
