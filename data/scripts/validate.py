@@ -22,10 +22,28 @@ SOURCES = {"npc_v2", "light"}
 # Nilai split sebelum DATA-03: nama split resmi LIGHT, "unassigned" untuk NPC v2.
 SPLITS = {"train", "valid", "test", "unassigned"}
 PROVENANCE_FIELDS = {"repo", "revision", "file", "row_index", "content_sha256", "transforms"}
+PROVENANCE_STR_FIELDS = ("repo", "revision", "file", "content_sha256")
+
+
+def provenance_ok(prov) -> bool:
+    if not isinstance(prov, dict) or set(prov) != PROVENANCE_FIELDS:
+        return False
+    idx, transforms = prov["row_index"], prov["transforms"]
+    return (all(isinstance(prov[k], str) for k in PROVENANCE_STR_FIELDS)
+            and isinstance(idx, int) and not isinstance(idx, bool) and idx >= 0
+            and isinstance(transforms, list) and all(isinstance(t, str) for t in transforms))
+
+
+def message_ok(m) -> bool:
+    return (isinstance(m, dict) and set(m) == {"role", "content"}
+            and isinstance(m["role"], str) and isinstance(m["content"], str))
 
 
 def row_errors(row) -> list[str]:
-    """Pelanggaran skema untuk satu baris (tanpa cek duplikat lintas baris)."""
+    """Pelanggaran skema untuk satu baris (tanpa cek duplikat lintas baris).
+
+    Tipe dicek sebelum isi, sehingga tipe JSON yang salah menjadi pelanggaran, bukan crash.
+    """
     if not isinstance(row, dict):
         return ["not_an_object"]
     errors = []
@@ -35,25 +53,24 @@ def row_errors(row) -> list[str]:
     for k in ("example_id", "conversation_id"):
         if k in row and (not isinstance(row[k], str) or not row[k].strip()):
             errors.append(f"bad_{k}")
-    if "source" in row and row["source"] not in SOURCES:
+    if "source" in row and (not isinstance(row["source"], str) or row["source"] not in SOURCES):
         errors.append("bad_source")
-    if "split" in row and row["split"] not in SPLITS:
+    if "split" in row and (not isinstance(row["split"], str) or row["split"] not in SPLITS):
         errors.append("bad_split")
-    prov = row.get("provenance")
-    if "provenance" in row:
-        if not isinstance(prov, dict) or set(prov) != PROVENANCE_FIELDS:
-            errors.append("bad_provenance")
-        elif not isinstance(prov["row_index"], int) or not isinstance(prov["transforms"], list):
-            errors.append("bad_provenance")
-    msgs = row.get("messages")
+    if "provenance" in row and not provenance_ok(row["provenance"]):
+        errors.append("bad_provenance")
     if "messages" in row:
-        errors += message_defects(msgs)
-        if isinstance(msgs, list):
-            roles = [m.get("role") if isinstance(m, dict) else None for m in msgs]
+        msgs = row["messages"]
+        if not isinstance(msgs, list):
+            errors.append("messages_not_a_list")
+        elif not all(message_ok(m) for m in msgs):
+            # message_defects (DATA-01) mengandaikan role/content berupa str.
+            errors.append("malformed_message")
+        else:
+            errors += message_defects(msgs)
+            roles = [m["role"] for m in msgs]
             if not roles or roles[0] != "system" or roles.count("system") != 1:
                 errors.append("system_not_single_first")
-            if any(isinstance(m, dict) and set(m) != {"role", "content"} for m in msgs):
-                errors.append("malformed_message")
     return sorted(set(errors))
 
 
@@ -87,12 +104,19 @@ def main(paths: list[str]) -> int:
     if not paths:
         print("pemakaian: validate.py <berkas.jsonl...>")
         return 2
-    rows = list(read_jsonl(paths))
+    rows, empty = [], []
+    for p in paths:
+        file_rows = list(read_jsonl([p]))
+        if not file_rows:
+            empty.append(p)
+        rows += file_rows
     bad = validate_rows(rows)
-    print(f"baris diperiksa: {len(rows)}, ditolak: {len(bad)}")
+    print(f"baris diperiksa: {len(rows)}, ditolak: {len(bad)} (nomor baris = urutan gabungan semua berkas)")
+    for p in empty:
+        print(f"  berkas kosong: {p}")
     for i, errs in bad[:20]:
         print(f"  baris {i}: {', '.join(errs)}")
-    return 1 if bad else 0
+    return 1 if bad or empty or not rows else 0
 
 
 if __name__ == "__main__":

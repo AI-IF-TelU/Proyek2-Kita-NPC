@@ -1,7 +1,11 @@
 """Tes normalisasi DATA-02 dengan input mentah sintetis (tanpa data asli, tanpa jaringan)."""
+import copy
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import normalize as n  # noqa: E402
@@ -127,6 +131,48 @@ class LightNormalize(unittest.TestCase):
         self.assertEqual(stats["dropped"]["train"], {"rotated_perspective_duplicate": 1})
         self.assertEqual(stats["rows_out"]["train"], 2)
         self.assertEqual(len(stats["two_perspective_pairs"]), 1)
+
+
+class AtomicWrite(unittest.TestCase):
+    """Review Darel PR #3: keluaran lama tidak boleh tertimpa hasil yang gagal validasi."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.good, _ = n.normalize_npc_row(0, npc_raw(["a", "u", "b"]))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_invalid_records_keep_old_file(self):
+        out = self.dir / "npc_v2.jsonl"
+        out.write_bytes(b"isi lama\n")
+        bad = copy.deepcopy(self.good)
+        bad["messages"][2]["content"] = "  "
+        for records in ([bad], []):
+            sha, rejected = n.write_jsonl_atomic(out, records)
+            self.assertIsNone(sha)
+            self.assertGreater(rejected, 0)
+            self.assertEqual(out.read_bytes(), b"isi lama\n")
+        self.assertEqual(sorted(p.name for p in self.dir.iterdir()), ["npc_v2.jsonl"])
+
+    def test_valid_records_replace_file(self):
+        out = self.dir / "npc_v2.jsonl"
+        out.write_bytes(b"isi lama\n")
+        sha, rejected = n.write_jsonl_atomic(out, [self.good])
+        self.assertEqual((sha, rejected), (n.a.sha256_file(out), 0))
+        self.assertEqual(json.loads(out.read_text(encoding="utf-8")), self.good)
+        self.assertEqual(sorted(p.name for p in self.dir.iterdir()), ["npc_v2.jsonl"])
+
+    def test_main_failure_does_not_write_stats(self):
+        stats = self.dir / "stats.json"
+        failing = {"npc_v2": lambda: {"validation_rejected": 1, "output": None}}
+        with mock.patch.object(n, "STATS_PATH", stats), mock.patch.object(n, "RUNNERS", failing):
+            self.assertEqual(n.main(["npc_v2"]), 1)
+            self.assertFalse(stats.exists())
+            stats.write_text('{"lama": 1}\n', encoding="utf-8")
+            self.assertEqual(n.main(["npc_v2"]), 1)
+            self.assertEqual(stats.read_text(encoding="utf-8"), '{"lama": 1}\n')
 
 
 if __name__ == "__main__":

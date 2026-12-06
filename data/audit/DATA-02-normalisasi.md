@@ -212,7 +212,8 @@ Nilai `split` pada tahap ini hanya menandai asal untuk DATA-03, **bukan split fi
 - `example_id` duplikat di semua berkas yang diperiksa bersama.
 
 Hasil pada 6 Desember 2026:
-- **`unittest`: 41/41 lulus.** Rinciannya 17 tes audit DATA-01, 12 tes validator, 12 tes normalisasi. Semua tes memakai fixture sintetis.
+- **`unittest`: 46/46 lulus.** Rinciannya 17 tes audit DATA-01, 14 tes validator, 15 tes normalisasi. Semua tes memakai fixture sintetis. Lima tes di antaranya ditambahkan pada [revisi setelah review PR #3](#revisi-setelah-review-pr-3).
+- **Validator pada berkas kosong:** exit 1.
 - **Validator pada keluaran asli:** 20.982 baris (1.689 NPC v2 + 19.293 LIGHT), 0 ditolak, exit 0.
 - **Determinisme:** dua kali menjalankan skrip menghasilkan SHA-256 yang identik.
 
@@ -225,6 +226,25 @@ Hasil pada 6 Desember 2026:
 - **Checksum data mentah** dicek ulang terhadap [`source_inventory.json`](source_inventory.json) sebelum normalisasi, dan semuanya cocok.
 - **`check_no_light_text.py`:** semua berkas yang di-commit bersih, dan kontrol positifnya terdeteksi.
 - **`git check-ignore`:** memastikan `data/processed/` diabaikan Git.
+
+## Revisi setelah review PR #3
+
+Darel meninjau [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) dan menemukan dua masalah P2. Keduanya hanya menyangkut perilaku saat terjadi error. Format keluaran tidak berubah.
+
+| # | Temuan | Perbaikan |
+| --- | --- | --- |
+| 1 | `normalize.py` menulis JSONL sebelum validasi, sehingga file lama tertimpa hasil tidak valid walaupun perintah keluar dengan kode 1. `DATA-02-stats.json` juga tetap ditulis saat gagal. | `write_jsonl_atomic`: tulis ke `<nama>.jsonl.tmp`, validasi isi yang ada di disk, lalu `os.replace` hanya jika lolos. Hasil 0 baris dianggap gagal. Jika gagal, file sementara dihapus, sedangkan keluaran lama dan berkas statistik tidak diubah. Berkas statistik juga diganti secara atomik. |
+| 2 | `validate.py` meloloskan berkas 0 baris dan crash (`TypeError: unhashable`) untuk tipe JSON yang salah, misalnya `source: []`, `split: {}`, `role: []`. | Tipe dicek sebelum isi untuk semua field: `source`/`split` harus `str`, `messages` harus list, setiap pesan harus dict `{role: str, content: str}`, dan subfield `provenance` harus bertipe benar (`row_index` berupa `int`, bukan `bool`, dan ≥ 0). Pesan yang salah tipe ditolak sebagai `malformed_message` tanpa memanggil `message_defects` DATA-01. Berkas kosong membuat exit 1. |
+
+**Bukti:**
+- **Tes baru:**
+  - `test_validate.WrongTypes`: 14 varian tipe salah dan berkas kosong.
+  - `test_normalize.AtomicWrite`: file lama tetap utuh, file valid diganti, dan statistik tidak ditulis saat gagal.
+- **Pada skrip sebelum perbaikan:** 46 tes, `FAILED (failures=6, errors=6)`. Error berupa `TypeError: unhashable type` untuk `source`, `split`, dan `role`, ditambah `write_jsonl_atomic` yang belum ada. Kegagalan berupa berkas kosong yang lolos dengan exit 0 dan berkas statistik yang tetap ditulis.
+- **Sesudah perbaikan:** 46/46 lulus.
+- **SHA-256 tidak berubah:** `npc_v2.jsonl` `92005db8…ad7e`, `light.jsonl` `8c052c04…28d0`, dan `DATA-02-stats.json` `d57ff6cc…7f2c`, tanpa diff terhadap commit sebelumnya. Dua kali run tetap identik.
+- **Validator** menerima 20.982 baris keluaran (exit 0) dan menolak berkas kosong (exit 1).
+- **`check_no_light_text.py`** bersih.
 
 ## Reproduksi
 

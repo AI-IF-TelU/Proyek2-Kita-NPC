@@ -208,4 +208,57 @@ Setelah itu tunjukkan ringkasan perubahannya, lalu silakan commit sesuai rencana
 (feat lalu docs). Jangan push dulu.
 ```
 
+## 2026-12-06 · DATA-02 · Revisi setelah review Darel di PR #3
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code). Model Claude Opus 5.5.
+- Tindakan AI yang benar-benar dilakukan:
+  - Menyusun rencana dalam plan mode dan menunggu persetujuan.
+  - Menulis tes reproduksi lebih dulu dan menjalankannya pada skrip lama.
+  - Memperbaiki `normalize.py` dan `validate.py`.
+  - Menjalankan ulang semua pemeriksaan.
+  - Memperbarui laporan, progres, dan log.
+- File repo yang diubah:
+  - `data/scripts/normalize.py`:
+    - `write_jsonl_atomic` menulis ke berkas sementara, memvalidasi isi di disk, lalu `os.replace`. Hasil 0 baris dianggap gagal.
+    - `finish` dipakai bersama oleh `run_npc` dan `run_light`.
+    - `main()` tidak menulis `DATA-02-stats.json` saat gagal, dan menulisnya secara atomik saat berhasil.
+  - `data/scripts/validate.py`: cek tipe untuk semua field (`provenance_ok`, `message_ok`) dan exit 1 untuk berkas kosong.
+  - `data/tests/test_validate.py`: kelas `WrongTypes` (2 tes, 14 varian tipe salah).
+  - `data/tests/test_normalize.py`: kelas `AtomicWrite` (3 tes).
+  - `data/audit/DATA-02-normalisasi.md`: bagian "Revisi setelah review PR #3".
+- Tes yang dijalankan:
+  - Tes final pada skrip sebelum perbaikan (lewat `git stash` pada kedua skrip): 46 tes, `FAILED (failures=6, errors=6)`. Error berupa `TypeError: unhashable type` dan `write_jsonl_atomic` yang belum ada.
+  - Setelah perbaikan, `unittest` 46 tes OK. Run pertama sempat 1 error karena tes sendiri mengisi berkas statistik dengan teks non-JSON. Tes itu diperbaiki memakai JSON valid.
+  - `normalize.py` dijalankan dua kali: exit 0, SHA-256 `npc_v2.jsonl`, `light.jsonl`, dan `DATA-02-stats.json` sama dengan sebelum revisi, dan `git diff` statistik kosong.
+  - `validate.py`: keluaran 20.982 baris dengan 0 ditolak (exit 0), dan berkas kosong menghasilkan exit 1.
+  - `check_no_light_text.py`: bersih.
+- Commit kode: **Belum dikomit**.
+
+### Prompt asli tersanitasi
+
+```text
+Saya Dianne, Data Engineer. Kerjakan revisi DATA-02 berdasarkan review Darel di
+PR #3, di branch dianne/data-02-normalisasi (jangan buat branch baru).
+
+Review Darel:
+1. [P2] normalize.py menulis JSONL sebelum validasi, sehingga file lama tertimpa
+   hasil invalid meski perintah keluar dengan kode 1. Validasi dulu, lalu ganti
+   file hasil secara atomik (tulis ke file sementara, validasi, baru replace)
+   hanya kalau lolos.
+2. [P2] validate.py meloloskan file 0 baris, dan crash (TypeError) untuk tipe JSON
+   yang salah, misalnya source: [], split: {}, role: []. Tambahkan pengecekan tipe
+   untuk semua field dan isi messages, supaya input salah dilaporkan sebagai baris
+   ditolak, bukan crash. File kosong harus gagal.
+
+Tambahkan tes yang mereproduksi kedua masalah itu: gagal sebelum diperbaiki,
+lulus sesudahnya. Jalankan ulang semua tes, validator, determinisme, dan
+check_no_light_text.py. Pastikan SHA-256 keluaran tidak berubah (hanya perilaku
+error yang diperbaiki).
+
+Catat revisi ini di laporan DATA-02, progres, dan log AI (sebutkan review Darel
+di PR #3). Buat rencana dulu dan tunggu persetujuanku. Jangan push sebelum aku
+setujui.
+```
+
 [Checklist Dianne](../tugas/dianne.md) · [Progres Dianne](../progres/dianne.md)
