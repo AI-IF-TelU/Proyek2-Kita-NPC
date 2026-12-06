@@ -233,7 +233,7 @@ Setelah itu tunjukkan ringkasan perubahannya, lalu silakan commit sesuai rencana
   - `normalize.py` dijalankan dua kali: exit 0, SHA-256 `npc_v2.jsonl`, `light.jsonl`, dan `DATA-02-stats.json` sama dengan sebelum revisi, dan `git diff` statistik kosong.
   - `validate.py`: keluaran 20.982 baris dengan 0 ditolak (exit 0), dan berkas kosong menghasilkan exit 1.
   - `check_no_light_text.py`: bersih.
-- Commit kode: **Belum dikomit**.
+- Commit kode terverifikasi: `5046d80e6d05987b5fc35b27421d7441dc048584` (`fix(data): validasi atomik dan cek tipe validator (DATA-02)`) di branch `dianne/data-02-normalisasi`. Author dan committer: Dianne. Belum di-push. Masuk ke [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) setelah di-push.
 
 ### Prompt asli tersanitasi
 
