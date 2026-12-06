@@ -9,3 +9,5 @@ __pycache__/
 *.arrow
 # Split final berisi teks data (DATA-03).
 splits/
+# Paket test held-out berisi teks data (DATA-04).
+packages/

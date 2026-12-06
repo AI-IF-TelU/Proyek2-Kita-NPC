@@ -558,4 +558,201 @@ Rencana disetujui, dengan catatan:
 Silakan jalankan.
 ```
 
+## 2026-12-06 · DATA-04 · Kunci data-v1.0 dan serahkan dua paket
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code). Model Claude Opus 5.5.
+- Tindakan AI yang benar-benar dilakukan:
+  - Membaca aturan repo, kontrak, rancangan, tugas ML-02/QA-02/QA-03, dan laporan DATA-01 sampai DATA-03.
+  - Memperbarui `main` lokal ke `fbfd17d` dan membuat branch `dianne/data-04-kunci`.
+  - Mengukur secara baca-saja bahwa substring ketat akan menolak `light:test:00655`, lalu menyusun rencana dan menunggu persetujuan beserta keputusan aturan kebocoran.
+  - Menulis skrip dan tes, membangun paket test, membuat lock, dan menguji reproduksi dari folder kosong sementara di luar repo.
+- File repo yang diubah:
+  - `data/.gitattributes` (baru): `*.json`, `*.jsonl`, `*.md` → `text eol=lf`. Berkas tracked di-checkout ulang ke LF tanpa perubahan isi.
+  - `data/.gitignore`: tambah `packages/`.
+  - `data/scripts/test_pack.py` (baru): membangun dan memvalidasi paket test `test-pack/1` secara atomik, dengan aturan kebocoran (sama persis, atau ≥ 4 kata sebagai substring).
+  - `data/scripts/lock_data.py` (baru): membuat `data-v1.0.lock.json` dengan pemeriksaan silang, lalu memverifikasi ulang sebelum commit atomik.
+  - `data/scripts/verify_data.py` (baru): verifikasi SHA-256, jumlah, dan blob skrip terhadap lock, dengan `--scope darel|yasser|all`.
+  - `data/tests/test_test_pack.py` (35 tes) dan `data/tests/test_lock_verify.py` (21 tes), keduanya memakai fixture sintetis.
+  - `data/audit/data-v1.0.lock.json` dan `data/audit/DATA-04-serah-terima.md`: lock dan dokumen serah terima.
+- Tes yang dijalankan:
+  - `python -I -m unittest discover -s data/tests`: `Ran 136 tests … OK`.
+  - Percobaan pertama `test_lock_verify.py` gagal 2 tes karena desain tes: baris kosong yang ditambahkan ditolak lebih dulu sebagai JSON rusak. Tes diganti dengan perubahan 1 byte dan ditambah tes JSON rusak tersendiri.
+  - `test_pack.py` dua kali: SHA `3647ea50…` identik. `test_pack.py --check`: `LULUS`, 338 unit, 0 bocor. Dengan substring ketat, temuannya tepat `light:test:00655`.
+  - `lock_data.py`: exit 0, lock `cb292ec9…`. `verify_data.py` exit 0 untuk darel (21), yasser (19), dan all (31). Blob skrip di lock sama dengan `git hash-object`.
+  - Reproduksi dari folder kosong (Windows, Python 3.13.9, raw diunduh ulang): pipeline exit 0, `verify_data` 31/31, `validate --final` 4.726/0, berkas audit byte-identik dengan Git, dan 9 artefak dengan SHA yang sama. Langkah Linux/Colab belum diuji.
+  - `check_no_light_text.py`: bersih. `git check-ignore` memastikan `data/packages/` diabaikan.
+- Commit kode terverifikasi: `551327227731b6a853caecdfb7a85cac7de9432a` (`feat(data): kunci data-v1.0 dan serahkan dua paket (DATA-04)`) di branch `dianne/data-04-kunci`. Author dan committer: Dianne. Sudah di-push, [PR #5](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/5).
+
+### Prompt asli tersanitasi
+
+```text
+Saya Dianne, Data Engineer. Kerjakan DATA-04 saja (Kunci versi dan serahkan dua
+paket) sesuai docs/tugas/dianne.md. Baca AGENTS.md, docs/KONTRAK.md,
+docs/log-ai/README.md, docs/RANCANGAN.md (data, evaluasi, serah terima artefak),
+docs/tugas/darel.md (ML-02), docs/tugas/yasser.md (QA-02, QA-03), dan laporan
+data/audit/DATA-01 sampai DATA-03. Sebelum mulai, cek git status, branch aktif,
+dan isi folder data/. PR #4 (DATA-03) sudah di-merge ke main. Perbarui main lokal,
+lalu buat branch DATA-04 dari main sesuai aturan repo.
+
+Kebutuhan penerima:
+- Darel (ML-02) memverifikasi manifest, checksum, dan skema train/validasi
+  sebelum training. Test tidak boleh dipakai untuk tuning.
+- Yasser (QA-02/QA-03): saat generasi hanya messages yang dikirim ke model; saat
+  loss, token target assistant dari referensi yang dinilai; referensi tidak boleh
+  bocor ke prompt; pencocokan hasil memakai test_id.
+
+Yang diminta:
+1. Paket test untuk Yasser (338 unit, dari data/splits/*_test.jsonl), satu baris
+   per unit dengan field: test_id (= example_id), source, messages (percakapan
+   sampai sebelum pesan assistant terakhir), reference (isi pesan assistant
+   terakhir), opening_only (true untuk baris pembuka, sesuai opening_only_ids).
+   Ini artefak baru dengan skema sendiri; file split DATA-03 jangan diubah.
+   Buat validator dan tes untuk paket ini:
+   - messages + [assistant: reference] harus sama persis dengan baris test asli;
+   - reference tidak boleh muncul di dalam messages (tidak bocor);
+   - messages tidak diakhiri assistant; untuk opening_only, messages hanya system;
+   - test_id unik, jumlah 169 per sumber, reference tidak kosong.
+2. Paket untuk Darel: train 4.050 dan validasi 338 dari data/splits/ (per sumber,
+   tanpa diubah), dengan dokumentasi skema.
+3. Kunci versi data (misalnya data-v1.0): satu file lock berisi versi, commit
+   kode, revisi sumber HF, seed, revisi tokenizer, jumlah per sumber dan split,
+   SHA-256 semua artefak (processed, splits, paket test), versi skema, dan
+   ringkasan audit.
+4. Skrip verifikasi yang bisa dijalankan Darel dan Yasser: menghitung ulang
+   checksum dan jumlah, membandingkannya dengan file lock, lalu exit 1 jika ada
+   yang tidak cocok, dengan pesan jelas.
+5. Instruksi akses tim: karena LIGHT hanya boleh dipakai lokal (keputusan Darel),
+   data tidak di-commit. Tulis langkah membuat ulang semua artefak dari awal
+   (audit_sources → normalize → split → paket test) di Windows dan
+   Linux/Colab/GPU, lalu verifikasi dengan file lock. Uji langkah ini dari
+   folder kosong sementara (selain data/raw yang boleh diunduh ulang) dan
+   pastikan checksum sama.
+6. Akhir baris: tambahkan data/.gitattributes supaya berkas teks data (json,
+   jsonl, md) memakai LF di semua OS, sehingga checksum sama di Windows dan
+   Linux. Pastikan DATA-02-stats.json tidak lagi tampil berubah.
+7. Dokumen serah terima data/audit/DATA-04-serah-terima.md sesuai format
+   KONTRAK.md: dua bagian (paket Darel, paket Yasser), masing-masing berisi
+   versi, skema, jumlah, checksum, cara akses, batas lisensi (LIGHT lokal saja +
+   sitasi Urbanek et al. 2019; NPC Apache-2.0, dihasilkan Gemini), ringkasan
+   audit, catatan (revisi tokenizer cdbee75f… untuk dicocokkan di ML-01, 73%
+   token NPC, 1 pasangan mirip di dalam valid, opening_only), dan daftar cek
+   yang harus mereka konfirmasi.
+8. Semua keluaran ditulis atomik (semua atau tidak sama sekali) memakai
+   atomic.py; input buruk menghasilkan exit 1 tanpa traceback; ada tesnya.
+
+Status DATA-04 di progres: "Siap ditinjau" sampai Darel dan Yasser mengonfirmasi.
+Jangan tandai selesai sebelum ada konfirmasi mereka.
+
+Jalur tulis: data/** serta docs/progres/dianne.md dan docs/log-ai/dianne.md.
+Data teks (splits, paket test) tidak di-commit. Pastikan check_no_light_text.py
+bersih.
+
+Commit: satu commit feat (ID DATA-04). Setelah aku setujui: push, buat PR, lalu
+satu commit docs yang mencatat hash dan tautan PR sekaligus.
+
+Cara kerja: sebutkan tes yang akan membuktikan hasil, buat rencana dulu dan tunggu
+persetujuanku. Jika ada keputusan yang memengaruhi Darel atau Yasser di luar
+yang tertulis di sini, berhenti dan tanya. Jalankan, tunjukkan hasil, dan jangan
+commit sebelum aku setujui.
+```
+
+```text
+Rencana disetujui. Aturan kebocoran: pakai usulanmu (sama persis dengan salah
+satu pesan, atau referensi ≥ 4 kata yang muncul sebagai substring), sehingga
+338 unit tetap utuh. Tulis aturan ini beserta kasus light:test:00655 di dokumen
+serah terima bagian Yasser, karena QA-02 juga membuktikan referensi tidak bocor.
+Catat juga bahwa langkah Linux/Colab belum diuji dan akan terbukti saat Darel
+menjalankan verify_data.py di mesin GPU. Silakan jalankan.
+```
+
+## 2026-12-06 · DATA-04 · Revisi 1: daftar artefak wajib dan checkout bersih (review Darel di PR #5)
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code). Model Claude Opus 5.5.
+- Tindakan AI yang benar-benar dilakukan:
+  - Mengukur secara baca-saja perilaku `verify_data.py` lama terhadap skenario regresi (lock salinan di folder temp).
+  - Menyusun rencana dan menunggu persetujuan.
+  - Menulis tes regresi lebih dulu dan menjalankannya pada kode lama.
+  - Memperbaiki skrip, membuat ulang lock, menjalankan semua pemeriksaan, dan memperbarui dokumen serah terima, progres, dan log.
+- File repo yang diubah:
+  - `data/scripts/verify_data.py`:
+    - `REQUIRED` (baru) berisi daftar berkas wajib dan jumlah per sumber untuk keempat grup;
+    - `verify` memeriksa daftar wajib, bukan daftar dari lock, dan menolak daftar lock yang kurang, berlebih, atau duplikat, entri `artifacts` yang hilang atau berlebih, serta jumlah yang berbeda dari `REQUIRED`;
+    - `load_lock` menolak `packages` yang bukan daftar str.
+  - `data/scripts/lock_data.py`: `packages` diambil dari `verify_data.REQUIRED`, dan `check_required` (baru) menolak `REQUIRED` yang berbeda dari target split atau artefak.
+  - `data/tests/test_lock_verify.py`:
+    - fixture memasang `REQUIRED` versi fixture;
+    - `VerifyBase` dipisah agar tes tidak berjalan ganda;
+    - kelas `RequiredList` (11 tes) dan `RealRequired` (1 tes) baru;
+    - 2 tes `lock_data` baru;
+    - fragmen pesan satu tes lama disesuaikan.
+  - `data/audit/data-v1.0.lock.json`: dibuat ulang. Hanya blob `verify_data.py` dan `lock_data.py` yang berubah, dan `base_commit` tetap `fbfd17d`.
+  - `data/audit/DATA-04-serah-terima.md`: riwayat Revisi 1, patokan rilis, checkout bersih, daftar cek, dan hasil tes.
+- Tes yang dijalankan:
+  - `RequiredList` pada `verify_data.py`/`lock_data.py` versi `17fbc28`: `Ran 11 tests … FAILED (failures=10)`. Hanya kasus "berkas dihapus, lock utuh" yang sudah lulus di kode lama.
+  - Percobaan pertama setelah perbaikan menghasilkan 1 kegagalan (`test_count_differs_from_target`), karena pemeriksaan baru menangkap target lebih awal dengan pesan lain. Fragmen pesan disesuaikan.
+  - Hitungan 160 menunjukkan tes `Verify` berjalan ganda lewat pewarisan, lalu kelas dasar dipisah.
+  - Hasil akhir `python -I -m unittest discover -s data/tests`: `Ran 150 tests … OK`.
+  - `lock_data.py` pertama kali mencatat `base_commit` = HEAD (`17fbc28`). Setelah dipastikan `git diff fbfd17d` untuk skrip pembangkit dan audit kosong, lock dibuat ulang dengan `base_commit` `fbfd17d` (pemeriksaan bersih terhadap HEAD tetap dijalankan). Lock `760a41d7…` hanya berbeda di dua blob.
+  - `verify_data.py` exit 0 untuk darel, yasser, dan all (21/19/31). `test_pack.py --check` `LULUS`. `validate.py --final` 4.726/0.
+  - `check_no_light_text.py` bersih.
+  - Langkah checkout baru diuji pada `5c9ccbc` di clone folder baru: `rev-parse` cocok, `status --porcelain` kosong, SHA lock `760a41d7…`, `git clone` menolak folder yang sudah berisi, dan `verify_data` mencocokkan 9 blob skrip dengan 0 yang berbeda.
+- Commit kode terverifikasi: `5c9ccbc45a00f6d034b8a400364359cd288e7dd3` (`fix(data): wajibkan daftar artefak lengkap di verify_data (DATA-04)`) di branch `dianne/data-04-kunci`. Author dan committer: Dianne. Sudah di-push, [PR #5](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/5).
+
+### Prompt asli tersanitasi
+
+```text
+Saya Dianne, Data Engineer. Revisi DATA-04 berdasarkan review Darel di PR #5
+(commit 17fbc28), di branch dianne/data-04-kunci (jangan buat branch baru).
+Isi dataset tidak boleh berubah.
+
+Review Darel:
+1. Panduan Windows di DATA-04-serah-terima.md (sekitar baris 175–180) memakai
+   Remove-Item lalu git checkout -- data, yang bisa menimpa perubahan lokal yang
+   belum di-commit. Ganti dengan instruksi checkout bersih: clone ke folder baru,
+   lalu checkout ke commit rilis yang dipatok. Hapus semua instruksi yang bisa
+   menghapus atau menimpa berkas pengguna. Karena dokumen tidak bisa memuat hash
+   commit tempat dirinya sendiri, jelaskan di mana hash rilis dicatat (misalnya
+   progres atau PR) dan bagaimana penerima memastikannya.
+2. verify_data.py mengambil daftar berkas yang diperiksa langsung dari lock, jadi
+   jika packages.darel dikosongkan, --scope darel tetap exit 0 walau keempat
+   berkas train/valid tidak ada. Wajibkan daftar artefak yang lengkap:
+   daftar berkas wajib per scope (darel: 4 berkas train/valid beserta jumlah
+   1.350/2.700/169/169; yasser: paket test + 2 berkas test beserta jumlahnya)
+   ditulis tetap di skrip, bukan diambil dari lock. Lock harus memuat tepat
+   daftar itu. Lock yang daftarnya kurang, berlebih, atau rusak, serta berkas
+   yang hilang, harus menghasilkan exit 1 dengan pesan jelas.
+
+Tes regresi (gagal di kode sekarang, lulus setelah perbaikan):
+- lock dengan packages.darel kosong → --scope darel exit 1;
+- hal yang sama untuk yasser;
+- satu berkas wajib dihapus → exit 1;
+- daftar di lock kurang satu berkas → exit 1.
+
+Karena verify_data.py berubah, buat ulang lock. Data dan checksum artefak harus
+tetap sama; yang berubah hanya blob skrip. Versi tetap data-v1.0 karena PR #5
+belum di-merge dan paket belum diterima siapa pun; catat revisi ini di dokumen
+serah terima. Jalankan semua tes, verify_data.py untuk ketiga scope,
+test_pack.py --check, dan check_no_light_text.py.
+
+Catat revisi di DATA-04-serah-terima.md, progres, dan log AI (sebutkan review
+Darel di PR #5). Commit: satu commit fix (ID DATA-04), lalu setelah push satu
+commit docs yang mencatat hash-nya. Buat rencana dulu dan tunggu persetujuanku.
+Jangan push sebelum aku setujui.
+```
+
+```text
+Rencana disetujui, dengan jawaban:
+1. Ya, shared_audit dan regenerate_only ikut dibuat tetap.
+2. Sesuaikan definisi commit rilis supaya tetap berlaku setelah merge (squash
+   atau branch dihapus): commit fix ini dicatat sebagai kandidat rilis selama
+   review. Commit rilis resmi adalah commit merge PR #5 di main, yang hash-nya
+   dicatat di progres saat DATA-04 ditutup. Di dokumen, jelaskan bahwa patokan
+   utama adalah SHA-256 lock (tertulis di dokumen) plus cek blob skrip oleh
+   verify_data.py, dan instruksikan penerima memakai commit rilis dari progres
+   (setelah merge) atau kandidat rilis (selama review).
+Silakan jalankan.
+```
+
 [Checklist Dianne](../tugas/dianne.md) · [Progres Dianne](../progres/dianne.md)
