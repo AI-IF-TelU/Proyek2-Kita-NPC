@@ -192,4 +192,28 @@ Ya, perbaiki
 Pemilih checkpoint (https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/blob/b3b453dd5660b7965dac6b5ab924cacb4bd7da5f/training/scripts/e3_common.py#L175-L179) belum menolak NLL NaN atau Inf. Aku reproduksi: ketika step 50 punya NLL NaN dan step 100 punya NLL 1,25, fungsi justru memilih step 50. Tolak metrik non-finite dan laporkan step-nya. Cek loss dari nilai mentah juga, karena Trainer bisa menyaring NaN/Inf dari log (https://huggingface.co/docs/transformers/v5.0.0/en/main_classes/trainer).
 ```
 
+## 2026-12-06 · ML-03 · Penjaga loss NaN/Inf per micro-batch
+
+- **Anggota aktif dan peran:** Darel, ML Engineer (sesi yang sama dengan entri sebelumnya).
+- **Agen atau alat:** Claude Code di aplikasi desktop Claude (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:**
+  - Menambah penjaga loss mentah di jalur `compute_loss` dan memasangnya di pelatihan E3.
+  - Menulis tes dengan Trainer tiruan, lalu membuktikan tes gagal bila penjaga dimatikan.
+  - Membuat commit kode.
+- **File repo yang diubah:**
+  - `training/scripts/e3_common.py`: `NonFiniteLoss` dan `guard_nonfinite_loss`. Subkelas Trainer memeriksa loss mentah tiap micro-batch sebelum backward.
+  - `training/scripts/e3_train.py`: trainer memakai penjaga. Titik berhenti, log, dan evaluasi dicatat. Status `failed`, dan cek `loss_guard_active` ditambahkan.
+  - `training/README.md` dan `training/tests/test_ml01.py`: 3 tes baru.
+- **Tes dan hasil aktual:**
+  - `python -X utf8 -I -m unittest discover -s training/tests`: `Ran 50 tests … OK (skipped=1)`.
+  - Mutasi: dengan `guard_nonfinite_loss` dimatikan, `LossGuard.test_stops_at_first_nonfinite_batch` gagal (3 subtes).
+  - Langkah GPU **belum** dijalankan. Penjaga belum diuji pada Unsloth/TRL terpasang. Bila jalurnya tidak terpanggil, cek `loss_guard_active` gagal.
+- **Commit kode:** `d7759e0f7b488fee9864af455282ade5781cd980` (`fix(ml): hentikan pelatihan E3 pada loss NaN/Inf pertama per micro-batch (ML-03)`). Author dan committer: Darel. Di-push bersama commit dokumentasi ini.
+
+### Prompt asli tersanitasi
+
+```text
+e3_train.py (https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/blob/b08f834de215fef31c4a7801e27c12ea51ba8c73/training/scripts/e3_train.py#L224-L255) masih membaca log_history setelah trainer.train() selesai. Filter log sudah dimatikan, tapi itu belum mengecek loss mentah tiap batch atau menghentikan run saat pertama kali muncul NaN/Inf. Tambahkan cek di jalur penghitungan loss dan tes yang membuktikan batch berikutnya tidak dijalankan. Tak perlu ubah lagi seleksi checkpoint.
+```
+
 [Checklist Darel](../tugas/darel.md) · [Progres Darel](../progres/darel.md)

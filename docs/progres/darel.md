@@ -14,6 +14,15 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 
 ## Riwayat
 
+### 2026-12-06 · ML-03 · Pelatihan berhenti pada loss NaN/Inf pertama
+
+- **Temuan tinjauan:** loss hanya dicek dari `log_history` setelah `trainer.train()` selesai. Akibatnya NaN/Inf tidak menghentikan run, dan loss mentah per batch tidak pernah diperiksa.
+- **Perbaikan** (commit `d7759e0`):
+  - `SFTTrainer` dibungkus penjaga yang memeriksa loss mentah setiap micro-batch di `compute_loss`, sebelum backward. NaN/Inf pertama menghentikan run, sehingga batch berikutnya tidak dijalankan.
+  - ML-03 dicatat gagal beserta nomor micro-batch, langkah optimizer, log, dan evaluasi sampai titik berhenti.
+  - Cek `loss_guard_active` membuktikan penjaga benar-benar dipakai. Seleksi checkpoint tidak diubah.
+- **Bukti:** 50 tes tanpa GPU lulus (3 tes baru dengan Trainer tiruan). Tanpa penjaga, tes yang membuktikan batch berikutnya tidak dijalankan gagal. Langkah GPU belum dijalankan.
+
 ### 2026-12-06 · ML-03 · Pemilih checkpoint menolak NLL NaN/Inf
 
 - **Temuan tinjauan:** `select_best` bisa memilih checkpoint dengan NLL valid NaN. Contohnya NaN di langkah 50 dan 1,25 di langkah 100 menghasilkan langkah 50. Selain itu, Trainer secara default mengganti loss NaN/Inf di log dengan rerata sebelumnya, sehingga `loss_finite` bisa lolos.
