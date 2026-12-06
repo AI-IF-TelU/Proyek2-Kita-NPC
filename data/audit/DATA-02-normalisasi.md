@@ -248,7 +248,7 @@ Darel meninjau [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) da
 
 ### Temuan 3: atomik untuk semua sumber sekaligus (review akhir PR #3)
 
-Darel menemukan masalah ini di review akhir. Perbaikannya dikerjakan di branch `dianne/data-03-split` sebagai commit terpisah dengan ID DATA-02.
+Darel menemukan masalah ini di review akhir. Perbaikannya dikerjakan di branch `dianne/data-03-split` sebagai commit terpisah dengan ID DATA-02 (`f5c4e8c`, [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4)).
 
 | # | Temuan | Perbaikan |
 | --- | --- | --- |

@@ -5,8 +5,8 @@ Baseline 5 Desember 2026. Periksa sumber, versi, dan izin penggunaan data.
 | ID tugas | Status | Bukti atau commit | Handoff atau penghambat |
 | --- | --- | --- | --- |
 | DATA-01 | Selesai | [Laporan audit](../../data/audit/DATA-01-audit.md) · [inventaris](../../data/audit/source_inventory.json) · commit `8526335` · [PR #2](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/2) ditinjau Darel dan di-merge ke `main` (`aa51ae6`) | Penghambat izin LIGHT **sudah diputuskan** (keputusan Darel, 2026-12-06): LIGHT dicoba digabung dan diolah lokal saja. Lihat riwayat DATA-02. |
-| DATA-02 | Selesai | [Laporan normalisasi](../../data/audit/DATA-02-normalisasi.md) · [statistik](../../data/audit/DATA-02-stats.json) · commit `0b9cbfc`, `5046d80` · [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) ditinjau Darel dan di-merge ke `main` (`0629d73`) · perbaikan atomik dari review akhir di branch `dianne/data-03-split` (belum dikomit) | Catatan untuk Darel, Yasser, Debby, dan DATA-03 ada di laporan. |
-| DATA-03 | Siap ditinjau | [Laporan split](../../data/audit/DATA-03-split.md) · [manifest](../../data/audit/DATA-03-manifest.json) · [statistik](../../data/audit/DATA-03-stats.json) · branch `dianne/data-03-split` (belum dikomit) | Semua target tercapai tepat dan audit K1–K6 = 0. Revisi tokenizer Qwen perlu dicocokkan Darel dengan ML-01. Penguncian dan serah terima di DATA-04. |
+| DATA-02 | Selesai | [Laporan normalisasi](../../data/audit/DATA-02-normalisasi.md) · [statistik](../../data/audit/DATA-02-stats.json) · commit `0b9cbfc`, `5046d80` · [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) ditinjau Darel dan di-merge ke `main` (`0629d73`) · perbaikan atomik dari review akhir: commit `f5c4e8c` · [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4) | Catatan untuk Darel, Yasser, Debby, dan DATA-03 ada di laporan. |
+| DATA-03 | Siap ditinjau | [Laporan split](../../data/audit/DATA-03-split.md) · [manifest](../../data/audit/DATA-03-manifest.json) · [statistik](../../data/audit/DATA-03-stats.json) · commit `5822600` di branch `dianne/data-03-split` · [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4), menunggu tinjauan | Semua target tercapai tepat dan audit K1–K6 = 0. Revisi tokenizer Qwen perlu dicocokkan Darel dengan ML-01. Penguncian dan serah terima di DATA-04. |
 | DATA-04 | Belum mulai | — | — |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
@@ -42,7 +42,8 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
   - `check_no_light_text.py` bersih.
   - `git check-ignore` memastikan `data/splits/` diabaikan.
 - **Handoff:** Darel perlu mencocokkan revisi tokenizer dengan revisi model di ML-01. Paket train/valid dan test diserahkan di DATA-04.
-- **Commit:** belum dikomit.
+- **Commit:** `582260069ce426fe879544fd208817b742afb46b` (`feat(data): bentuk split bebas kebocoran (DATA-03)`) di branch `dianne/data-03-split`. Author dan committer: Dianne. Sudah di-push, [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4).
+- **Langkah berikut:** tinjauan dan merge PR #4, lalu DATA-04.
 
 ### 2026-12-06 · DATA-02 · Commit atomik semua sumber (review akhir Darel di PR #3)
 
@@ -57,7 +58,7 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
   - Sesudah perbaikan: `unittest` 52/52.
   - Dua kali run menghasilkan SHA `npc_v2.jsonl` `92005db8…`, `light.jsonl` `8c052c04…`, dan `DATA-02-stats.json` `d57ff6cc…` yang tidak berubah.
   - Validator menerima 20.982 baris dengan 0 ditolak. `check_no_light_text.py` bersih.
-- **Commit:** belum dikomit, di branch `dianne/data-03-split`.
+- **Commit:** `f5c4e8cce2407f6e3f988b36e98fa6b43be04fbc` (`fix(data): commit atomik semua keluaran normalize (DATA-02)`) di branch `dianne/data-03-split`. Author dan committer: Dianne. Sudah di-push, [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4).
 
 ### 2026-12-06 · DATA-02 · Revisi setelah review Darel di PR #3
 
