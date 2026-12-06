@@ -15,34 +15,61 @@ Kode pelatihan E3 dan pembuktian lingkungan GPU. Semua langkah berjalan di **Win
 | `scripts/compare_runs.py` | Membuktikan dua run dengan seed sama memberi loss yang sama dalam toleransi. |
 | `scripts/env_report.py` | Mencatat OS, Python, GPU, driver, CUDA, dan versi paket. |
 | `scripts/receive_data.py` | Menerima `data-v1.0` (DATA-04) di mesin mana pun dan menulis receipt. |
-| `gpu_ml01.ps1` | Menjalankan seluruh ML-01 di PC GPU: setup, data, smoke run, progres, serta commit dan push bila diminta. |
+| `gpu_run.ps1` | Menjalankan ML-01 → ML-02 → ML-03 di PC GPU sekali jalan: setup, data, tiap tahap, progres, serta commit dan push bila diminta. |
+| `configs/e3.json` | Konfigurasi E3 terkunci (ML-02). |
+| `scripts/ml02_plan.py` | ML-02 di CPU: verifikasi data dan ukur anggaran token nyata, lalu tulis ke `audit/ML-02-plan.json`. |
+| `scripts/e3_train.py` | ML-02 di GPU (`feasibility`) dan ML-03 (`train`: latih, validasi per sumber, pilih checkpoint, verifikasi muat ulang). |
+| `scripts/e3_common.py` | Konfigurasi, verifikasi data terhadap lock, larangan test, anggaran, dan seleksi checkpoint. |
+| `scripts/report_e3.py` | Menulis hasil ML-02/ML-03 ke progres dan ke `audit/` (tanpa teks data). |
 | `scripts/report_ml01.py` | Menulis hasil run dan receipt ke progres Darel tanpa menyalin manual. |
-| `tests/test_ml01.py` | Tes tanpa GPU dan jaringan. |
+| `tests/test_ml01.py` | 33 tes tanpa GPU dan jaringan untuk ML-01–ML-03. |
 
 Keluaran ditulis ke `training\runs\` dan diabaikan Git, termasuk adapter, laporan, dan receipt data. Ringkasan dan hash dipindahkan ke [progres Darel](../docs/progres/darel.md).
 
-## PC GPU: sekali jalan
+## PC GPU: sekali jalan (ML-01 → ML-02 → ML-03)
 
-Satu perintah di PC GPU menjalankan semua langkah ML-01, tanpa perlu kembali ke laptop:
+Satu perintah di PC GPU menjalankan ML-01, ML-02, dan ML-03 berurutan, tanpa perlu kembali ke laptop:
 
 ```powershell
 git clone -b darel/ml-01-gpu https://github.com/AI-IF-TelU/Proyek2-Kita-NPC.git
 cd Proyek2-Kita-NPC
-powershell -ExecutionPolicy Bypass -File training\gpu_ml01.ps1 -Commit -Push
+powershell -ExecutionPolicy Bypass -File training\gpu_run.ps1 -Commit -Push
 ```
 
-`gpu_ml01.ps1` menjalankan langkah berikut:
-1. Memeriksa identitas Git Darel dan branch sebelum mulai.
-2. Menjalankan `setup_env.ps1` bila venv belum ada.
-3. Membuat clone data bersih `..\kita-npc-data-v1.0` pada commit rilis DATA-04, membuat ulang data, lalu menjalankan `receive_data.py`.
-4. Menjalankan `run_ml01.ps1`.
-5. Menjalankan `report_ml01.py`, yang mengisi baris ML-01 dan riwayat di [progres Darel](../docs/progres/darel.md): Siap ditinjau, atau Terhambat beserta penyebabnya.
-6. Membuat commit `env/lock/windows-<indeks>.txt` dan progres, lalu push.
+`gpu_run.ps1` menjalankan langkah berikut. Setiap tahap hanya berjalan bila tahap sebelumnya lulus.
+
+1. Memeriksa identitas Git Darel dan branch `darel/*`.
+2. Menjalankan `setup_env.ps1` bila venv belum ada. Daftar paket persis di-commit (`build(ml) … (ML-01)`).
+3. **Data DATA-04:** membuat clone bersih `..\kita-npc-data-v1.0` pada commit rilis, membuat ulang data, lalu menjalankan `receive_data.py`.
+4. **ML-01:** menjalankan `run_ml01.ps1` (dua smoke run dan perbandingan), lalu `report_ml01.py`. Hasilnya di-commit.
+5. **ML-02:** menjalankan berurutan:
+   - `ml02_plan.py`, yang mengecek ulang rencana CPU dengan data di PC itu;
+   - `e3_train.py feasibility`, yang mencoba tangga micro-batch 4×4 → 2×8 → 1×16 pada batch terpanjang (batch efektif tetap 16), memilih yang pertama muat, lalu mengukur throughput;
+   - `report_e3.py --stage ML-02`.
+
+   Hasilnya di-commit.
+6. **ML-03:** menjalankan `e3_train.py train` dengan micro-batch terpilih. Setiap 50 langkah dan di langkah akhir, NLL valid per sumber dihitung dan checkpoint disimpan. Checkpoint dengan macro NLL terendah dipilih, lalu E0 dan adapter terbaik dimuat ulang untuk verifikasi. Hasilnya dicatat lewat `report_e3.py --stage ML-03` dan di-commit.
+7. `-Push` mendorong semua commit.
 
 Hasil dan cara melanjutkan:
-- Kode keluar 0 berarti ML-01 lulus. Lanjutkan dengan membuka PR.
-- Bila OOM atau gagal, progres tetap tercatat. Ulangi dengan konfigurasi lebih ringan, misalnya `training\gpu_ml01.ps1 -Commit -Push --batch-size 1 --grad-accum 4`.
-- Tanpa `-Commit`, semua file ditulis tetapi tidak di-commit, sehingga hasilnya bisa ditinjau dulu dengan `git diff`.
+- Progres Darel terisi sendiri: Siap ditinjau, atau Terhambat beserta penyebabnya.
+- Bukti tanpa teks data ada di `training/audit/`.
+- Adapter, checkpoint, dan laporan lengkap ada di `training\runs\run-<waktu>\`, dan tidak masuk Git.
+- Untuk mengulang sebagian, misalnya setelah memperbaiki penyebab Terhambat, pakai `-Stages ML02,ML03`. ML-03 memakai laporan ML-02 terakhir bila ML-02 tidak dijalankan ulang.
+- Tanpa `-Commit`, file ditulis tetapi tidak di-commit, jadi hasilnya bisa ditinjau dulu dengan `git diff`.
+
+### Konfigurasi E3 (ML-02, terkunci)
+
+Konfigurasi ada di [`configs/e3.json`](configs/e3.json). Rencana tokennya dihitung di laptop dan ditulis ke [`audit/ML-02-plan.json`](audit/ML-02-plan.json).
+
+| Aspek | Nilai |
+| --- | --- |
+| Data | `data-v1.0`, train 1.350 NPC + 2.700 LIGHT, valid 169 + 169. SHA dicocokkan dengan lock, dan berkas test ditolak oleh kode. |
+| Token yang ikut loss | Isi semua giliran assistant ditambah `<\|im_end\|>` |
+| Sampling | Natural: setiap epoch memakai semua 4.050 sampel unik, diacak dengan seed 3407 |
+| Anggaran | 2 epoch = 2.199.510 token target (NPC 72,25%, LIGHT 27,75%), 508 langkah optimizer |
+| Optimasi | LoRA r16/α16 di semua proyeksi linear, lr 2e-4 linear, warmup 3%, AdamW 8-bit, batch efektif 16, max_seq_len 2048 |
+| Pemilihan checkpoint | Setiap 50 langkah. Dipilih macro NLL valid terendah, yaitu rerata NLL NPC dan NLL LIGHT. |
 
 ## Mesin baru (Windows native)
 

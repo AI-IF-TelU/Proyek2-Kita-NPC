@@ -11,6 +11,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 TRAINING = Path(__file__).resolve().parents[1]
@@ -295,3 +296,176 @@ class RenderMatchesDataPipeline(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------- ML-02 / ML-03 ----------
+import e3_common as ec  # noqa: E402
+import e3_train  # noqa: E402
+import report_e3  # noqa: E402
+
+E3_CONFIG = TRAINING / "configs" / "e3.json"
+
+
+def dialog_row(eid, source, split):
+    return {"example_id": eid, "source": source, "conversation_id": eid, "split": split,
+            "messages": copy.deepcopy(MSGS), "provenance": {}}
+
+
+class E3Config(unittest.TestCase):
+    def write_cfg(self, d, mutate):
+        cfg = json.loads(E3_CONFIG.read_text(encoding="utf-8"))
+        mutate(cfg)
+        p = Path(d) / "e3.json"
+        p.write_text(json.dumps(cfg), encoding="utf-8")
+        return p
+
+    def test_locked_config_is_valid_and_consistent(self):
+        cfg = ec.load_e3_config(E3_CONFIG)
+        smoke = sq.load_config(CONFIG)
+        self.assertEqual(cfg["model"], smoke["model"])
+        self.assertEqual(cfg["sampling"]["epochs"], 2)
+        lock = ec.lock_artifacts(cfg)
+        for split in ec.SPLITS:
+            for rel in cfg["data"][split].values():
+                self.assertIn(rel, lock)
+
+    def test_invalid_configs(self):
+        cases = {"test file": lambda c: c["data"]["valid"].update(light="data/splits/light_test.jsonl"),
+                 "ladder": lambda c: c["train"].update(micro_batch_ladder=[[4, 2]]),
+                 "sampling": lambda c: c["sampling"].update(rule="balanced"),
+                 "revision": lambda c: c["model"].update(revision="main"),
+                 "sources": lambda c: c["data"]["train"].pop("light")}
+        for name, mutate in cases.items():
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as d, self.assertRaises(ec.E3Error):
+                ec.load_e3_config(self.write_cfg(d, mutate))
+
+
+class E3Data(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.cfg = {"data": {"lock": "x", "train": {"npc_v2": "data/splits/npc_v2_train.jsonl",
+                                                     "light": "data/splits/light_train.jsonl"},
+                             "valid": {"npc_v2": "data/splits/npc_v2_valid.jsonl",
+                                       "light": "data/splits/light_valid.jsonl"}},
+                    "sampling": {"rule": "natural", "epochs": 2},
+                    "train": {"micro_batch_ladder": [[4, 4], [1, 16]]}}
+        (self.root / "data" / "splits").mkdir(parents=True)
+        for split in ec.SPLITS:
+            for src, rel in self.cfg["data"][split].items():
+                n = {"npc_v2": 3, "light": 5}[src]
+                rows = [dialog_row(f"{src}:{split}:{i}", src, split) for i in range(n)]
+                (self.root / rel).write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def lock(self, **override):
+        arts = {rel: {"sha256": cd.sha256_file(self.root / rel)} for sp in ec.SPLITS
+                for rel in self.cfg["data"][sp].values()}
+        arts.update(override)
+        return mock.patch.object(ec, "lock_artifacts", return_value=arts)
+
+    def test_verify_files_ok_and_mismatch(self):
+        with self.lock():
+            self.assertEqual(len(ec.verify_files(self.cfg, self.root)), 4)
+        with self.lock(**{"data/splits/light_train.jsonl": {"sha256": "0" * 64}}), self.assertRaises(ec.E3Error):
+            ec.verify_files(self.cfg, self.root)
+
+    def test_load_split_rejects_test_and_wrong_rows(self):
+        with self.assertRaises(ec.E3Error):
+            ec.load_split(self.cfg, self.root, "test")
+        rel = self.root / self.cfg["data"]["train"]["light"]
+        rel.write_text(json.dumps(dialog_row("x", "light", "valid")) + "\n", encoding="utf-8")
+        with self.assertRaises(ec.E3Error):
+            ec.load_split(self.cfg, self.root, "train")
+
+    def test_budget_and_steps(self):
+        ex = ec.encode_split(ec.load_split(self.cfg, self.root, "train"), char_encode, 10_000)
+        b = ec.budget(self.cfg, ex)
+        per = len("Halo.") + len("Aku X.") + 2
+        self.assertEqual(b["target_tokens_by_source"], {"npc_v2": 3 * per * 2, "light": 5 * per * 2})
+        self.assertEqual(b["unique_samples"], {"npc_v2": 3, "light": 5})
+        self.assertEqual(b["optimizer_steps_by_ladder"], {"4x4": 2, "1x16": 2})
+        self.assertAlmostEqual(sum(b["target_token_share"].values()), 1.0, places=3)
+        self.assertEqual(ec.steps_per_epoch(4050, 4, 4), 254)
+        self.assertEqual(ec.steps_per_epoch(4050, 1, 16), 254)
+
+    def test_select_best(self):
+        evals = [{"step": 50, "macro_valid_nll": 1.2}, {"step": 100, "macro_valid_nll": 1.1},
+                 {"step": 150, "macro_valid_nll": 1.1}]
+        self.assertEqual(ec.select_best(evals)["step"], 100)
+        self.assertEqual(ec.macro({"npc_v2": 1.0, "light": 3.0}), 2.0)
+        with self.assertRaises(ec.E3Error):
+            ec.select_best([])
+
+
+class ReportE3(unittest.TestCase):
+    PROGRES = ("| ID | S | B | H |\n| --- | --- | --- | --- |\n| ML-01 | Siap ditinjau | x | x |\n"
+               "| ML-02 | Belum mulai | — | — |\n| ML-03 | Belum mulai | — | — |\n\n## Riwayat\n\n### lama\n")
+
+    def make(self, d, r3_status=None):
+        run = Path(d) / "run-x"
+        r2 = {"status": "ok", "config_sha256": "c" * 64, "checks": {"config_fits_vram": True},
+              "env": {"python_executable": "C:\\Users\\nama\\x.exe", "nvidia_smi": {"gpus": [{"name": "RTX"}]}},
+              "ladder": {"limit_bytes": 14 * 2**30, "chosen": [4, 4],
+                         "tried": [{"micro_batch": 4, "grad_accum": 4, "peak_reserved_bytes": 12 * 2**30}]},
+              "throughput": {"tokens_per_second": 5000.0, "estimated_training_minutes": 20.0}}
+        (run / "ml02").mkdir(parents=True)
+        (run / "ml02" / "report.json").write_text(json.dumps(r2), encoding="utf-8")
+        if r3_status:
+            r3 = {"status": r3_status, "checks": {"e3_adapter_reloads_on_same_base": r3_status == "ok"},
+                  "train": {"global_step": 508, "expected_steps": 508, "seconds": 1200.0},
+                  "e0_valid": {"npc_v2": 2.0, "light": 3.0, "macro_valid_nll": 2.5},
+                  "best": {"step": 300, "metric": "macro_valid_nll",
+                           "valid": {"npc_v2": 1.5, "light": 2.5, "macro_valid_nll": 2.0},
+                           "adapter_sha256": {"adapter_model.safetensors": "ab" * 32}}, "deviations": []}
+            (run / "ml03").mkdir()
+            (run / "ml03" / "report.json").write_text(json.dumps(r3), encoding="utf-8")
+        plan = Path(d) / "plan.json"
+        plan.write_text(json.dumps({"status": "ok", "budget": {"rule": "natural", "epochs": 2}}), encoding="utf-8")
+        prog = Path(d) / "darel.md"
+        prog.write_text(self.PROGRES, encoding="utf-8")
+        return run, plan, prog
+
+    def call(self, d, run, plan, prog, *extra):
+        return report_e3.main(["--run", str(run), "--plan", str(plan), "--progres", str(prog),
+                               "--audit-dir", str(Path(d) / "audit"), "--date", "2026-12-08", *extra])
+
+    def test_stage_ml02_only(self):
+        with tempfile.TemporaryDirectory() as d:
+            run, plan, prog = self.make(d, r3_status="ok")
+            self.assertEqual(self.call(d, run, plan, prog, "--stage", "ML-02"), 0)
+            text = prog.read_text(encoding="utf-8")
+            audit = json.loads((Path(d) / "audit" / "ML-02-feasibility.json").read_text(encoding="utf-8"))
+            self.assertFalse((Path(d) / "audit" / "ML-03-E3-run.json").exists())
+        self.assertIn("| ML-02 | Siap ditinjau |", text)
+        self.assertIn("| ML-03 | Belum mulai |", text)
+        self.assertNotIn("python_executable", json.dumps(audit))
+
+    def test_both_stages_newest_first_and_failure(self):
+        with tempfile.TemporaryDirectory() as d:
+            run, plan, prog = self.make(d, r3_status="error")
+            self.assertEqual(self.call(d, run, plan, prog), 1)
+            text = prog.read_text(encoding="utf-8")
+        self.assertIn("| ML-03 | Terhambat |", text)
+        self.assertLess(text.index("ML-03 · Pelatihan E3"), text.index("ML-02 · Kelayakan"))
+        self.assertLess(text.index("ML-02 · Kelayakan"), text.index("### lama"))
+        self.assertIn("macro 2.0000", text)
+
+    def test_missing_stage_report(self):
+        with tempfile.TemporaryDirectory() as d:
+            run, plan, prog = self.make(d)
+            self.assertEqual(self.call(d, run, plan, prog, "--stage", "ML-03"), 1)
+            self.assertEqual(prog.read_text(encoding="utf-8"), self.PROGRES)
+
+
+class E3Summary(unittest.TestCase):
+    def test_summary_renders_ladder_and_best(self):
+        r = {"task": "ML-02", "mode": "feasibility", "status": "ok", "checks": {"config_fits_vram": True},
+             "ladder": {"chosen": [2, 8], "tried": [{"micro_batch": 4, "grad_accum": 4, "oom": True},
+                                                    {"micro_batch": 2, "grad_accum": 8,
+                                                     "peak_reserved_bytes": 3 * 2**30}]}}
+        text = e3_train.summary(r)
+        self.assertIn("4x4 OOM; 2x8 3.00 GiB", text)
+        self.assertIn("| config_fits_vram | lulus |", text)

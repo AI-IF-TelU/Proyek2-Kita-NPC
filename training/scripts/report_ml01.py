@@ -103,22 +103,41 @@ def entry(run_id: str, a, b, cmp, receipt, lock: str | None, ok: bool, problems:
     lines.append(f"- **Bukti lengkap:** `training/runs/{run_id}/` di mesin GPU (diabaikan Git).")
     lines.append("- **Langkah berikut:** " + ("buka PR `darel/ml-01-gpu` untuk ditinjau, lalu ML-02."
                                              if ok else "perbaiki masalah di atas (bila OOM, ulangi dengan "
-                                             "konfigurasi lebih ringan) lalu jalankan ulang gpu_ml01.ps1."))
+                                             "konfigurasi lebih ringan) lalu jalankan ulang gpu_run.ps1."))
     return "\n".join(lines) + "\n"
+
+
+def set_row(text: str, task: str, status: str, evidence: str, handoff: str) -> str:
+    """Ganti satu baris tabel progres `| <task> | ... |`."""
+    clean = lambda s: s.replace("|", "/").replace("\n", " ")  # noqa: E731
+    row = f"| {task} | {status} | {clean(evidence)} | {clean(handoff)} |"
+    text, n = re.subn(rf"^\| {re.escape(task)} \|.*\|$", lambda _: row, text, count=1, flags=re.M)
+    if n != 1:
+        raise ValueError(f"baris {task} tidak ditemukan di tabel progres")
+    return text
+
+
+def add_entry(text: str, new_entry: str) -> str:
+    """Sisipkan entri riwayat paling atas di bawah '## Riwayat'."""
+    if "\n## Riwayat\n" not in text:
+        raise ValueError("bagian '## Riwayat' tidak ditemukan di progres")
+    return text.replace("\n## Riwayat\n", f"\n## Riwayat\n\n{new_entry}", 1)
+
+
+def rewrite(path: Path, edit) -> None:
+    """Terapkan edit(text) -> text pada progres dengan mempertahankan CRLF bila checkout Windows."""
+    raw = Path(path).read_bytes().decode("utf-8")
+    crlf = "\r\n" in raw
+    new = edit(raw.replace("\r\n", "\n"))
+    Path(path).write_bytes((new.replace("\n", "\r\n") if crlf else new).encode("utf-8"))
 
 
 def update_progres(text: str, run_id: str, ok: bool, problems: list[str], new_entry: str) -> str:
     status = "Siap ditinjau" if ok else "Terhambat"
-    handoff = ("Menunggu tinjauan PR. Bukti VRAM dan pengulangan ada di riwayat." if ok
-               else "; ".join(problems).replace("|", "/"))
-    row = (f"| ML-01 | {status} | Smoke run GPU `{run_id}` di riwayat · kode di [`training/`](../../training/README.md),"
-           f" branch `darel/ml-01-gpu` | {handoff} |")
-    text, n = re.subn(r"^\| ML-01 \|.*\|$", lambda _: row, text, count=1, flags=re.M)
-    if n != 1:
-        raise ValueError("baris ML-01 tidak ditemukan di tabel progres")
-    if "\n## Riwayat\n" not in text:
-        raise ValueError("bagian '## Riwayat' tidak ditemukan di progres")
-    return text.replace("\n## Riwayat\n", f"\n## Riwayat\n\n{new_entry}", 1)
+    handoff = ("Menunggu tinjauan PR. Bukti VRAM dan pengulangan ada di riwayat." if ok else "; ".join(problems))
+    evidence = (f"Smoke run GPU `{run_id}` di riwayat · kode di [`training/`](../../training/README.md),"
+                f" branch `darel/ml-01-gpu`")
+    return add_entry(set_row(text, "ML-01", status, evidence, handoff), new_entry)
 
 
 def main(argv: list[str]) -> int:
@@ -134,11 +153,8 @@ def main(argv: list[str]) -> int:
     if args.receipt and receipt is None:
         receipt = {"status": "GAGAL", "error": f"receipt {args.receipt} tidak ada"}
     ok, problems = evaluate(a, b, cmp, receipt)
-    raw = args.progres.read_bytes().decode("utf-8")
-    crlf = "\r\n" in raw  # checkout Windows (autocrlf); diproses sebagai LF lalu dikembalikan
-    new = update_progres(raw.replace("\r\n", "\n"), args.run.name, ok, problems,
-                         entry(args.run.name, a, b, cmp, receipt, args.lock, ok, problems, args.date))
-    args.progres.write_bytes((new.replace("\n", "\r\n") if crlf else new).encode("utf-8"))
+    new_entry = entry(args.run.name, a, b, cmp, receipt, args.lock, ok, problems, args.date)
+    rewrite(args.progres, lambda text: update_progres(text, args.run.name, ok, problems, new_entry))
     print(f"{'LULUS' if ok else 'BELUM LULUS'}: ML-01 dicatat di {args.progres}")
     for p in problems:
         print(f"  {p}")
