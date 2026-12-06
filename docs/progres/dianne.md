@@ -5,13 +5,80 @@ Baseline 5 Desember 2026. Periksa sumber, versi, dan izin penggunaan data.
 | ID tugas | Status | Bukti atau commit | Handoff atau penghambat |
 | --- | --- | --- | --- |
 | DATA-01 | Selesai | [Laporan audit](../../data/audit/DATA-01-audit.md) · [inventaris](../../data/audit/source_inventory.json) · commit `8526335` · [PR #2](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/2) ditinjau Darel dan di-merge ke `main` (`aa51ae6`) | Penghambat izin LIGHT **sudah diputuskan** (keputusan Darel, 2026-12-06): LIGHT dicoba digabung dan diolah lokal saja. Lihat riwayat DATA-02. |
-| DATA-02 | Siap ditinjau | [Laporan normalisasi](../../data/audit/DATA-02-normalisasi.md) · [statistik](../../data/audit/DATA-02-stats.json) · commit `0b9cbfc` di branch `dianne/data-02-normalisasi` · [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) | Catatan untuk Darel, Yasser, Debby, dan DATA-03 ada di laporan. |
-| DATA-03 | Belum mulai | — | — |
+| DATA-02 | Selesai | [Laporan normalisasi](../../data/audit/DATA-02-normalisasi.md) · [statistik](../../data/audit/DATA-02-stats.json) · commit `0b9cbfc`, `5046d80` · [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) ditinjau Darel dan di-merge ke `main` (`0629d73`) · perbaikan atomik dari review akhir: commit `f5c4e8c` · [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4) | Catatan untuk Darel, Yasser, Debby, dan DATA-03 ada di laporan. |
+| DATA-03 | Siap ditinjau | [Laporan split](../../data/audit/DATA-03-split.md) · [manifest](../../data/audit/DATA-03-manifest.json) · [statistik](../../data/audit/DATA-03-stats.json) · commit `5822600` di branch `dianne/data-03-split` · [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4) · revisi audit lengkap K4/K5 atas review Darel: commit `f703990` | Semua target tercapai tepat. Audit lengkap menunjukkan 0 overlap antarsplit, dan ada 1 pasangan dialog mirip di dalam valid yang dilaporkan. Revisi tokenizer Qwen perlu dicocokkan Darel dengan ML-01. Penguncian dan serah terima di DATA-04. |
 | DATA-04 | Belum mulai | — | — |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-06 · DATA-03 · Audit akhir K4/K5 lengkap (review Darel di PR #4)
+
+- **Masukan:** review Darel di [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4). Indeks terbalik yang melewati shingle yang muncul di lebih dari 50 dokumen bisa melewatkan pasangan mirip yang shingle-nya sebagian besar umum. Darel menemukan pasangan dengan Jaccard 0,67 yang lolos.
+- **Perbaikan:**
+  - `split.py`: fungsi `exhaustive_pairs` menghitung Jaccard dari semua shingle untuk setiap pasangan. Satu-satunya jalan pintas adalah batas rasio ukuran yang eksak.
+  - Audit akhir K4/K5 memakai fungsi itu untuk semua pasangan antarsplit, termasuk lintas sumber, dan juga pasangan di dalam split (dilaporkan).
+  - Pencarian cepat tetap dipakai hanya untuk seleksi dan dedup. `atomic.py` dan `normalize.py` tidak diubah.
+- **Hasil audit lengkap:**
+  - 0 pasangan persona atau dialog mirip antarsplit, sehingga **split tidak diubah** dan keenam JSONL byte-identik dengan sebelumnya.
+  - 1 pasangan dialog mirip di dalam valid (`light:valid:00044` ↔ `00045`, Jaccard 0,507, perspektif ganda) terlewat oleh dedup cepat. Pasangan ini dilaporkan dan tidak diubah, sesuai instruksi Darel.
+  - Klaim sebelumnya "0 di dalam split" sudah dikoreksi di laporan dan statistik.
+- **Hasil tes:**
+  - Tes regresi `ExhaustiveAudit` gagal pada audit lama (`FAILED (failures=3)`, `0 != 1`).
+  - Setelah perbaikan `unittest` 80/80.
+  - Dua kali run `split.py` menghasilkan keluaran yang byte-identik (manifest `ff7450f2…`, statistik `c3f895fc…`).
+  - `validate.py --final`: 4.726 baris, 0 ditolak.
+  - `check_no_light_text.py` bersih.
+- **Commit:** `f7039908b369008ba15460bfb4c75fd50c024ee7` (`fix(data): audit K4/K5 lengkap tanpa melewati shingle (DATA-03)`) di branch `dianne/data-03-split`. Author dan committer: Dianne. Sudah di-push ke [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4).
+- **Langkah berikut:** tinjauan ulang Darel dan merge PR #4, lalu DATA-04.
+
+### 2026-12-06 · DATA-03 · Bersihkan kebocoran dan bentuk split
+
+- **Masukan:**
+  - `data/processed/` dari DATA-02. SHA-256 cocok (`npc_v2` `92005db8…`, `light` `8c052c04…`).
+  - Catatan review Darel di PR #3: cek ulang persona berulang dan dialog mirip antarsplit, serta tandai 430 baris pembuka LIGHT tanpa membuang atau menambah pesan pemain.
+- **Keputusan:**
+  - Dianne:
+    - NPC train dipangkas dari 1.351 menjadi 1.350 dengan seed, dengan prioritas pada baris yang terpotong di DATA-02. Baris yang dibuang: `npc_v2:00956`.
+    - Kelompok karakter NPC memakai token pertama nama (konservatif).
+    - Setting LIGHT diukur, bukan syarat mutlak.
+    - Revisi tokenizer Qwen dikunci di skrip.
+  - Disetujui dalam rencana: LIGHT dibagi di dalam split resmi, dengan dedup perspektif ganda satu baris per kelompok.
+- **Hasil:**
+  - NPC 1.350 / 169 / 169 dan LIGHT 2.700 / 169 / 169, tepat sesuai target. Seed `20261206`.
+  - Audit K1–K6: 0 overlap lintas split dan lintas sumber.
+  - Overlap setting LIGHT 0 karena prioritas setting.
+  - Baris pembuka LIGHT 81 / 5 / 3 tercatat di `opening_only_ids`.
+  - Ditemukan 9.318 pasangan perspektif ganda LIGHT di dalam split resmi. Catatan silang sudah ditambahkan di laporan DATA-02.
+  - Token assistant per sumber dan split dihitung dengan Qwen revisi `cdbee75f…`. NPC menyumbang sekitar 73% token assistant train walaupun barisnya hanya 33%. Proporsi ini menjadi keputusan ML-02.
+  - Hitungan pasti dengan chat template Qwen: **0 percakapan melebihi 2.048 token** di semua sumber dan split. Percakapan terpanjang 1.700 token.
+  - Sisa 46 pasangan dialog mirip (di luar perspektif ganda) semuanya baris pembuka LIGHT yang identik dan pendek (1–5 kata). NPC v2 tidak punya pasangan dialog mirip. Semuanya ditangani dengan dedup dan pemblokiran antarsplit.
+- **Hasil tes:**
+  - `unittest` 76/76.
+  - `render_chat` cocok dengan template Jinja asli untuk 4.726 dari 4.726 baris (verifikasi sekali jalan).
+  - Dua kali run menghasilkan 6 JSONL, manifest, dan statistik yang byte-identik.
+  - `validate.py --final`: 4.726 baris, 0 ditolak.
+  - `check_no_light_text.py` bersih.
+  - `git check-ignore` memastikan `data/splits/` diabaikan.
+- **Handoff:** Darel perlu mencocokkan revisi tokenizer dengan revisi model di ML-01. Paket train/valid dan test diserahkan di DATA-04.
+- **Commit:** `582260069ce426fe879544fd208817b742afb46b` (`feat(data): bentuk split bebas kebocoran (DATA-03)`) di branch `dianne/data-03-split`. Author dan committer: Dianne. Sudah di-push, [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4).
+- **Langkah berikut:** tinjauan dan merge PR #4, lalu DATA-04.
+
+### 2026-12-06 · DATA-02 · Commit atomik semua sumber (review akhir Darel di PR #3)
+
+- **Status:** **Selesai**. PR #3 sudah ditinjau Darel dan di-merge ke `main` (`0629d73`).
+- **Masukan:** review akhir Darel di PR #3. Perintah default `normalize.py` yang memproses dua sumber tidak atomik sebagai satu kesatuan. Jika NPC v2 lolos lalu LIGHT gagal, `npc_v2.jsonl` sudah terganti, tetapi statistik masih memuat checksum lama dan pesan CLI keliru.
+- **Perbaikan:**
+  - Modul `data/scripts/atomic.py` menyiapkan dan memvalidasi semua berkas sementara. Berkas lama baru diganti setelah semuanya lolos, dengan rollback dari `.bak` jika penggantian gagal di tengah.
+  - `normalize.main` memakai modul itu, dan pesan CLI sesuai dengan kenyataan.
+  - Rincian ada di [laporan](../../data/audit/DATA-02-normalisasi.md#temuan-3-atomik-untuk-semua-sumber-sekaligus-review-akhir-pr-3).
+- **Hasil tes:**
+  - Tes `MultiSourceAtomic` pada skrip lama: `FAILED (failures=4)`. Kasus "keduanya lolos" sudah lulus di kode lama dan dipertahankan sebagai tes regresi.
+  - Sesudah perbaikan: `unittest` 52/52.
+  - Dua kali run menghasilkan SHA `npc_v2.jsonl` `92005db8…`, `light.jsonl` `8c052c04…`, dan `DATA-02-stats.json` `d57ff6cc…` yang tidak berubah.
+  - Validator menerima 20.982 baris dengan 0 ditolak. `check_no_light_text.py` bersih.
+- **Commit:** `f5c4e8cce2407f6e3f988b36e98fa6b43be04fbc` (`fix(data): commit atomik semua keluaran normalize (DATA-02)`) di branch `dianne/data-03-split`. Author dan committer: Dianne. Sudah di-push, [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4).
 
 ### 2026-12-06 · DATA-02 · Revisi setelah review Darel di PR #3
 

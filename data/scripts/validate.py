@@ -6,6 +6,9 @@ berselang-seling, tidak ada pesan kosong, dan pesan terakhir `assistant`.
 `example_id` harus unik di seluruh berkas yang diperiksa bersama.
 
     data/.venv/Scripts/python -I data/scripts/validate.py data/processed/*.jsonl
+    data/.venv/Scripts/python -I data/scripts/validate.py --final data/splits/*.jsonl   # DATA-03
+Mode --final (DATA-03) menolak split "unassigned" dan baris yang split-nya tidak sesuai nama
+berkas (<sumber>_<train|valid|test>.jsonl). Skema field tidak berubah.
 Kode keluar 1 jika ada baris yang ditolak.
 """
 from __future__ import annotations
@@ -100,23 +103,58 @@ def read_jsonl(paths):
                     yield None
 
 
+FINAL_SPLITS = ("train", "valid", "test")
+
+
+def expected_split(path) -> str | None:
+    """Split yang diharapkan dari nama berkas DATA-03: <sumber>_<train|valid|test>.jsonl."""
+    stem = Path(path).stem
+    return next((s for s in FINAL_SPLITS if stem.endswith("_" + s)), None)
+
+
+def final_split_errors(rows, split: str) -> list[tuple[int, list[str]]]:
+    """DATA-03: setiap baris berkas split final harus ber-split `split` (bukan "unassigned")."""
+    bad = []
+    for i, row in enumerate(rows, 1):
+        value = row.get("split") if isinstance(row, dict) else None
+        if value == "unassigned":
+            bad.append((i, ["unassigned_split"]))
+        elif value != split:
+            bad.append((i, [f"split_not_{split}"]))
+    return bad
+
+
 def main(paths: list[str]) -> int:
+    final = bool(paths) and paths[0] == "--final"
+    if final:
+        paths = paths[1:]
     if not paths:
-        print("pemakaian: validate.py <berkas.jsonl...>")
+        print("pemakaian: validate.py [--final] <berkas.jsonl...>")
         return 2
-    rows, empty = [], []
+    rows, empty, final_bad = [], [], []
     for p in paths:
         file_rows = list(read_jsonl([p]))
         if not file_rows:
             empty.append(p)
+        if final:
+            split = expected_split(p)
+            if split is None:
+                final_bad.append(f"{p}: nama berkas tidak berakhiran _train/_valid/_test")
+            else:
+                final_bad += [f"{p} baris {i}: {', '.join(e)}" for i, e in final_split_errors(file_rows, split)]
         rows += file_rows
+    # Semua berkas divalidasi bersama, sehingga example_id yang sama di dua split terdeteksi.
     bad = validate_rows(rows)
+    if final:
+        print(f"mode --final: {len(final_bad)} pelanggaran split")
+        for msg in final_bad[:20]:
+            print(f"  {msg}")
     print(f"baris diperiksa: {len(rows)}, ditolak: {len(bad)} (nomor baris = urutan gabungan semua berkas)")
     for p in empty:
         print(f"  berkas kosong: {p}")
     for i, errs in bad[:20]:
         print(f"  baris {i}: {', '.join(errs)}")
-    return 1 if bad or empty or not rows else 0
+    return 1 if bad or empty or final_bad or not rows else 0
 
 
 if __name__ == "__main__":

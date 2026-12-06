@@ -1,6 +1,7 @@
 """Tes normalisasi DATA-02 dengan input mentah sintetis (tanpa data asli, tanpa jaringan)."""
 import copy
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -8,6 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import atomic  # noqa: E402
 import normalize as n  # noqa: E402
 import validate as v  # noqa: E402
 
@@ -150,7 +152,8 @@ class AtomicWrite(unittest.TestCase):
         bad = copy.deepcopy(self.good)
         bad["messages"][2]["content"] = "  "
         for records in ([bad], []):
-            sha, rejected = n.write_jsonl_atomic(out, records)
+            tmp, sha, rejected = atomic.stage_jsonl(out, records)
+            self.assertIsNone(tmp)
             self.assertIsNone(sha)
             self.assertGreater(rejected, 0)
             self.assertEqual(out.read_bytes(), b"isi lama\n")
@@ -159,20 +162,144 @@ class AtomicWrite(unittest.TestCase):
     def test_valid_records_replace_file(self):
         out = self.dir / "npc_v2.jsonl"
         out.write_bytes(b"isi lama\n")
-        sha, rejected = n.write_jsonl_atomic(out, [self.good])
+        tmp, sha, rejected = atomic.stage_jsonl(out, [self.good])
+        self.assertEqual(out.read_bytes(), b"isi lama\n")  # belum diganti sebelum commit_all
+        atomic.commit_all([(tmp, out)])
         self.assertEqual((sha, rejected), (n.a.sha256_file(out), 0))
         self.assertEqual(json.loads(out.read_text(encoding="utf-8")), self.good)
         self.assertEqual(sorted(p.name for p in self.dir.iterdir()), ["npc_v2.jsonl"])
 
+    def test_extra_check_rejects(self):
+        out = self.dir / "x.jsonl"
+        tmp, sha, rejected = atomic.stage_jsonl(out, [self.good], extra_check=lambda rows: 3)
+        self.assertEqual((tmp, sha, rejected), (None, None, 3))
+        self.assertEqual(list(self.dir.iterdir()), [])
+
     def test_main_failure_does_not_write_stats(self):
         stats = self.dir / "stats.json"
-        failing = {"npc_v2": lambda: {"validation_rejected": 1, "output": None}}
+        failing = {"npc_v2": lambda: None}
         with mock.patch.object(n, "STATS_PATH", stats), mock.patch.object(n, "RUNNERS", failing):
             self.assertEqual(n.main(["npc_v2"]), 1)
             self.assertFalse(stats.exists())
             stats.write_text('{"lama": 1}\n', encoding="utf-8")
             self.assertEqual(n.main(["npc_v2"]), 1)
             self.assertEqual(stats.read_text(encoding="utf-8"), '{"lama": 1}\n')
+
+
+class MultiSourceAtomic(unittest.TestCase):
+    """Review akhir Darel PR #3: normalize.py tanpa argumen harus atomik untuk semua sumber.
+
+    Data mentah sintetis ditulis ke tempdir; check_raw, raw_path, OUT_DIR, dan STATS_PATH di-patch.
+    """
+
+    def setUp(self):
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.raw = self.dir / "raw"
+        self.raw.mkdir()
+        self.out = self.dir / "processed"
+        self.out.mkdir()
+        self.stats = self.dir / "stats.json"
+        self.pa, self.pq = pa, pq
+        self.write_npc(ok=True)
+        self.write_light(ok=True)
+        # Keluaran "lama" yang harus tetap utuh jika ada kegagalan.
+        self.old = {self.out / "npc_v2.jsonl": b"npc lama\n", self.out / "light.jsonl": b"light lama\n",
+                    self.stats: b'{"lama": 1}\n'}
+        for p, b in self.old.items():
+            p.write_bytes(b)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write_npc(self, ok):
+        rows = [npc_raw(["a", "u", "b"]), npc_raw(["c", "v", "d"])] if ok else [{"messages": []}]
+        with open(self.raw / n.NPC_FILE, "w", encoding="utf-8") as f:
+            for r in rows:
+                f.write(json.dumps(r) + "\n")
+
+    def write_light(self, ok):
+        dialogue = ["s0", "p1", "s2", "p3"] if ok else []
+        for split, file in n.LIGHT_FILES.items():
+            path = self.raw / file
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self.pq.write_table(self.pa.Table.from_pylist([light_raw(dialogue)]), path)
+
+    def run_main(self, args=()):
+        import contextlib
+        import io
+
+        buf = io.StringIO()
+        with mock.patch.object(n, "check_raw", lambda key, files: True), \
+                mock.patch.object(n, "raw_path", lambda key, file: self.raw / file), \
+                mock.patch.object(n, "OUT_DIR", self.out), mock.patch.object(n, "STATS_PATH", self.stats), \
+                contextlib.redirect_stdout(buf):
+            code = n.main(list(args))
+        return code, buf.getvalue()
+
+    def assert_unchanged(self):
+        for p, b in self.old.items():
+            self.assertEqual(p.read_bytes(), b, p.name)
+        leftovers = [p.name for p in self.dir.rglob("*") if p.suffix in (".tmp", ".bak")]
+        self.assertEqual(leftovers, [])
+
+    def test_npc_ok_light_fails(self):
+        self.write_light(ok=False)
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assert_unchanged()
+        self.assertIn("tidak ada berkas yang diubah", out)
+        self.assertIn("light", out.split("GAGAL")[-1])
+
+    def test_npc_fails_light_ok(self):
+        self.write_npc(ok=False)
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assert_unchanged()
+        self.assertIn("tidak ada berkas yang diubah", out)
+        self.assertIn("npc_v2", out.split("GAGAL")[-1])
+
+    def test_both_ok_stats_match_files(self):
+        code, _ = self.run_main()
+        self.assertEqual(code, 0)
+        stats = json.loads(self.stats.read_text(encoding="utf-8"))
+        for name in ("npc_v2", "light"):
+            path = self.out / f"{name}.jsonl"
+            self.assertEqual(stats[name]["output"]["sha256"], n.a.sha256_file(path))
+            self.assertEqual(v.validate_rows(list(v.read_jsonl([path]))), [])
+        self.assertEqual(stats["lama"], 1)  # statistik sumber lain digabung, bukan dibuang
+        self.assertEqual([p.name for p in self.dir.rglob("*") if p.suffix in (".tmp", ".bak")], [])
+
+    def test_raw_checksum_fails_for_one_source(self):
+        real_check = lambda key, files: key != n.LIGHT_KEY  # noqa: E731
+        with mock.patch.object(n, "check_raw", real_check), \
+                mock.patch.object(n, "raw_path", lambda key, file: self.raw / file), \
+                mock.patch.object(n, "OUT_DIR", self.out), mock.patch.object(n, "STATS_PATH", self.stats):
+            import contextlib
+            import io
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(n.main([]), 1)
+        self.assert_unchanged()
+
+    def test_replace_failure_rolls_back(self):
+        real_replace = os.replace
+
+        def flaky(src, dst):
+            if str(src).endswith(".tmp") and str(dst).endswith("light.jsonl"):
+                raise PermissionError("berkas terkunci (simulasi)")
+            return real_replace(src, dst)
+
+        with mock.patch("os.replace", flaky):
+            try:
+                code, out = self.run_main()
+            except PermissionError:
+                code, out = None, ""
+        self.assertEqual(code, 1)
+        self.assert_unchanged()
+        self.assertIn("tidak ada berkas yang diubah", out)
 
 
 if __name__ == "__main__":
