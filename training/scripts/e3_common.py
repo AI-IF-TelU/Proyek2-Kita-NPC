@@ -1,0 +1,109 @@
+"""Bagian bersama ML-02/ML-03 (pustaka standar): konfigurasi E3, data terverifikasi, dan anggaran.
+
+- Data train/valid dibaca dari clone data-v1.0 (`data_root`) dan SHA-256 setiap berkas dicocokkan
+  dengan lock di repo kerja. Berkas test ditolak di sini, sehingga tidak bisa masuk pelatihan atau
+  pemilihan checkpoint.
+- Anggaran token dihitung dari tokenisasi nyata (chat_data.encode), bukan perkiraan.
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+from pathlib import Path
+
+import chat_data as cd
+
+REPO = Path(__file__).resolve().parents[2]
+SOURCES = ("npc_v2", "light")
+SPLITS = ("train", "valid")
+
+
+class E3Error(ValueError):
+    pass
+
+
+def load_e3_config(path: Path) -> dict:
+    cfg = json.loads(Path(path).read_text(encoding="utf-8"))
+    try:
+        assert re.fullmatch(r"[0-9a-f]{40}", cfg["model"]["revision"]), "model.revision harus hash 40 karakter"
+        assert cfg["sampling"]["rule"] == "natural", "hanya sampling natural yang diimplementasikan"
+        assert isinstance(cfg["sampling"]["epochs"], int) and cfg["sampling"]["epochs"] > 0, "epochs > 0"
+        for split in SPLITS:
+            assert set(cfg["data"][split]) == set(SOURCES), f"data.{split} harus memuat {SOURCES}"
+            for rel in cfg["data"][split].values():
+                assert "test" not in Path(rel).name, f"berkas test dilarang di konfigurasi: {rel}"
+        eff = cfg["train"]["effective_batch_size"]
+        for bs, acc in cfg["train"]["micro_batch_ladder"]:
+            assert bs * acc == eff, f"tangga micro-batch {bs}x{acc} harus = batch efektif {eff}"
+        assert cfg["selection"]["metric"] == "macro_valid_nll", "metrik seleksi tidak dikenal"
+    except (KeyError, TypeError, AssertionError) as e:
+        raise E3Error(f"konfigurasi E3 {path} tidak sah: {e}") from None
+    return cfg
+
+
+def lock_artifacts(cfg: dict) -> dict:
+    return json.loads((REPO / cfg["data"]["lock"]).read_text(encoding="utf-8"))["artifacts"]
+
+
+def verify_files(cfg: dict, data_root: Path) -> dict:
+    """SHA-256 berkas train/valid harus sama dengan lock. Mengembalikan {path: sha256}."""
+    artifacts, out = lock_artifacts(cfg), {}
+    for split in SPLITS:
+        for rel in cfg["data"][split].values():
+            path = Path(data_root) / rel
+            if not path.is_file():
+                raise E3Error(f"{rel} tidak ada di {data_root}; buat ulang data (receive_data.py --regenerate)")
+            sha = cd.sha256_file(path)
+            if sha != artifacts[rel]["sha256"]:
+                raise E3Error(f"SHA-256 {rel} tidak cocok dengan lock: {sha}")
+            out[rel] = sha
+    return out
+
+
+def load_split(cfg: dict, data_root: Path, split: str) -> dict[str, list[dict]]:
+    """{sumber: baris} untuk train atau valid; setiap baris harus berasal dari sumber dan split itu."""
+    if split not in SPLITS:
+        raise E3Error(f"split {split} dilarang (hanya {SPLITS})")
+    out = {}
+    for src, rel in cfg["data"][split].items():
+        rows = cd.load_jsonl(Path(data_root) / rel)
+        bad = [r["example_id"] for r in rows if r["source"] != src or r["split"] != split]
+        if bad:
+            raise E3Error(f"{rel}: {len(bad)} baris bukan {src}/{split}, mis. {bad[:3]}")
+        out[src] = rows
+    return out
+
+
+def encode_split(rows_by_src: dict, encode_fn, max_len: int) -> dict[str, list[dict]]:
+    return {src: [cd.encode(r["messages"], encode_fn, max_len) for r in rows] for src, rows in rows_by_src.items()}
+
+
+def steps_per_epoch(n_rows: int, micro: int, accum: int) -> int:
+    return max(math.ceil(math.ceil(n_rows / micro) / accum), 1)
+
+
+def budget(cfg: dict, train_ex: dict[str, list[dict]]) -> dict:
+    epochs = cfg["sampling"]["epochs"]
+    per_src = {src: cd.summarize(ex) for src, ex in train_ex.items()}
+    target = {src: s["target_tokens_total"] * epochs for src, s in per_src.items()}
+    total_target = sum(target.values())
+    n = sum(len(ex) for ex in train_ex.values())
+    return {"rule": cfg["sampling"]["rule"], "epochs": epochs, "unique_samples": {s: len(e) for s, e in train_ex.items()},
+            "times_each_sample_seen": epochs, "target_tokens_budget": total_target,
+            "target_tokens_by_source": target,
+            "target_token_share": {s: round(v / total_target, 4) for s, v in target.items()},
+            "forward_tokens_budget": sum(s["tokens_total"] for s in per_src.values()) * epochs,
+            "optimizer_steps_by_ladder": {f"{b}x{a}": steps_per_epoch(n, b, a) * epochs
+                                          for b, a in cfg["train"]["micro_batch_ladder"]}}
+
+
+def macro(metrics: dict[str, float]) -> float:
+    return sum(metrics[s] for s in SOURCES) / len(SOURCES)
+
+
+def select_best(evals: list[dict]) -> dict:
+    """Checkpoint dengan macro NLL terendah; seri dipecah ke langkah lebih awal."""
+    if not evals:
+        raise E3Error("tidak ada evaluasi validasi")
+    return min(evals, key=lambda e: (e["macro_valid_nll"], e["step"]))
