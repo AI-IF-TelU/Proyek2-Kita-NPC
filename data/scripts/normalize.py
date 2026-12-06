@@ -10,18 +10,21 @@ Percakapan disimpan utuh; pemilihan token assistant untuk loss ditentukan saat t
 
     data/.venv/Scripts/python -I data/scripts/normalize.py [npc_v2] [light]   # tanpa argumen: keduanya
 LIGHT hanya diolah lokal (keputusan tim): keluarannya tidak dibagikan lewat repo.
-Kode keluar 1 jika checksum tidak cocok atau keluaran gagal validasi.
+Kode keluar 1 jika checksum tidak cocok atau keluaran gagal validasi. Keluaran ditulis ke
+berkas sementara, divalidasi, lalu diganti secara atomik; jika gagal, keluaran lama dan
+DATA-02-stats.json tidak diubah.
 """
 from __future__ import annotations
 
 import collections
 import json
+import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import audit_sources as a  # noqa: E402
-from validate import validate_rows  # noqa: E402
+from validate import read_jsonl, validate_rows  # noqa: E402
 
 OUT_DIR = a.DATA_DIR / "processed"
 STATS_PATH = a.DATA_DIR / "audit" / "DATA-02-stats.json"
@@ -192,12 +195,34 @@ def check_raw(source_key: str, files: list[str]) -> bool:
     return ok
 
 
-def write_jsonl(path: Path, records: list[dict]) -> str:
+def write_jsonl_atomic(path: Path, records: list[dict]) -> tuple[str | None, int]:
+    """Tulis ke berkas sementara, validasi isi di disk, lalu ganti `path` hanya jika lolos.
+
+    Kembalikan (sha256, 0) jika berhasil, atau (None, jumlah_ditolak) dan `path` tidak disentuh.
+    Daftar kosong dianggap gagal (review Darel, PR #3).
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        for r in records:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
-    return a.sha256_file(path)
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            for r in records:
+                f.write(json.dumps(r, ensure_ascii=False) + "\n")
+        written = list(read_jsonl([tmp]))
+        rejected = len(validate_rows(written)) if written else 1
+        if rejected:
+            return None, rejected
+        sha = a.sha256_file(tmp)
+        os.replace(tmp, path)
+        return sha, 0
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def finish(stats: dict, records: list[dict], name: str) -> dict:
+    sha, rejected = write_jsonl_atomic(OUT_DIR / f"{name}.jsonl", records)
+    stats["output"] = {"path": f"data/processed/{name}.jsonl", "sha256": sha} if sha else None
+    stats["validation_rejected"] = rejected
+    return stats
 
 
 def summarize(records: list[dict]) -> dict:
@@ -229,10 +254,7 @@ def run_npc() -> dict | None:
         raw_rows = [json.loads(line) for line in f if line.strip()]
     records, stats = normalize_npc(raw_rows)
     stats.update(summarize(records))
-    stats["output"] = {"path": "data/processed/npc_v2.jsonl",
-                       "sha256": write_jsonl(OUT_DIR / "npc_v2.jsonl", records)}
-    stats["validation_rejected"] = len(validate_rows(records))
-    return stats
+    return finish(stats, records, "npc_v2")
 
 
 def run_light() -> dict | None:
@@ -243,10 +265,7 @@ def run_light() -> dict | None:
     rows = {s: pq.read_table(raw_path(LIGHT_KEY, f)).to_pylist() for s, f in LIGHT_FILES.items()}
     records, stats = normalize_light(rows)
     stats.update(summarize(records))
-    stats["output"] = {"path": "data/processed/light.jsonl",
-                       "sha256": write_jsonl(OUT_DIR / "light.jsonl", records)}
-    stats["validation_rejected"] = len(validate_rows(records))
-    return stats
+    return finish(stats, records, "light")
 
 
 RUNNERS = {"npc_v2": run_npc, "light": run_light}
@@ -267,9 +286,15 @@ def main(args: list[str]) -> int:
         all_stats[t] = stats
         ok &= stats["validation_rejected"] == 0
         print(json.dumps({t: stats}, ensure_ascii=False, indent=2))
-    STATS_PATH.write_text(json.dumps(all_stats, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-                          encoding="utf-8", newline="\n")
-    return 0 if ok else 1
+    if not ok:
+        # Keluaran lama dan statistiknya dibiarkan utuh agar tetap konsisten.
+        print("GAGAL: keluaran dan DATA-02-stats.json tidak diubah")
+        return 1
+    tmp = STATS_PATH.with_name(STATS_PATH.name + ".tmp")
+    tmp.write_text(json.dumps(all_stats, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+                   encoding="utf-8", newline="\n")
+    os.replace(tmp, STATS_PATH)
+    return 0
 
 
 if __name__ == "__main__":

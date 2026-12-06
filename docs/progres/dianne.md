@@ -13,6 +13,22 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 
 ## Riwayat
 
+### 2026-12-06 · DATA-02 · Revisi setelah review Darel di PR #3
+
+- **Masukan:** review Darel di [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) berisi dua temuan P2:
+  1. `normalize.py` menulis JSONL sebelum validasi.
+  2. `validate.py` meloloskan berkas kosong dan crash untuk tipe JSON yang salah.
+- **Perbaikan:**
+  - Penulisan atomik: berkas sementara divalidasi dulu, lalu `os.replace`. Jika gagal, keluaran lama dan `DATA-02-stats.json` tidak diubah.
+  - Validator mengecek tipe semua field dan isi `messages`. Berkas kosong membuat exit 1.
+  - Rincian ada di [laporan](../../data/audit/DATA-02-normalisasi.md#revisi-setelah-review-pr-3).
+- **Hasil tes:**
+  - Tes baru gagal pada skrip lama (`failures=6, errors=6`) dan lulus setelah perbaikan. Total `unittest` 46/46.
+  - Validator menerima 20.982 baris dan menolak berkas kosong.
+  - SHA-256 `npc_v2.jsonl`, `light.jsonl`, dan `DATA-02-stats.json` tidak berubah, dan dua kali run tetap identik.
+  - `check_no_light_text.py` bersih.
+- **Status:** tetap **Siap ditinjau**. Commit: **Belum dikomit**. Belum di-push sampai Dianne menyetujui.
+
 ### 2026-12-06 · DATA-02 · Normalisasi dialog dan validator
 
 - Keputusan Darel (ketua) yang dipakai:

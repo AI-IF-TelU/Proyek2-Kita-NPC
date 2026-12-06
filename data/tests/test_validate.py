@@ -101,5 +101,55 @@ class Rejects(unittest.TestCase):
             self.assertEqual(v.main([str(p)]), 1)
 
 
+class WrongTypes(unittest.TestCase):
+    """Review Darel PR #3: tipe JSON salah harus ditolak, bukan crash; berkas kosong gagal."""
+
+    def setUp(self):
+        self.npc = load()[0]
+
+    def mutated(self):
+        def set_(path, value):
+            r = copy.deepcopy(self.npc)
+            obj = r
+            for k in path[:-1]:
+                obj = obj[k]
+            obj[path[-1]] = value
+            return r
+        return {
+            "source=[]": set_(["source"], []),
+            "split={}": set_(["split"], {}),
+            "example_id=5": set_(["example_id"], 5),
+            "messages=str": set_(["messages"], "teks"),
+            "message=str": set_(["messages", 1], "teks"),
+            "role=[]": set_(["messages", 1, "role"], []),
+            "content=5": set_(["messages", 2, "content"], 5),
+            "provenance=list": set_(["provenance"], []),
+            "row_index=str": set_(["provenance", "row_index"], "1"),
+            "row_index=bool": set_(["provenance", "row_index"], True),
+            "row_index<0": set_(["provenance", "row_index"], -1),
+            "transforms=str": set_(["provenance", "transforms"], "x"),
+            "transforms=[1]": set_(["provenance", "transforms"], [1]),
+            "repo=1": set_(["provenance", "repo"], 1),
+        }
+
+    def test_rejected_without_crash(self):
+        for name, row in self.mutated().items():
+            with self.subTest(name):
+                self.assertNotEqual(v.row_errors(row), [])
+        bad = v.validate_rows(list(self.mutated().values()))
+        self.assertEqual(len(bad), len(self.mutated()))
+
+    def test_empty_files_fail(self):
+        with tempfile.TemporaryDirectory() as d:
+            empty = Path(d) / "kosong.jsonl"
+            empty.write_text("", encoding="utf-8")
+            blank = Path(d) / "baris_kosong.jsonl"
+            blank.write_text("\n\n", encoding="utf-8")
+            self.assertEqual(v.main([str(empty)]), 1)
+            self.assertEqual(v.main([str(blank)]), 1)
+            # Satu berkas kosong menggagalkan pemeriksaan gabungan.
+            self.assertEqual(v.main([str(FIXTURE), str(empty)]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
