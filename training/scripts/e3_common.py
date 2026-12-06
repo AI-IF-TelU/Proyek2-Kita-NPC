@@ -98,6 +98,58 @@ def budget(cfg: dict, train_ex: dict[str, list[dict]]) -> dict:
                                           for b, a in cfg["train"]["micro_batch_ladder"]}}
 
 
+def _load(path: Path) -> dict | None:
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def require_ml01_pass(run_dir: Path, machine: str) -> dict:
+    """Gerbang ML-02: ML-01 harus lulus (dua smoke run + perbandingan) di mesin yang sama."""
+    name = Path(run_dir).name
+    cmp = _load(Path(run_dir) / "compare.json")
+    if cmp is None:
+        raise E3Error(f"bukti ML-01 tidak ada (compare.json di run {name}); jalankan ML-01 dulu di mesin ini")
+    if cmp.get("status") != "ok":
+        raise E3Error(f"ML-01 run {name} tidak lulus pengulangan")
+    for n in ("a", "b"):
+        rep = _load(Path(run_dir) / n / "report.json") or {}
+        if rep.get("status") != "ok":
+            raise E3Error(f"ML-01 run {name}/{n} berstatus {rep.get('status')}")
+        if rep.get("env", {}).get("machine_id") != machine:
+            raise E3Error(f"ML-01 run {name}/{n} berasal dari mesin lain; jalankan ML-01 di mesin ini")
+    return {"ml01_run": name, "machine_id": machine}
+
+
+def require_plan_pass(plan: dict | None, cfg_sha: str) -> None:
+    """Gerbang GPU ML-02: pengecekan CPU (ml02_plan) harus lulus untuk konfigurasi yang sama."""
+    if not plan:
+        raise E3Error("rencana CPU ML-02 tidak ada; jalankan ml02_plan.py dulu")
+    if plan.get("status") != "ok":
+        raise E3Error(f"pengecekan CPU ML-02 gagal: {[k for k, v in plan.get('checks', {}).items() if not v]}")
+    if plan.get("config_sha256") != cfg_sha:
+        raise E3Error("rencana CPU ML-02 dibuat dengan konfigurasi lain")
+
+
+def require_feasibility(feas: dict | None, cfg_sha: str, machine: str) -> list[int]:
+    """Gerbang ML-03: kelayakan ML-02 lulus, konfigurasi sama, dari mesin yang sama, dan memuat bukti ML-01."""
+    if not feas:
+        raise E3Error("laporan kelayakan ML-02 tidak ada; jalankan ML-02 dulu di mesin ini")
+    if feas.get("status") != "ok":
+        raise E3Error(f"kelayakan ML-02 berstatus {feas.get('status')}")
+    if feas.get("config_sha256") != cfg_sha:
+        raise E3Error("kelayakan ML-02 dibuat dengan konfigurasi lain")
+    if feas.get("env", {}).get("machine_id") != machine:
+        raise E3Error("kelayakan ML-02 berasal dari mesin lain; jalankan ML-02 di mesin ini")
+    if feas.get("gates", {}).get("ml01", {}).get("machine_id") != machine:
+        raise E3Error("kelayakan ML-02 tidak memuat bukti ML-01 lulus di mesin ini")
+    chosen = feas.get("ladder", {}).get("chosen")
+    if not (isinstance(chosen, list) and len(chosen) == 2):
+        raise E3Error("kelayakan ML-02 tidak memuat micro-batch terpilih")
+    return chosen
+
+
 def macro(metrics: dict[str, float]) -> float:
     return sum(metrics[s] for s in SOURCES) / len(SOURCES)
 

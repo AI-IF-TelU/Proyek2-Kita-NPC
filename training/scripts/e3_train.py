@@ -45,7 +45,6 @@ GIB = 2**30
 def prepare(cfg: dict, data_root: Path, report: dict) -> tuple[Path, dict, dict, dict]:
     from huggingface_hub import snapshot_download
 
-    report["env"] = env_report.collect()
     report["data_files_sha256"] = ec.verify_files(cfg, data_root)
     repo, rev = cfg["model"]["repo"], cfg["model"]["revision"]
     model_dir = Path(snapshot_download(repo, revision=rev))
@@ -288,6 +287,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--data-root", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--feasibility", type=Path, help="report.json mode feasibility (wajib untuk train)")
+    ap.add_argument("--plan", type=Path, help="rencana CPU ml02_plan run ini (wajib untuk feasibility)")
+    ap.add_argument("--ml01", type=Path, help="folder run ML-01 yang lulus di mesin ini (wajib untuk feasibility)")
     args = ap.parse_args(argv)
     try:
         cfg = ec.load_e3_config(args.config)
@@ -301,14 +302,18 @@ def main(argv: list[str]) -> int:
               "started_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "checks": {}}
     code = 1
     try:
+        report["env"] = env_report.collect()
+        try:  # gerbang antartahap diperiksa sebelum pekerjaan GPU apa pun
+            gates = run_gates(args, report["config_sha256"], report["env"]["machine_id"])
+        except ec.E3Error as e:
+            report.update({"status": "blocked", "error": f"E3Error: {e}"})
+            return code
+        report["gates"] = {k: v for k, v in gates.items() if k != "chosen"}
         import unsloth  # noqa: F401 - harus diimpor sebelum transformers/trl
         if args.mode == "feasibility":
             feasibility(cfg, args.data_root, args.out, report)
         else:
-            feas = json.loads(Path(args.feasibility).read_text(encoding="utf-8"))
-            if feas.get("status") != "ok" or feas.get("config_sha256") != report["config_sha256"]:
-                raise ec.E3Error("laporan kelayakan ML-02 tidak lulus atau dibuat dengan konfigurasi lain")
-            train(cfg, args.data_root, args.out, report, *feas["ladder"]["chosen"])
+            train(cfg, args.data_root, args.out, report, *gates["chosen"])
         report["status"] = "ok" if report["checks"] and all(report["checks"].values()) else "failed"
         code = 0 if report["status"] == "ok" else 1
     except Exception as e:  # noqa: BLE001 - dicatat di laporan
@@ -320,8 +325,23 @@ def main(argv: list[str]) -> int:
         report["finished_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         sq.write_json(args.out / "report.json", report)
         (args.out / "summary.md").write_text(summary(report), encoding="utf-8")
-    print(summary(report))
+        print(summary(report))
     return code
+
+
+def run_gates(args, cfg_sha: str, machine: str) -> dict:
+    """ML-02 GPU butuh rencana CPU lulus + ML-01 lulus di mesin ini; ML-03 butuh kelayakan ML-02 dari mesin ini."""
+    if args.mode == "feasibility":
+        if args.plan is None or args.ml01 is None:
+            raise ec.E3Error("mode feasibility butuh --plan (rencana CPU run ini) dan --ml01 (run ML-01 lulus)")
+        ec.require_plan_pass(ec._load(args.plan), cfg_sha)
+        return {"plan": "ok", "ml01": ec.require_ml01_pass(args.ml01, machine)}
+    if args.feasibility is None:
+        raise ec.E3Error("mode train butuh --feasibility (laporan ML-02 lulus di mesin ini)")
+    feas = ec._load(args.feasibility)
+    chosen = ec.require_feasibility(feas, cfg_sha, machine)
+    return {"feasibility_run": Path(args.feasibility).parent.parent.name, "ml01": feas["gates"]["ml01"],
+            "chosen": chosen}
 
 
 if __name__ == "__main__":

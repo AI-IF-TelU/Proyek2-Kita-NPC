@@ -42,13 +42,20 @@ function Invoke-Checked([string]$Exe, [string[]]$ArgList) {
     & $Exe @ArgList
     if ($LASTEXITCODE -ne 0) { throw "Gagal (exit $LASTEXITCODE): $Exe $($ArgList -join ' ')" }
 }
+# Commit hanya file tahap ini (--only), sehingga isi staging area lain tidak pernah ikut.
 function Save-Commit([string[]]$Paths, [string]$Message) {
     if (-not $Commit) { return }
     $existing = @($Paths | Where-Object { Test-Path (Join-Path $Repo $_) })
     if (-not $existing) { return }
     Invoke-Checked git (@("-C", $Repo, "add", "--") + $existing)
-    git -C $Repo diff --cached --quiet
-    if ($LASTEXITCODE -ne 0) { Invoke-Checked git @("-C", $Repo, "commit", "-q", "-m", $Message) }
+    git -C $Repo diff --cached --quiet -- @existing
+    if ($LASTEXITCODE -ne 0) { Invoke-Checked git (@("-C", $Repo, "commit", "-q", "--only", "-m", $Message, "--") + $existing) }
+}
+# Folder run terbaru (selain run ini) yang memuat berkas tertentu; validitasnya diperiksa di Python.
+function Find-LatestRun([string]$RelFile) {
+    $hit = Get-ChildItem (Join-Path $Root "runs") -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path (Join-Path $_.FullName $RelFile) } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($hit) { return $hit.FullName } else { return $null }
 }
 # Keluaran Python ke konsol (Out-Host), agar nilai kembali fungsi hanya kode keluar.
 function Invoke-Py([string[]]$ArgList) { & $VPy @ArgList | Out-Host; return $LASTEXITCODE }
@@ -59,6 +66,8 @@ if ($Commit) {
     if ($name -notmatch "^(darel|dar\.)$") { throw "Identitas Git '$name' bukan Darel; set user.name/email Darel di repo ini dulu" }
     $branch = (git -C $Repo branch --show-current)
     if ($branch -notlike "darel/*") { throw "Commit hanya di branch darel/* (sekarang '$branch')" }
+    git -C $Repo diff --cached --quiet
+    if ($LASTEXITCODE -ne 0) { throw "Staging area berisi perubahan lain; commit atau unstage dulu (git restore --staged .) agar tidak ikut commit otomatis" }
 }
 
 # 1. Lingkungan
@@ -97,25 +106,30 @@ if ($ok -and $Stages -contains "ML01") {
 }
 if (-not $dataOk) { Write-Warning "Penerimaan data-v1.0 GAGAL ($Receipt); ML-02/ML-03 tidak dijalankan."; $ok = $false }
 
-# 4. ML-02
+# 4. ML-02: pengecekan CPU dulu; kelayakan GPU hanya bila CPU lulus. e3_train.py juga menolak tanpa bukti
+#    ML-01 lulus di mesin ini (run ini, atau run terbaru yang memuat compare.json bila ML01 tidak dijalankan).
 if ($ok -and $Stages -contains "ML02") {
-    $plan = Invoke-Py @("-I", (Join-Path $Root "scripts\ml02_plan.py"), "--data-root", $DataClone)
-    $feas = Invoke-Py @("-I", (Join-Path $Root "scripts\e3_train.py"), "feasibility", "--data-root", $DataClone,
-        "--out", (Join-Path $RunDir "ml02"))
+    $PlanOut = Join-Path $RunDir "ml02\plan.json"
+    $plan = Invoke-Py @("-I", (Join-Path $Root "scripts\ml02_plan.py"), "--data-root", $DataClone, "--out", $PlanOut,
+        "--expect", (Join-Path $Root "audit\ML-02-plan.json"))
+    $feas = 1
+    if ($plan -eq 0) {
+        $Ml01Dir = if ($Stages -contains "ML01") { $RunDir } else { Find-LatestRun "compare.json" }
+        if (-not $Ml01Dir) { $Ml01Dir = $RunDir }  # tidak ada bukti: e3_train.py mencatat 'blocked'
+        $feas = Invoke-Py @("-I", (Join-Path $Root "scripts\e3_train.py"), "feasibility", "--data-root", $DataClone,
+            "--out", (Join-Path $RunDir "ml02"), "--plan", $PlanOut, "--ml01", $Ml01Dir)
+    } else { Write-Warning "Pengecekan CPU ML-02 gagal; kelayakan GPU tidak dijalankan." }
     $rep = Invoke-Py @("-I", (Join-Path $Root "scripts\report_e3.py"), "--run", $RunDir, "--stage", "ML-02")
     $ok = ($plan -eq 0) -and ($feas -eq 0) -and ($rep -eq 0)
-    Save-Commit @("training/audit/ML-02-plan.json", "training/audit/ML-02-feasibility.json", $progres) `
-        "docs(ml): catat kelayakan GPU konfigurasi E3 $RunId (ML-02)"
+    Save-Commit @("training/audit/ML-02-feasibility.json", $progres) "docs(ml): catat kelayakan GPU konfigurasi E3 $RunId (ML-02)"
 }
 
-# 5. ML-03
+# 5. ML-03: e3_train.py menolak laporan kelayakan yang gagal, beda konfigurasi, atau dari mesin lain.
 if ($ok -and $Stages -contains "ML03") {
     $feasReport = Join-Path $RunDir "ml02\report.json"
     if (-not (Test-Path $feasReport)) {
-        $last = Get-ChildItem (Join-Path $Root "runs") -Recurse -Filter report.json -ErrorAction SilentlyContinue |
-            Where-Object { $_.Directory.Name -eq "ml02" } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-        if (-not $last) { throw "ML-03 butuh laporan kelayakan ML-02; jalankan dengan -Stages ML02,ML03" }
-        $feasReport = $last.FullName
+        $last = Find-LatestRun "ml02\report.json"
+        $feasReport = if ($last) { Join-Path $last "ml02\report.json" } else { $feasReport }
     }
     $train = Invoke-Py @("-I", (Join-Path $Root "scripts\e3_train.py"), "train", "--data-root", $DataClone,
         "--out", (Join-Path $RunDir "ml03"), "--feasibility", $feasReport)

@@ -47,12 +47,22 @@ def plan(cfg: dict, cfg_sha: str, data_root: Path, tokenizer_json: Path) -> dict
             "checks": checks, "status": "ok" if all(checks.values()) else "failed"}
 
 
+PLAN_KEYS = ("config_sha256", "data_version", "data_files_sha256", "tokenizer", "max_seq_len", "tokens", "budget",
+             "valid_target_tokens")
+
+
+def same_plan(a: dict, b: dict) -> bool:
+    """Rencana di mesin ini identik dengan rencana yang sudah di-commit (data, tokenizer, token, anggaran)."""
+    return all(a.get(k) == b.get(k) for k in PLAN_KEYS)
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", type=Path, default=TRAINING / "configs" / "e3.json")
     ap.add_argument("--data-root", type=Path, required=True)
     ap.add_argument("--tokenizer-json", type=Path)
     ap.add_argument("--out", type=Path, default=TRAINING / "audit" / "ML-02-plan.json")
+    ap.add_argument("--expect", type=Path, help="rencana ter-commit yang harus sama persis (cek di mesin lain)")
     args = ap.parse_args(argv)
     try:
         cfg = ec.load_e3_config(args.config)
@@ -61,8 +71,15 @@ def main(argv: list[str]) -> int:
             from huggingface_hub import hf_hub_download
             tj = Path(hf_hub_download(cfg["model"]["repo"], "tokenizer.json", revision=cfg["model"]["revision"]))
         result = plan(cfg, cd.sha256_file(args.config), args.data_root, tj)
+        if args.expect:
+            result["checks"]["matches_committed_plan"] = same_plan(result, json.loads(
+                args.expect.read_text(encoding="utf-8")))
+            result["status"] = "ok" if all(result["checks"].values()) else "failed"
     except (OSError, ValueError, KeyError, ImportError) as e:
         print(f"GAGAL: {type(e).__name__}: {e}")
+        args.out.parent.mkdir(parents=True, exist_ok=True)  # jejak gagal agar gerbang GPU tidak memakai rencana lama
+        args.out.write_bytes((json.dumps({"task": "ML-02", "status": "error", "checks": {"completed": False},
+                                          "error": f"{type(e).__name__}"}) + "\n").encode("utf-8"))
         return 1
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_bytes((json.dumps(result, indent=2) + "\n").encode("utf-8"))
