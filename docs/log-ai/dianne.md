@@ -292,7 +292,7 @@ setujui.
   - `normalize.py` dua kali: exit 0. SHA-256 `light.jsonl` `8c052c04…28d0`, `npc_v2.jsonl` `92005db8…ad7e`, dan `DATA-02-stats.json` `d57ff6cc…7f2c` sama pada kedua run dan sama dengan sebelum perbaikan. Blob Git statistik sama dengan `HEAD`.
   - `validate.py` pada keluaran: 20.982 baris, 0 ditolak, exit 0.
   - `check_no_light_text.py` pada berkas yang diubah: bersih, dan kontrol positif terdeteksi.
-- Commit kode terverifikasi: **Belum dikomit**.
+- Commit kode terverifikasi: `f5c4e8cce2407f6e3f988b36e98fa6b43be04fbc` (`fix(data): commit atomik semua keluaran normalize (DATA-02)`) di branch `dianne/data-03-split`. Author dan committer: Dianne. Sudah di-push, [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4).
 
 ### Prompt asli tersanitasi
 
@@ -370,7 +370,7 @@ Jalankan, tunjukkan hasil dan statistiknya, dan jangan commit sebelum aku setuju
   - `validate.py --final data/splits/*.jsonl`: 4.726 baris, 0 ditolak, exit 0.
   - `check_no_light_text.py` pada `data/audit/*`, `data/scripts/*.py`, dan `data/tests/*`: bersih, dan kontrol positif terdeteksi.
   - `git check-ignore data/splits/npc_v2_train.jsonl`: diabaikan oleh `data/.gitignore`.
-- Commit kode terverifikasi: **Belum dikomit**.
+- Commit kode terverifikasi: `582260069ce426fe879544fd208817b742afb46b` (`feat(data): bentuk split bebas kebocoran (DATA-03)`) di branch `dianne/data-03-split`. Author dan committer: Dianne. Sudah di-push, [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4).
 
 ### Prompt asli tersanitasi
 
