@@ -335,6 +335,25 @@ class E3Config(unittest.TestCase):
             with self.subTest(name=name), tempfile.TemporaryDirectory() as d, self.assertRaises(ec.E3Error):
                 ec.load_e3_config(self.write_cfg(d, mutate))
 
+    def test_test_file_rejected_even_with_python_O(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            p = self.write_cfg(d, lambda c: c["data"]["valid"].update(light="data/splits/light_test.jsonl"))
+            code = ("import sys; sys.path.insert(0, sys.argv[1]); import e3_common as ec\n"
+                    "try: ec.load_e3_config(sys.argv[2])\nexcept ec.E3Error: sys.exit(7)")
+            r = subprocess.run([sys.executable, "-O", "-I", "-c", code, str(TRAINING / "scripts"), str(p)])
+        self.assertEqual(r.returncode, 7)
+
+    def test_counting_collator_counts_target_tokens_per_source(self):
+        seen, got = {}, []
+        collate = ec.counting_collator(lambda batch: got.append(batch) or "ok", seen)
+        rows = [{"src": 0, "input_ids": [1, 2, 3], "labels": [-100, 2, 3], "attention_mask": [1, 1, 1]},
+                {"src": 1, "input_ids": [4, 5], "labels": [-100, 5], "attention_mask": [1, 1]}]
+        self.assertEqual(collate(rows), "ok")
+        collate(rows[:1])
+        self.assertEqual(seen, {"npc_v2": 4, "light": 1})
+        self.assertNotIn("src", got[0][0])
+
 
 class E3Data(unittest.TestCase):
     def setUp(self):
