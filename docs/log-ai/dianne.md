@@ -666,4 +666,92 @@ Catat juga bahwa langkah Linux/Colab belum diuji dan akan terbukti saat Darel
 menjalankan verify_data.py di mesin GPU. Silakan jalankan.
 ```
 
+## 2026-12-06 · DATA-04 · Revisi 1: daftar artefak wajib dan checkout bersih (review Darel di PR #5)
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code). Model Claude Opus 5.5.
+- Tindakan AI yang benar-benar dilakukan:
+  - Mengukur secara baca-saja perilaku `verify_data.py` lama terhadap skenario regresi (lock salinan di folder temp).
+  - Menyusun rencana dan menunggu persetujuan.
+  - Menulis tes regresi lebih dulu dan menjalankannya pada kode lama.
+  - Memperbaiki skrip, membuat ulang lock, menjalankan semua pemeriksaan, dan memperbarui dokumen serah terima, progres, dan log.
+- File repo yang diubah:
+  - `data/scripts/verify_data.py`:
+    - `REQUIRED` (baru) berisi daftar berkas wajib dan jumlah per sumber untuk keempat grup;
+    - `verify` memeriksa daftar wajib, bukan daftar dari lock, dan menolak daftar lock yang kurang, berlebih, atau duplikat, entri `artifacts` yang hilang atau berlebih, serta jumlah yang berbeda dari `REQUIRED`;
+    - `load_lock` menolak `packages` yang bukan daftar str.
+  - `data/scripts/lock_data.py`: `packages` diambil dari `verify_data.REQUIRED`, dan `check_required` (baru) menolak `REQUIRED` yang berbeda dari target split atau artefak.
+  - `data/tests/test_lock_verify.py`:
+    - fixture memasang `REQUIRED` versi fixture;
+    - `VerifyBase` dipisah agar tes tidak berjalan ganda;
+    - kelas `RequiredList` (11 tes) dan `RealRequired` (1 tes) baru;
+    - 2 tes `lock_data` baru;
+    - fragmen pesan satu tes lama disesuaikan.
+  - `data/audit/data-v1.0.lock.json`: dibuat ulang. Hanya blob `verify_data.py` dan `lock_data.py` yang berubah, dan `base_commit` tetap `fbfd17d`.
+  - `data/audit/DATA-04-serah-terima.md`: riwayat Revisi 1, patokan rilis, checkout bersih, daftar cek, dan hasil tes.
+- Tes yang dijalankan:
+  - `RequiredList` pada `verify_data.py`/`lock_data.py` versi `17fbc28`: `Ran 11 tests … FAILED (failures=10)`. Hanya kasus "berkas dihapus, lock utuh" yang sudah lulus di kode lama.
+  - Percobaan pertama setelah perbaikan menghasilkan 1 kegagalan (`test_count_differs_from_target`), karena pemeriksaan baru menangkap target lebih awal dengan pesan lain. Fragmen pesan disesuaikan.
+  - Hitungan 160 menunjukkan tes `Verify` berjalan ganda lewat pewarisan, lalu kelas dasar dipisah.
+  - Hasil akhir `python -I -m unittest discover -s data/tests`: `Ran 150 tests … OK`.
+  - `lock_data.py` pertama kali mencatat `base_commit` = HEAD (`17fbc28`). Setelah dipastikan `git diff fbfd17d` untuk skrip pembangkit dan audit kosong, lock dibuat ulang dengan `base_commit` `fbfd17d` (pemeriksaan bersih terhadap HEAD tetap dijalankan). Lock `760a41d7…` hanya berbeda di dua blob.
+  - `verify_data.py` exit 0 untuk darel, yasser, dan all (21/19/31). `test_pack.py --check` `LULUS`. `validate.py --final` 4.726/0.
+  - `check_no_light_text.py` bersih.
+- Commit kode: **Belum dikomit**, menunggu persetujuan Dianne.
+
+### Prompt asli tersanitasi
+
+```text
+Saya Dianne, Data Engineer. Revisi DATA-04 berdasarkan review Darel di PR #5
+(commit 17fbc28), di branch dianne/data-04-kunci (jangan buat branch baru).
+Isi dataset tidak boleh berubah.
+
+Review Darel:
+1. Panduan Windows di DATA-04-serah-terima.md (sekitar baris 175–180) memakai
+   Remove-Item lalu git checkout -- data, yang bisa menimpa perubahan lokal yang
+   belum di-commit. Ganti dengan instruksi checkout bersih: clone ke folder baru,
+   lalu checkout ke commit rilis yang dipatok. Hapus semua instruksi yang bisa
+   menghapus atau menimpa berkas pengguna. Karena dokumen tidak bisa memuat hash
+   commit tempat dirinya sendiri, jelaskan di mana hash rilis dicatat (misalnya
+   progres atau PR) dan bagaimana penerima memastikannya.
+2. verify_data.py mengambil daftar berkas yang diperiksa langsung dari lock, jadi
+   jika packages.darel dikosongkan, --scope darel tetap exit 0 walau keempat
+   berkas train/valid tidak ada. Wajibkan daftar artefak yang lengkap:
+   daftar berkas wajib per scope (darel: 4 berkas train/valid beserta jumlah
+   1.350/2.700/169/169; yasser: paket test + 2 berkas test beserta jumlahnya)
+   ditulis tetap di skrip, bukan diambil dari lock. Lock harus memuat tepat
+   daftar itu. Lock yang daftarnya kurang, berlebih, atau rusak, serta berkas
+   yang hilang, harus menghasilkan exit 1 dengan pesan jelas.
+
+Tes regresi (gagal di kode sekarang, lulus setelah perbaikan):
+- lock dengan packages.darel kosong → --scope darel exit 1;
+- hal yang sama untuk yasser;
+- satu berkas wajib dihapus → exit 1;
+- daftar di lock kurang satu berkas → exit 1.
+
+Karena verify_data.py berubah, buat ulang lock. Data dan checksum artefak harus
+tetap sama; yang berubah hanya blob skrip. Versi tetap data-v1.0 karena PR #5
+belum di-merge dan paket belum diterima siapa pun; catat revisi ini di dokumen
+serah terima. Jalankan semua tes, verify_data.py untuk ketiga scope,
+test_pack.py --check, dan check_no_light_text.py.
+
+Catat revisi di DATA-04-serah-terima.md, progres, dan log AI (sebutkan review
+Darel di PR #5). Commit: satu commit fix (ID DATA-04), lalu setelah push satu
+commit docs yang mencatat hash-nya. Buat rencana dulu dan tunggu persetujuanku.
+Jangan push sebelum aku setujui.
+```
+
+```text
+Rencana disetujui, dengan jawaban:
+1. Ya, shared_audit dan regenerate_only ikut dibuat tetap.
+2. Sesuaikan definisi commit rilis supaya tetap berlaku setelah merge (squash
+   atau branch dihapus): commit fix ini dicatat sebagai kandidat rilis selama
+   review. Commit rilis resmi adalah commit merge PR #5 di main, yang hash-nya
+   dicatat di progres saat DATA-04 ditutup. Di dokumen, jelaskan bahwa patokan
+   utama adalah SHA-256 lock (tertulis di dokumen) plus cek blob skrip oleh
+   verify_data.py, dan instruksikan penerima memakai commit rilis dari progres
+   (setelah merge) atau kandidat rilis (selama review).
+Silakan jalankan.
+```
+
 [Checklist Dianne](../tugas/dianne.md) · [Progres Dianne](../progres/dianne.md)

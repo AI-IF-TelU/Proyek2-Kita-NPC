@@ -7,11 +7,32 @@ Baseline 5 Desember 2026. Periksa sumber, versi, dan izin penggunaan data.
 | DATA-01 | Selesai | [Laporan audit](../../data/audit/DATA-01-audit.md) · [inventaris](../../data/audit/source_inventory.json) · commit `8526335` · [PR #2](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/2) ditinjau Darel dan di-merge ke `main` (`aa51ae6`) | Penghambat izin LIGHT **sudah diputuskan** (keputusan Darel, 2026-12-06): LIGHT dicoba digabung dan diolah lokal saja. Lihat riwayat DATA-02. |
 | DATA-02 | Selesai | [Laporan normalisasi](../../data/audit/DATA-02-normalisasi.md) · [statistik](../../data/audit/DATA-02-stats.json) · commit `0b9cbfc`, `5046d80` · [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) ditinjau Darel dan di-merge ke `main` (`0629d73`) · perbaikan atomik dari review akhir: commit `f5c4e8c` · [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4) | Catatan untuk Darel, Yasser, Debby, dan DATA-03 ada di laporan. |
 | DATA-03 | Selesai | [Laporan split](../../data/audit/DATA-03-split.md) · [manifest](../../data/audit/DATA-03-manifest.json) · [statistik](../../data/audit/DATA-03-stats.json) · commit `5822600` · revisi audit lengkap K4/K5 atas review Darel: commit `f703990` · [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4) di-merge ke `main` (`fbfd17d`) | Semua target tercapai tepat. Audit lengkap menunjukkan 0 overlap antarsplit, dan ada 1 pasangan dialog mirip di dalam valid yang dilaporkan. Revisi tokenizer Qwen perlu dicocokkan Darel dengan ML-01. Penguncian dan serah terima di DATA-04. |
-| DATA-04 | Siap ditinjau | [Serah terima](../../data/audit/DATA-04-serah-terima.md) · [lock `data-v1.0`](../../data/audit/data-v1.0.lock.json) · commit `5513272` di branch `dianne/data-04-kunci` · [PR #5](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/5) | Menunggu konfirmasi Darel (paket train/valid, `verify_data.py --scope darel` di mesin GPU) dan Yasser (paket test, `--scope yasser`). Langkah Linux/Colab belum diuji. |
+| DATA-04 | Siap ditinjau | [Serah terima](../../data/audit/DATA-04-serah-terima.md) · [lock `data-v1.0`](../../data/audit/data-v1.0.lock.json) · commit `5513272` di branch `dianne/data-04-kunci` · [PR #5](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/5) · Revisi 1 atas review Darel di PR #5: lock `760a41d7…`, **kandidat rilis** belum dikomit | Menunggu konfirmasi Darel (paket train/valid, `verify_data.py --scope darel` di mesin GPU) dan Yasser (paket test, `--scope yasser`). Langkah Linux/Colab belum diuji. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-06 · DATA-04 · Revisi 1: daftar artefak wajib dan checkout bersih (review Darel di PR #5)
+
+- **Masukan:** review Darel di [PR #5](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/5) pada commit `17fbc28`, dua temuan:
+  1. Panduan Windows memakai `Remove-Item` + `git checkout -- data`, yang bisa menimpa perubahan lokal.
+  2. `verify_data.py` mengambil daftar berkas dari lock, sehingga `packages.darel` yang kosong tetap lolos dengan exit 0.
+- **Perbaikan:**
+  - `verify_data.py`: daftar berkas wajib dan jumlah per sumber ditulis tetap di `REQUIRED` untuk keempat grup. Lock harus memuat tepat daftar itu. Daftar yang kurang, berlebih, duplikat, atau rusak, entri yang hilang, berkas yang hilang, dan jumlah yang berbeda menghasilkan exit 1.
+  - `lock_data.py`: `packages` diambil dari `REQUIRED`, dan skrip menolak jika `REQUIRED` berbeda dari target atau artefak.
+  - Dokumen serah terima: instruksi yang menimpa berkas dihapus. Gantinya checkout bersih ke folder baru pada commit rilis yang dipatok, dengan [patokan rilis](../../data/audit/DATA-04-serah-terima.md#patokan-rilis):
+    - kandidat rilis selama review adalah commit `fix` ini, yang hashnya dicatat di sini dan di PR #5;
+    - commit rilis resmi adalah commit merge PR #5 di `main`, yang hashnya dicatat di sini saat DATA-04 ditutup;
+    - patokan utamanya SHA-256 lock ditambah cek blob oleh `verify_data.py`.
+- **Lock dibuat ulang**, versi tetap `data-v1.0` (PR #5 belum di-merge dan paket belum diterima siapa pun). Ke-13 artefak, `counts`, `packages`, dan `base_commit` `fbfd17d` tidak berubah. Yang berubah hanya blob `verify_data.py` dan `lock_data.py`, sehingga SHA lock berubah dari `cb292ec9…` menjadi `760a41d7…`.
+- **Hasil tes:**
+  - Tes daftar wajib pada kode `17fbc28`: `FAILED (failures=10)` dari 11. Daftar kosong untuk darel dan yasser, daftar kurang satu, serta berkas dihapus sekaligus dikeluarkan dari daftar semuanya exit 0 di kode lama.
+  - Setelah perbaikan, `unittest` 150/150.
+  - `verify_data.py` exit 0 untuk darel (21), yasser (19), dan all (31).
+  - `test_pack.py --check` `LULUS`. `validate.py --final` 4.726/0.
+  - `check_no_light_text.py` bersih.
+- **Commit:** belum dikomit.
 
 ### 2026-12-06 · DATA-04 · Kunci data-v1.0 dan serahkan dua paket
 

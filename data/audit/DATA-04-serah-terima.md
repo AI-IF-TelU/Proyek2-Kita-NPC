@@ -6,20 +6,42 @@ Pemilik: Dianne (Data Engineer). Tanggal: 6 Desember 2026. Masukan: split [DATA-
 
 **Siap ditinjau.** DATA-04 dinyatakan selesai setelah Darel dan Yasser mengonfirmasi daftar cek di bagian masing-masing dan mencatat penerimaan di progres mereka (format [KONTRAK.md](../../docs/KONTRAK.md#serah-terima)).
 
+## Riwayat revisi
+
+**Revisi 1 (6 Desember 2026), atas review Darel di [PR #5](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/5) pada commit `17fbc28`:**
+
+1. **Panduan akses.** Instruksi lama `Remove-Item` + `git checkout -- data` untuk clone lama dihapus, karena bisa menimpa perubahan lokal yang belum di-commit. Gantinya adalah checkout bersih ke folder baru pada commit rilis yang dipatok (lihat [Akses tim](#akses-tim-buat-ulang-lalu-verifikasi)). Dokumen ini tidak lagi memuat instruksi yang menghapus atau menimpa berkas pengguna.
+2. **`verify_data.py`.** Sebelumnya, daftar berkas yang diperiksa diambil dari lock, sehingga `packages.darel` yang dikosongkan tetap lolos dengan exit 0. Sekarang daftar berkas wajib per grup beserta jumlah per sumbernya ditulis tetap di skrip (`REQUIRED`).
+   - Lock harus memuat tepat daftar itu.
+   - Daftar yang kurang, berlebih, duplikat, atau rusak, entri artefak yang hilang, berkas yang hilang, dan jumlah yang berbeda dari `REQUIRED` menghasilkan exit 1 dengan pesan yang menyebut berkasnya.
+   - Aturan yang sama berlaku untuk keempat grup: `darel`, `yasser`, `shared_audit`, dan `regenerate_only`.
+3. **Lock dibuat ulang.**
+   - Ke-13 artefak beserta SHA-256 dan jumlahnya, `counts`, `packages`, `base_commit`, dan bagian lain **tidak berubah**.
+   - Yang berubah hanya blob `verify_data.py` dan `lock_data.py`, sehingga SHA-256 lock berubah dari `cb292ec9…` menjadi `760a41d7…`.
+   - **Versi tetap `data-v1.0`**, karena PR #5 belum di-merge dan paket belum diterima siapa pun. Data dan checksumnya tidak berubah.
+
 ## Ringkasan versi
 
 | | Nilai |
 | --- | --- |
 | Versi data | **`data-v1.0`** |
-| File lock | [`data-v1.0.lock.json`](data-v1.0.lock.json), SHA-256 `cb292ec9aec2eca3149eb71675cac662b251bfc7e97e32dc5a850d17c0248604` |
-| Commit kode | `base_commit` `fbfd17d23ff34d835d666136d9b9cf4247cfa875` (kode pembangkit processed dan splits). Skrip DATA-04 dikunci lewat SHA-1 blob Git di lock. Hash commit DATA-04 dicatat di [progres Dianne](../../docs/progres/dianne.md). |
+| File lock | [`data-v1.0.lock.json`](data-v1.0.lock.json), SHA-256 **`760a41d7ab518a8228d92a370436d672ae5e6cc1cc4cea21811d79542192af94`** |
+| Commit kode | `base_commit` `fbfd17d23ff34d835d666136d9b9cf4247cfa875` adalah kode pembangkit processed dan splits. Skrip pembangkit identik dengan HEAD saat lock dibuat ulang. Semua skrip `data/scripts/*.py` dikunci lewat SHA-1 blob Git di lock. Hash commit rilis dicatat di luar dokumen ini (lihat [Patokan rilis](#patokan-rilis)). |
 | Revisi sumber HF | NPC-Dialogue v2 `098599c78366d56e15ba49db0b0484fc0931f302` · LIGHT (`dap-exp/light_dialog`) `71a32a9923578c08c93821aaa645d5dbe87531eb` |
 | Seed | sampel DATA-01 `20261205` · split DATA-03 `20261206` |
 | Tokenizer | `Qwen/Qwen3-4B-Instruct-2507` revisi `cdbee75f17c01a7cc42f958dc650907174af0554` (`tokenizer.json` `aeb13307…2dae4`) |
 | Versi skema | split dan processed `dialog-jsonl/1` · paket test `test-pack/1` |
 | Audit | K1–K6 antarsplit = 0, termasuk lintas sumber (audit lengkap K4/K5). Ada 1 pasangan dialog mirip **di dalam** valid yang dilaporkan dan tidak diubah. |
 
-Lock mencatat SHA-256 dan jumlah baris untuk 13 artefak: 2 processed, 6 split, 1 paket test, dan 4 berkas audit yang di-commit. Isinya bisa diperiksa dengan [`verify_data.py`](../scripts/verify_data.py), yang hanya memakai pustaka standar Python. Skrip menghitung ulang SHA-256, jumlah baris, jumlah per sumber, dan blob skrip. Jika ada yang tidak cocok, skrip keluar dengan kode 1 dan menyebut berkas beserta nilai yang dihitung dan nilai di lock.
+Lock mencatat SHA-256 dan jumlah baris untuk 13 artefak: 2 processed, 6 split, 1 paket test, dan 4 berkas audit yang di-commit. Isinya bisa diperiksa dengan [`verify_data.py`](../scripts/verify_data.py), yang hanya memakai pustaka standar Python.
+
+- Berkas yang diperiksa diambil dari daftar wajib yang ditulis tetap di skrip (`REQUIRED`), bukan dari lock.
+  - `darel`: `npc_v2_train` 1.350, `light_train` 2.700, `npc_v2_valid` 169, `light_valid` 169.
+  - `yasser`: `npc_v2_test` 169, `light_test` 169, `test_heldout` 169 + 169.
+  - `shared_audit`: 4 berkas audit.
+  - `regenerate_only`: processed 1.689 dan 19.293.
+- Lock harus memuat tepat daftar ini.
+- Skrip menghitung ulang SHA-256, jumlah baris, jumlah per sumber, dan blob skrip. Jika ada yang tidak cocok, termasuk daftar lock yang kurang atau berlebih, skrip keluar dengan kode 1 dan menyebut berkas beserta nilai yang dihitung dan nilai yang diharapkan.
 
 ```bash
 python -I data/scripts/verify_data.py --scope darel    # train/valid + berkas audit
@@ -68,6 +90,7 @@ python -I data/scripts/verify_data.py --scope yasser   # test + paket test + ber
 - **Test tidak boleh dipakai untuk tuning** maupun pemilihan checkpoint. Membuat ulang data juga menghasilkan berkas test di mesin Darel, karena dibutuhkan saat menjalankan batch Yasser di ML-04. Jangan sertakan berkas test dalam pelatihan atau validasi.
 
 **Daftar cek yang dikonfirmasi Darel** (catat di [progres Darel](../../docs/progres/darel.md)):
+- [ ] Clone baru pada commit rilis (atau kandidat rilis selama review): `git rev-parse HEAD` sama dengan [patokan rilis](#patokan-rilis), `git status --porcelain` kosong, dan SHA-256 lock `760a41d7…`.
 - [ ] Data dibuat ulang di mesin GPU dan `verify_data.py --scope darel` exit 0 dengan versi `data-v1.0`. Catat OS, versi Python, dan baris `LULUS`.
 - [ ] Jumlah 1.350 + 2.700 train dan 169 + 169 valid sesuai lock.
 - [ ] Skema `dialog-jsonl/1` dapat dibaca loader ML-02.
@@ -128,6 +151,7 @@ Hasil pada paket: **0 bocor** untuk 338 unit.
 - Test ini terpisah dari train/valid menurut audit K1–K6 (0 antarsplit dan lintas sumber).
 
 **Daftar cek yang dikonfirmasi Yasser** (catat di [progres Yasser](../../docs/progres/yasser.md)):
+- [ ] Clone baru pada commit rilis (atau kandidat rilis selama review): `git rev-parse HEAD` sama dengan [patokan rilis](#patokan-rilis), `git status --porcelain` kosong, dan SHA-256 lock `760a41d7…`.
 - [ ] Data dibuat ulang dan `verify_data.py --scope yasser` exit 0 dengan versi `data-v1.0`.
 - [ ] `test_pack.py --check` menghasilkan `LULUS` untuk 338 unit (169 + 169) dan 0 bocor.
 - [ ] Skema `test-pack/1` sesuai runner QA-02: generasi hanya memakai `messages`, loss memakai `reference`, pencocokan memakai `test_id`.
@@ -137,17 +161,39 @@ Hasil pada paket: **0 bocor** untuk 338 unit.
 
 ## Akses tim: buat ulang, lalu verifikasi
 
-Data teks (`raw/`, `processed/`, `splits/`, `packages/`) diabaikan Git dan tidak dibagikan. Setiap anggota membuat ulang semua artefak dari repo dengan urutan `audit_sources → normalize → split → test_pack`, lalu memeriksanya terhadap lock.
+Data teks (`raw/`, `processed/`, `splits/`, `packages/`) diabaikan Git dan tidak dibagikan. Setiap anggota membuat ulang semua artefak di **checkout bersih yang dipatok pada commit rilis**, dengan urutan `audit_sources → normalize → split → test_pack`, lalu memeriksanya terhadap lock.
 
 - Kebutuhan: Python 3.13 (yang diuji 3.13.9), jaringan ke Hugging Face, dan ruang disk sekitar 100 MB untuk data ditambah sekitar 135 MB untuk venv.
 - Semua sumber publik dan tidak gated, sehingga `HF_TOKEN` tidak wajib (hanya menaikkan batas laju).
 - Proses memakan beberapa menit. Audit lengkap K4/K5 di `split.py` saja sekitar 1,5 menit.
+- Kerjakan di **folder baru**, bukan di clone kerja yang sudah ada. Langkah di bawah tidak menghapus atau menimpa berkas yang sudah ada: `git clone` menolak folder tujuan yang sudah berisi, dan skrip hanya menulis ke `data/` di dalam clone baru.
+
+### Patokan rilis
+
+Dokumen ini tidak bisa memuat hash commit tempat dirinya sendiri di-commit. Karena itu, hash rilis dicatat di luar dokumen:
+
+| Kapan | Commit yang di-checkout | Tempat hash dicatat |
+| --- | --- | --- |
+| Selama review PR #5 | **Kandidat rilis**: commit `fix` revisi terakhir DATA-04 di branch `dianne/data-04-kunci` | Baris DATA-04 dan riwayat di [progres Dianne](../../docs/progres/dianne.md), serta komentar di [PR #5](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/5) |
+| Setelah PR #5 di-merge | **Commit rilis resmi**: commit merge PR #5 di `main`. Tetap berlaku walaupun PR di-squash atau branch dihapus. | Baris DATA-04 di [progres Dianne](../../docs/progres/dianne.md), dicatat saat DATA-04 ditutup |
+
+**Patokan utama bukan hash commit**, melainkan dua hal berikut:
+1. SHA-256 lock sama dengan **`760a41d7ab518a8228d92a370436d672ae5e6cc1cc4cea21811d79542192af94`** (tertulis di dokumen ini; lock tidak memuat dokumen ini, jadi nilainya bisa dicatat di sini).
+2. `verify_data.py` exit 0. Skrip ini juga mencocokkan blob semua `data/scripts/*.py` dengan lock, sehingga kode yang dijalankan terbukti sama dengan kode saat penguncian.
+
+Hash commit dipakai untuk memilih apa yang di-checkout. Merge squash menghasilkan isi berkas yang sama, sehingga kedua patokan tetap lulus.
+
+### Langkah
 
 **Windows (PowerShell)**
 
 ```powershell
-git clone https://github.com/AI-IF-TelU/Proyek2-Kita-NPC.git
-cd Proyek2-Kita-NPC
+git clone https://github.com/AI-IF-TelU/Proyek2-Kita-NPC.git kita-npc-data-v1.0
+cd kita-npc-data-v1.0
+git checkout --detach <hash-rilis>                    # dari progres Dianne / PR #5
+git rev-parse HEAD                                    # harus sama dengan <hash-rilis>
+git status --porcelain                                # harus kosong
+(Get-FileHash data\audit\data-v1.0.lock.json).Hash    # harus 760A41D7…F94 (huruf besar/kecil tidak berpengaruh)
 py -3.13 -m venv data\.venv
 $PY = "data\.venv\Scripts\python.exe"
 & $PY -m pip install -r data\requirements-audit.txt
@@ -161,8 +207,12 @@ $PY = "data\.venv\Scripts\python.exe"
 **Linux, Colab, atau mesin GPU (bash)**
 
 ```bash
-git clone https://github.com/AI-IF-TelU/Proyek2-Kita-NPC.git
-cd Proyek2-Kita-NPC
+git clone https://github.com/AI-IF-TelU/Proyek2-Kita-NPC.git kita-npc-data-v1.0
+cd kita-npc-data-v1.0
+git checkout --detach <hash-rilis>                    # dari progres Dianne / PR #5
+git rev-parse HEAD                                    # harus sama dengan <hash-rilis>
+git status --porcelain                                # harus kosong
+sha256sum data/audit/data-v1.0.lock.json              # harus 760a41d7…af94
 python3 -m venv data/.venv && PY=data/.venv/bin/python   # Colab tanpa venv: PY=python3
 $PY -m pip install -r data/requirements-audit.txt
 $PY -I data/scripts/audit_sources.py
@@ -172,13 +222,11 @@ $PY -I data/scripts/test_pack.py
 $PY -I data/scripts/verify_data.py --scope darel   # atau --scope yasser
 ```
 
-- **Clone lama di Windows.** [`data/.gitattributes`](../.gitattributes) memaksa `*.json`, `*.jsonl`, dan `*.md` di `data/` memakai LF, sehingga SHA berkas audit sama di Windows dan Linux. Clone yang dibuat sebelum berkas ini ada bisa masih menyimpan CRLF, dan `verify_data.py` akan melaporkan `SHA-256 TIDAK COCOK data/audit/…`. Checkout ulang berkas tersebut (isinya sama, hanya akhir baris yang berubah):
-
-  ```powershell
-  git ls-files -- 'data/*.json' 'data/*.jsonl' 'data/*.md' | ForEach-Object { Remove-Item $_ }
-  git checkout -- data
-  ```
-- **Jika verifikasi gagal,** pesan menyebut berkas dan nilai yang berbeda. Jangan pakai data yang tidak cocok. Kirim keluaran `verify_data.py` ke Dianne. Perubahan setelah penguncian diterbitkan sebagai versi baru (misalnya `data-v1.1`), sesuai kontrak.
+- **Akhir baris.** [`data/.gitattributes`](../.gitattributes) memaksa `*.json`, `*.jsonl`, dan `*.md` di `data/` memakai LF, sehingga SHA berkas audit sama di Windows dan Linux. Clone baru pada commit rilis otomatis memakai LF.
+- **Jika verifikasi gagal,** pesan menyebut berkas dan nilai yang berbeda. Jangan pakai data yang tidak cocok, dan jangan memperbaiki berkas di clone yang ada.
+  - Pastikan Anda bekerja di clone baru pada commit rilis, dengan `git status --porcelain` kosong. Jika tidak, ulangi langkah di atas di folder baru.
+  - Jika clone baru pun gagal, kirim keluaran `verify_data.py` ke Dianne.
+  - Perubahan setelah penguncian diterbitkan sebagai versi baru (misalnya `data-v1.1`), sesuai kontrak.
 
 ### Uji reproduksi
 
@@ -204,18 +252,30 @@ Pada 6 Desember 2026, langkah Windows diuji dari folder kosong sementara dengan 
 | --- | --- |
 | [`test_pack.py`](../scripts/test_pack.py) | Membangun paket test (`--check` untuk validasi). Ditulis atomik: tulis `.tmp`, baca ulang dari disk, validasi penuh, lalu `atomic.commit_all`. |
 | [`lock_data.py`](../scripts/lock_data.py) | Membuat lock (sekali, oleh Dianne). Memeriksa silang processed terhadap DATA-02, split terhadap manifest dan target, `validate.py --final`, validator paket, serta kesamaan skrip pembangkit dan berkas audit dengan HEAD. Lock baru diverifikasi dengan `verify_data` sebelum mengganti lock lama. |
-| [`verify_data.py`](../scripts/verify_data.py) | Verifikasi oleh penerima (pustaka standar saja) |
+| [`verify_data.py`](../scripts/verify_data.py) | Verifikasi oleh penerima (pustaka standar saja). Daftar berkas wajib dan jumlahnya ditulis tetap di `REQUIRED`. `lock_data.py` mengambil `packages` dari `REQUIRED` dan menolak jika `REQUIRED` berbeda dari target split atau dari artefak lock. |
 
 Input buruk (berkas hilang, JSON rusak, SHA atau jumlah tidak cocok, manifest tidak lengkap, validasi gagal, penggantian berkas gagal) menghasilkan `GAGAL: …`, exit 1, tanpa traceback, dan tanpa berkas yang berubah.
 
-Hasil pada 6 Desember 2026:
-- **`unittest`: 136/136 lulus** (80 lama + 56 baru, fixture sintetis tanpa teks LIGHT).
+Hasil pada 6 Desember 2026 (setelah Revisi 1):
+- **`unittest`: 150/150 lulus** (80 tes DATA-01 sampai DATA-03 + 70 tes DATA-04, fixture sintetis tanpa teks LIGHT).
   - `test_test_pack.py` (35): roundtrip, flag `opening_only`, determinisme, split tidak berubah, aturan kebocoran termasuk kasus 1 kata, semua penolakan validator, 8 input buruk, dan dua kegagalan atomik.
-  - `test_lock_verify.py` (21): isi lock lengkap dan deterministik, blob skrip sama dengan `git hash-object`, tiga lingkup lulus, ubah 1 byte, CRLF, berkas hilang, jumlah dan counts tidak cocok, skrip berubah, lock rusak, serta 9 kegagalan `lock_data` yang membiarkan lock lama utuh.
+  - `test_lock_verify.py` (35):
+    - isi lock lengkap dan deterministik, dan blob skrip sama dengan `git hash-object`;
+    - tiga lingkup lulus;
+    - ubah 1 byte, CRLF, berkas hilang, jumlah dan counts tidak cocok, skrip berubah, dan lock rusak;
+    - 11 kegagalan `lock_data` yang membiarkan lock lama utuh;
+    - 11 tes daftar wajib (Revisi 1) dan 1 tes bahwa `REQUIRED` sama dengan target split.
+- **Regresi Revisi 1:** tes ditulis lebih dulu dan dijalankan pada `verify_data.py` dan `lock_data.py` versi `17fbc28`. Hasilnya `FAILED (failures=10)` dari 11 tes daftar wajib.
+  - Daftar `darel` kosong, daftar `yasser` kosong, daftar kurang 1 berkas, dan berkas wajib yang dihapus sekaligus dikeluarkan dari daftar semuanya lolos dengan exit 0 di kode lama.
+  - Satu-satunya tes yang sudah lulus di kode lama adalah berkas wajib dihapus dengan lock utuh, karena kode lama sudah melaporkan `HILANG`.
+  - Setelah perbaikan, semuanya lulus.
 - **Data nyata:**
   - dua kali `test_pack.py` menghasilkan SHA identik (`3647ea50…`);
   - `test_pack.py --check` `LULUS`;
+  - `validate.py --final` 4.726 baris, 0 ditolak;
   - `verify_data.py` exit 0 untuk lingkup darel (21 cocok), yasser (19 cocok), dan all (31 cocok);
+  - pada lock asli, daftar `darel` kosong, daftar `yasser` kosong, dan daftar `darel` kurang 1 berkas masing-masing exit 1 dengan `DAFTAR LOCK TIDAK SESUAI …`;
+  - lock lama dan baru hanya berbeda di blob `verify_data.py` dan `lock_data.py`;
   - blob skrip di lock sama dengan indeks Git dan `git hash-object`.
 - **Kontrol aturan kebocoran:** dengan substring ketat, validator menolak tepat `light:test:00655`. Dengan aturan yang disetujui, temuannya 0.
 - **`check_no_light_text.py`:** semua berkas yang akan di-commit bersih, dan kontrol positif terdeteksi.
