@@ -1,6 +1,8 @@
 # Data mentah, sampel, dan lingkungan lokal tidak masuk Git (DATA-01).
 raw/
 samples/
+# Keluaran normalisasi berisi teks data (DATA-02).
+processed/
 .venv/
 __pycache__/
 *.parquet

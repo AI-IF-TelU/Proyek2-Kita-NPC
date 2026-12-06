@@ -1,0 +1,200 @@
+{
+  "light": {
+    "dropped": {
+      "test": {
+        "fewer_than_2_utterances": 31,
+        "parlai_tag": 4
+      },
+      "train": {
+        "fewer_than_2_utterances": 703,
+        "parlai_tag": 16,
+        "rotated_perspective_duplicate": 5
+      },
+      "valid": {
+        "fewer_than_2_utterances": 22,
+        "rotated_perspective_duplicate": 1
+      }
+    },
+    "emote_messages": {
+      "assistant:action_prefix": 1,
+      "assistant:asterisk": 1020,
+      "assistant:parenthesis": 168,
+      "assistant:square_bracket": 28,
+      "user:action_prefix": 1,
+      "user:asterisk": 835,
+      "user:parenthesis": 139,
+      "user:square_bracket": 21
+    },
+    "first_turn_after_system": {
+      "assistant": 19293
+    },
+    "messages_per_row": {
+      "10": 258,
+      "12": 17677,
+      "2": 430,
+      "4": 310,
+      "6": 333,
+      "8": 285
+    },
+    "output": {
+      "path": "data/processed/light.jsonl",
+      "sha256": "8c052c04e6c3a9487cdaeb8cc94d0b371b84da9454893208fa3fc33ff07a28d0"
+    },
+    "role_counts": {
+      "assistant": 110541,
+      "system": 19293,
+      "user": 91248
+    },
+    "rows_in": {
+      "test": 2000,
+      "train": 17075,
+      "valid": 1000
+    },
+    "rows_out": {
+      "test": 1965,
+      "train": 16351,
+      "valid": 977
+    },
+    "splits": {
+      "test": 1965,
+      "train": 16351,
+      "valid": 977
+    },
+    "transforms": {
+      "dropped_final_partner_turn": 19293,
+      "speaker_by_parity_even_self": 19293,
+      "stripped_whitespace": 11418
+    },
+    "two_perspective_pairs": [
+      {
+        "example_ids": [
+          "light:train:07061",
+          "light:train:07062"
+        ],
+        "row_indices": [
+          7061,
+          7062
+        ],
+        "second_is_first_rotated_by_one": true,
+        "split": "train"
+      },
+      {
+        "example_ids": [
+          "light:train:07553",
+          "light:train:07554"
+        ],
+        "row_indices": [
+          7553,
+          7554
+        ],
+        "second_is_first_rotated_by_one": true,
+        "split": "train"
+      },
+      {
+        "example_ids": [
+          "light:train:10873",
+          "light:train:10874"
+        ],
+        "row_indices": [
+          10873,
+          10874
+        ],
+        "second_is_first_rotated_by_one": true,
+        "split": "train"
+      },
+      {
+        "example_ids": [
+          "light:train:10933",
+          "light:train:10934"
+        ],
+        "row_indices": [
+          10933,
+          10934
+        ],
+        "second_is_first_rotated_by_one": true,
+        "split": "train"
+      },
+      {
+        "example_ids": [
+          "light:train:15087",
+          "light:train:15088"
+        ],
+        "row_indices": [
+          15087,
+          15088
+        ],
+        "second_is_first_rotated_by_one": true,
+        "split": "train"
+      },
+      {
+        "example_ids": [
+          "light:valid:00564",
+          "light:valid:00565"
+        ],
+        "row_indices": [
+          564,
+          565
+        ],
+        "second_is_first_rotated_by_one": true,
+        "split": "valid"
+      }
+    ],
+    "unbalanced_emote_markers": {
+      "assistant": 81,
+      "user": 67
+    },
+    "validation_rejected": 0
+  },
+  "npc_v2": {
+    "dropped": {},
+    "emote_messages": {
+      "assistant:asterisk": 1604,
+      "assistant:parenthesis": 130,
+      "assistant:square_bracket": 155,
+      "user:asterisk": 137,
+      "user:parenthesis": 9,
+      "user:square_bracket": 66
+    },
+    "first_turn_after_system": {
+      "assistant": 1689
+    },
+    "messages_per_row": {
+      "10": 2,
+      "12": 1,
+      "16": 1686
+    },
+    "output": {
+      "path": "data/processed/npc_v2.jsonl",
+      "sha256": "92005db8cc4a076ccc4c34adb7021f7102c8d03675b6d957e21ecfd33f13ad7e"
+    },
+    "role_counts": {
+      "assistant": 13504,
+      "system": 1689,
+      "user": 11815
+    },
+    "rows_in": 1689,
+    "rows_out": 1689,
+    "splits": {
+      "unassigned": 1689
+    },
+    "truncated": [
+      {
+        "messages_after": 10,
+        "messages_before": 16,
+        "row_index": 542
+      },
+      {
+        "messages_after": 10,
+        "messages_before": 16,
+        "row_index": 623
+      },
+      {
+        "messages_after": 12,
+        "messages_before": 16,
+        "row_index": 956
+      }
+    ],
+    "unbalanced_emote_markers": {},
+    "validation_rejected": 0
+  }
+}

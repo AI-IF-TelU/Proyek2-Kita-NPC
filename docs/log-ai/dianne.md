@@ -80,4 +80,132 @@ Setelah itu jalankan ulang tes dan audit, tunjukkan hasilnya, lalu tunggu
 persetujuanku sebelum commit.
 ```
 
+## 2026-12-06 · DATA-02 · Normalisasi dialog dan validator
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code). Model Claude Opus 5.5.
+- Tindakan AI yang benar-benar dilakukan:
+  - Membaca aturan repo, rancangan, dan audit DATA-01.
+  - Membuat branch `dianne/data-02-normalisasi` dari `main` (`aa51ae6`).
+  - Memeriksa 3 percakapan NPC dengan pesan kosong.
+  - Menampilkan 10 dialog LIGHT di sesi lokal untuk cek manual pembicara.
+  - Memeriksa 6 pasangan dialog dua perspektif.
+  - Menulis validator, normalisasi, tes, dan laporan, lalu menjalankan semuanya.
+- File repo yang diubah:
+  - `data/scripts/validate.py` (baru): validator skema JSONL dan CLI.
+  - `data/scripts/normalize.py` (baru): normalisasi NPC v2 dan LIGHT dengan checksum mentah, `provenance`, statistik emote, dan deteksi pasangan dua perspektif.
+  - `data/tests/test_validate.py`, `data/tests/test_normalize.py`, `data/tests/fixtures/valid_rows.jsonl` (baru): tes dengan fixture sintetis.
+  - `data/.gitignore`: mengabaikan `processed/`.
+  - `data/audit/DATA-02-stats.json`, `data/audit/DATA-02-normalisasi.md` (baru): statistik tanpa teks data dan laporan.
+  - `data/audit/DATA-01-audit.md`: status DATA-01 diubah menjadi Selesai, dan penghambat LIGHT ditandai sudah diputuskan.
+- Tes yang dijalankan:
+  - `data/.venv/Scripts/python -I -m unittest discover -s data/tests`: 41 tes OK. Run sebelumnya: 34 tes saat tahap NPC, 39 tes setelah LIGHT ditambahkan, dan 40 tes setelah deteksi pasangan dua perspektif.
+  - `normalize.py`: dijalankan dua kali, exit 0, SHA-256 keluaran identik, dan checksum mentah cocok.
+  - `validate.py`: 20.982 baris diperiksa, 0 ditolak.
+  - `check_no_light_text.py`: semua berkas yang akan dikomit bersih, kontrol positif terdeteksi.
+  - `git check-ignore data/processed/` lulus.
+  - Template `system` LIGHT diganti ke format berlabel atas permintaan keempat, lalu semua pemeriksaan di atas dijalankan ulang.
+  - Atas permintaan kelima, baris kedua dari 6 pasangan dua perspektif dibuang (`rotated_perspective_duplicate`), lalu semua pemeriksaan dijalankan ulang.
+- Commit kode: **Belum dikomit**.
+
+### Prompt asli tersanitasi
+
+```text
+Saya Dianne, Data Engineer. Kerjakan DATA-02 saja (Normalisasi dialog dan buat
+validator) sesuai docs/tugas/dianne.md. Baca AGENTS.md, docs/KONTRAK.md, bagian
+data di docs/RANCANGAN.md, dan data/audit/DATA-01-audit.md dulu.
+Status PR #2 (DATA-01): sudah di-merge ke main. Siapkan branch sesuai aturan repo.
+
+Keputusan Darel (ketua) yang perlu dicatat di progres:
+1. NPC v2: pesan user pertama (persona) dipindah ke system. NPC boleh bicara
+   duluan, jadi urutannya system → assistant (sapaan) → user → ... Tanpa pesan
+   pembuka buatan.
+2. Nama karakter ber-merek/ber-hak cipta (Bugs Bunny, Thor, dll.) boleh dipakai,
+   tidak perlu disaring.
+
+Yang diminta:
+- Skrip normalisasi kedua sumber ke JSONL dengan field example_id, source,
+  conversation_id, split, messages (role system/user/assistant). ID harus stabil
+  dan asal tiap baris dicatat (sumber, revisi, indeks baris asli).
+- NPC v2: tetapkan perlakuan 4 pesan user kosong (3 percakapan) dan catat alasannya.
+- LIGHT: buang dialog kosong; pilih satu karakter target sebagai assistant;
+  susun system dari self_persona, setting, dan nama lawan bicara; pastikan pesan
+  terakhir assistant; usulkan aturan aksi/emote (*...*, (...), [...], tag
+  _partner_*/_self_*). Sebelum menetapkan urutan pembicara, tampilkan ke aku
+  10 contoh dialog LIGHT dengan dugaan pembicara per ucapan supaya aku cek
+  manual dulu.
+- Tetapkan isi field split sebelum DATA-03 (misalnya split resmi untuk LIGHT,
+  "unassigned" untuk NPC) dan jelaskan.
+- Validator + tes: menerima contoh valid dari kedua sumber, menolak role salah,
+  ID duplikat, pesan kosong, atau baris tanpa target assistant.
+- Laporan data/audit/DATA-02-normalisasi.md: jumlah sebelum/sesudah per sumber,
+  yang dibuang beserta alasannya, aturan emote, dan keputusan di atas.
+
+Jalur tulis: data/** serta docs/progres/dianne.md dan docs/log-ai/dianne.md.
+Hasil JSONL (data olahan) ditulis ke folder yang diabaikan Git; yang di-commit
+hanya skrip, tes, laporan, dan fixture sintetis.
+
+Cara kerja: sebutkan tes yang akan membuktikan hasil, buat rencana dulu dan tunggu
+persetujuanku. Kerjakan NPC v2 dulu, lalu LIGHT setelah aku cek 10 contoh tadi.
+Jalankan, tunjukkan hasil/statistiknya, dan jangan commit sebelum aku setujui.
+```
+
+```text
+1. Izin LIGHT: Darel (ketua) sudah memutuskan LIGHT dicoba digabung; kalau
+   ternyata tidak layak, kita pakai NPC v2 saja. Jadi olah LIGHT hanya lokal
+   (opsi b): keluaran di folder yang diabaikan Git, fixture sintetis. Catat ini
+   sebagai keputusan ketiga Darel di progres.
+2. Pesan user kosong: setuju, dipotong sebelum pesan kosong pertama.
+3. Rencana disetujui, dengan dua catatan:
+   a. Simpan percakapan utuh di messages. Jangan menetapkan bahwa hanya
+      assistant terakhir yang menjadi target. Token assistant mana yang dihitung
+      loss saat training ditentukan Darel. "Satu target per unit" di rancangan
+      berlaku untuk test/evaluasi. Tulis ini di laporan sebagai catatan serah
+      terima untuk Darel dan Yasser.
+   b. Di laporan, jelaskan perbedaan format system NPC v2 ("Enter roleplay
+      mode. You are ...") dan LIGHT ("You are ..."), serta field tambahan
+      provenance, supaya Darel, Yasser, dan Debby tahu.
+Pastikan folder .claude/ tidak ikut di-commit. Silakan mulai dari NPC v2.
+```
+
+```text
+1. Pemetaan benar. Aku sudah cek ke-10 contoh: genap = self_name (assistant),
+   ganjil = partner_name (user) konsisten di semuanya (misalnya "[DISANITASI: kutipan
+   LIGHT]" di indeks ganjil, "[DISANITASI: kutipan LIGHT]" di indeks ganjil).
+   Catat hasil cek manual ini di laporan.
+2. Tag ParlAI: tetap buang dialog utuh sesuai usulan awal.
+Silakan kerjakan normalisasi LIGHT. Setelah selesai, tunjukkan statistiknya dan
+1 contoh baris JSONL hasil dari masing-masing sumber (boleh dipotong) supaya aku
+bisa cek formatnya.
+```
+
+```text
+Format sudah sesuai. Keputusanku:
+1. 430 dialog tanpa user: pertahankan (opsi a), catat di laporan sebagai catatan
+   untuk Darel dan DATA-03.
+2. Jangan pakai "You are {self_name}." Ganti template system LIGHT memakai label
+   supaya tidak perlu menebak artikel:
+   "Character: {self_name}.\n{self_persona}\nSetting: {name}. {description}\n
+   Talking to: {partner_name}."
+   Jalankan ulang tes, validator, dan determinisme setelah perubahan ini.
+3. Di laporan, catat juga 6 dialog yang sama dari dua perspektif (5 train,
+   1 valid) dan bagaimana keduanya muncul setelah normalisasi, supaya DATA-03
+   menempatkannya di split yang sama.
+Setelah itu tulis data/audit/DATA-02-normalisasi.md, perbarui progres dan log AI,
+lalu tunjukkan diff dan daftar berkas yang akan di-commit. Jangan commit dulu.
+```
+
+```text
+1. Pasangan dua perspektif: buang baris kedua (yang urutannya bergeser) dari 6
+   pasangan itu sekarang di DATA-02, dengan alasan "urutan keliru, duplikat
+   perspektif". Catat ID-nya di laporan dan perbarui jumlah keluaran, tes,
+   validator, dan determinisme.
+2. DATA-01 sudah di-merge dan ditinjau Darel, dan keputusan LIGHT sudah ada.
+   Ubah statusnya ke istilah resmi untuk selesai dari docs/progres/README.md,
+   dan tandai penghambat LIGHT sudah diputuskan (keputusan Darel).
+3. Email Git benar, itu emailku.
+Setelah itu tunjukkan ringkasan perubahannya, lalu silakan commit sesuai rencana
+(feat lalu docs). Jangan push dulu.
+```
+
 [Checklist Dianne](../tugas/dianne.md) · [Progres Dianne](../progres/dianne.md)
