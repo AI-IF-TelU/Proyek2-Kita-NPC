@@ -106,4 +106,36 @@ Rata-rata makro per sumber (Recommended)
 ML-01 → ML-02 → ML-03 (Recommended)
 ```
 
+## 2026-12-06 · ML-01, ML-02, ML-03 · Perbaikan temuan tinjauan PR #6
+
+- **Anggota aktif dan peran:** Darel, ML Engineer (sesi yang sama dengan entri sebelumnya).
+- **Agen atau alat:** Claude Code di aplikasi desktop Claude (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:**
+  - Menganalisis tiga temuan tinjauan yang ditempel Darel dan mengubah kode `training/**`.
+  - Mereproduksi perilaku `Save-Commit` lama dan baru di repo Git sementara di luar proyek.
+  - Menulis dan menjalankan tes, lalu membuat commit kode.
+- **File repo yang diubah:**
+  - `training/scripts/env_report.py`: `machine_id` (hash nama host dan GPU).
+  - `training/scripts/e3_common.py`: gerbang `require_ml01_pass`, `require_plan_pass`, dan `require_feasibility`.
+  - `training/scripts/e3_train.py`: argumen `--plan` dan `--ml01`, serta `run_gates`. Status `blocked` sebelum GPU dipakai.
+  - `training/scripts/ml02_plan.py`: `--expect` untuk membandingkan dengan rencana ter-commit. Jejak gagal kini ditulis.
+  - `training/scripts/report_ml01.py`: `scrub` dan `scrub_tree` untuk path lokal.
+  - `training/scripts/report_e3.py`: ringkasan error tanpa traceback, serta ML-02 Terhambat bila cek CPU gagal.
+  - `training/gpu_run.ps1`: tolak staging kotor, `git commit --only`, dan ML-02 GPU hanya setelah cek CPU lulus.
+  - `training/README.md` dan `training/tests/test_ml01.py`: 10 tes baru. `unittest.main()` dipindah ke akhir berkas.
+- **Tes dan hasil aktual:**
+  - `python -X utf8 -I -m unittest discover -s training/tests`: `Ran 43 tests … OK (skipped=1)`.
+  - Reproduksi di repo sementara: `add` + `commit` lama ikut membawa file lain yang sudah di-stage. `Save-Commit` baru hanya meng-commit file tahap dan tidak membuat commit kosong.
+  - Parser PowerShell: 0 error untuk `gpu_run.ps1`.
+  - Langkah GPU **belum** dijalankan.
+- **Commit kode:** `097c382e07ba99b118832543b6ffb535f46424d7` (`fix(ml): wajibkan gerbang antartahap, batasi commit otomatis, saring traceback (ML-01/ML-02/ML-03)`). Author dan committer: Darel. Di-push bersama commit dokumentasi ini.
+
+### Prompt asli tersanitasi
+
+Teks tinjauan ditempel Darel (diringkas): (1) urutan tahap bisa dilewati, sehingga perlu bukti lulus dari mesin yang dipakai dan GPU tidak dijalankan bila cek CPU ML-02 gagal; (2) `Save-Commit` meng-commit seluruh isi staging; (3) traceback dengan path lokal bisa masuk Git. Instruksi Darel:
+
+```text
+Analisis, Review, dan lakukan Perbaikan sesuai penemuan tersebut
+```
+
 [Checklist Darel](../tugas/darel.md) · [Progres Darel](../progres/darel.md)

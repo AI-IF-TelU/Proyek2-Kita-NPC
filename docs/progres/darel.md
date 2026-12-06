@@ -14,6 +14,15 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 
 ## Riwayat
 
+### 2026-12-06 · ML-01, ML-02, ML-03 · Perbaikan temuan tinjauan PR
+
+- **Temuan dan perbaikan** (commit `097c382`):
+  - Urutan tahap tidak bisa lagi dilewati. Kelayakan GPU ML-02 menolak berjalan tanpa rencana CPU yang lulus dan sama dengan [`ML-02-plan.json`](../../training/audit/ML-02-plan.json), serta tanpa bukti ML-01 lulus dari mesin yang sama. ML-03 menolak laporan kelayakan yang gagal, dibuat dengan konfigurasi lain, atau berasal dari mesin lain. Bila cek CPU ML-02 gagal, GPU tidak dijalankan dan ML-02 dicatat Terhambat.
+  - Commit otomatis `gpu_run.ps1 -Commit` menolak staging area yang sudah berisi perubahan, dan setiap commit dibatasi ke file tahapnya (`git commit --only`).
+  - Berkas audit dan progres hanya memuat ringkasan error satu baris tanpa path lokal. Traceback lengkap tetap di `training/runs/`.
+- **Bukti:** 43 tes tanpa GPU lulus (10 tes baru untuk gerbang, sanitasi, dan pembersihan path). Perilaku commit lama dan baru direproduksi di repo sementara: cara lama ikut membawa file lain yang sudah di-stage, cara baru tidak. Parser PowerShell 0 error.
+- **Belum diuji:** langkah GPU, yang menunggu run di PC RTX 5060 Ti.
+
 ### 2026-12-06 · ML-02 · Konfigurasi E3 dikunci dan anggaran token diukur di laptop
 
 - **Keputusan Darel:**
