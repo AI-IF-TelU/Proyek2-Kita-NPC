@@ -4,14 +4,41 @@ Baseline 5 Desember 2026. Periksa sumber, versi, dan izin penggunaan data.
 
 | ID tugas | Status | Bukti atau commit | Handoff atau penghambat |
 | --- | --- | --- | --- |
-| DATA-01 | Siap ditinjau | [Laporan audit](../../data/audit/DATA-01-audit.md) · [inventaris](../../data/audit/source_inventory.json) · commit `8526335` di branch `dianne/data-01-audit` · [PR #2](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/2) | **Penghambat:** izin distribusi data LIGHT belum jelas (mirror tanpa lisensi, MIT resmi hanya untuk kode). Perlu keputusan tim sebelum DATA-02 memakai LIGHT. |
-| DATA-02 | Belum mulai | — | — |
+| DATA-01 | Selesai | [Laporan audit](../../data/audit/DATA-01-audit.md) · [inventaris](../../data/audit/source_inventory.json) · commit `8526335` · [PR #2](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/2) ditinjau Darel dan di-merge ke `main` (`aa51ae6`) | Penghambat izin LIGHT **sudah diputuskan** (keputusan Darel, 2026-12-06): LIGHT dicoba digabung dan diolah lokal saja. Lihat riwayat DATA-02. |
+| DATA-02 | Berjalan | [Laporan normalisasi](../../data/audit/DATA-02-normalisasi.md) · [statistik](../../data/audit/DATA-02-stats.json) · branch `dianne/data-02-normalisasi` · **Belum dikomit** | Catatan untuk Darel, Yasser, Debby, dan DATA-03 ada di laporan. |
 | DATA-03 | Belum mulai | — | — |
 | DATA-04 | Belum mulai | — | — |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-06 · DATA-02 · Normalisasi dialog dan validator
+
+- Keputusan Darel (ketua) yang dipakai:
+  1. NPC v2: pesan `user` pertama (persona) dipindah ke `system`. NPC boleh bicara duluan, sehingga urutannya `system → assistant (sapaan) → user → …`, tanpa pesan pembuka buatan.
+  2. Nama karakter ber-merek atau ber-hak cipta (Bugs Bunny, Thor, dan lainnya) boleh dipakai dan tidak perlu disaring.
+  3. LIGHT dicoba digabung. Jika ternyata tidak layak, proyek memakai NPC v2 saja. LIGHT diolah lokal saja (opsi b di DATA-01): keluaran di folder yang diabaikan Git, dan fixture memakai teks sintetis.
+- Keputusan Dianne:
+  - Percakapan NPC dengan pesan `user` kosong dipotong sebelum pesan kosong pertama (3 percakapan).
+  - Dialog LIGHT bertag ParlAI dibuang utuh.
+  - 430 dialog LIGHT yang hanya berisi `system` + `assistant` dipertahankan.
+  - `system` LIGHT memakai format berlabel (`Character:` / `Setting:` / `Talking to:`).
+  - Dari 6 pasangan dialog LIGHT dua perspektif, baris kedua (urutan bergeser) dibuang dengan alasan "urutan keliru, duplikat perspektif". ID-nya tercatat di laporan.
+  - Percakapan disimpan utuh. Pemilihan token loss menjadi wewenang Darel, dan target evaluasi menjadi wewenang Yasser.
+- Cek manual 10 dialog LIGHT (seed `20261206`): pemetaan indeks genap = `self_name` (`assistant`) dan ganjil = `partner_name` (`user`) konsisten di 10 dari 10 dialog.
+- Hasil:
+  - NPC v2: 1.689 masuk, 1.689 keluar (`split = unassigned`).
+  - LIGHT: 20.075 masuk, 19.293 keluar (16.351 / 977 / 1.965). Yang dibuang 756 dialog dengan kurang dari 2 ucapan, 20 dialog bertag ParlAI, dan 6 duplikat perspektif.
+- Hasil tes:
+  - `unittest` 41/41 lulus.
+  - Validator menerima 20.982/20.982 baris.
+  - Dua kali menjalankan skrip menghasilkan SHA-256 keluaran yang identik.
+  - Checksum data mentah cocok.
+  - `check_no_light_text.py` bersih.
+  - `git check-ignore` memastikan `data/processed/` diabaikan.
+- Commit: **Belum dikomit**, menunggu persetujuan Dianne.
+- Langkah berikut: commit, push, dan PR ke `main`, lalu DATA-03.
 
 ### 2026-12-06 · DATA-01 · Audit dua sumber data
 
@@ -35,6 +62,7 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
   - Persona LIGHT tumpang tindih di antara split resmi.
 - Commit: `8526335783904adf12fa5ed9430c3515420c4146` di branch `dianne/data-01-audit`, sudah di-push.
 - PR: [#2](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/2) ke `main`, menunggu tinjauan.
+- Pembaruan 2026-12-06: PR #2 ditinjau Darel dan di-merge ke `main` (`aa51ae6`). Penghambat izin LIGHT sudah diputuskan oleh Darel, sehingga status menjadi **Selesai**.
 - Langkah berikut: tinjauan dan merge PR #2, keputusan tim soal sumber dan izin LIGHT, lalu DATA-02.
 
 [Checklist Dianne](../tugas/dianne.md) · [Log AI Dianne](../log-ai/dianne.md)
