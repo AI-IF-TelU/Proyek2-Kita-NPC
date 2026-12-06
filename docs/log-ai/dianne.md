@@ -582,7 +582,7 @@ Silakan jalankan.
   - `lock_data.py`: exit 0, lock `cb292ec9…`. `verify_data.py` exit 0 untuk darel (21), yasser (19), dan all (31). Blob skrip di lock sama dengan `git hash-object`.
   - Reproduksi dari folder kosong (Windows, Python 3.13.9, raw diunduh ulang): pipeline exit 0, `verify_data` 31/31, `validate --final` 4.726/0, berkas audit byte-identik dengan Git, dan 9 artefak dengan SHA yang sama. Langkah Linux/Colab belum diuji.
   - `check_no_light_text.py`: bersih. `git check-ignore` memastikan `data/packages/` diabaikan.
-- Commit kode: **Belum dikomit**, menunggu persetujuan Dianne.
+- Commit kode terverifikasi: `551327227731b6a853caecdfb7a85cac7de9432a` (`feat(data): kunci data-v1.0 dan serahkan dua paket (DATA-04)`) di branch `dianne/data-04-kunci`. Author dan committer: Dianne. Sudah di-push, [PR #5](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/5).
 
 ### Prompt asli tersanitasi
 
