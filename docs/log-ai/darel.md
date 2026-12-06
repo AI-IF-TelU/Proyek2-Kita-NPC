@@ -1,7 +1,219 @@
 # Log AI Darel · ML Engineer
 
-Belum ada entri perubahan kode pada baseline inisialisasi.
-
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Darel.
+
+## 2026-12-06 · ML-01 · Smoke run QLoRA dan lingkungan GPU portabel
+
+- **Anggota aktif dan peran:** Darel, ML Engineer. Identitas dikonfirmasi Darel di sesi sebelum file diubah.
+- **Agen atau alat:** Claude Code di aplikasi desktop Claude (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:**
+  - Membaca aturan, rancangan, dan serah terima DATA-04.
+  - Membuat clone bersih `data-v1.0` di luar repo, membuat ulang data, dan memverifikasinya.
+  - Memeriksa revisi Qwen di HF.
+  - Membaca dokumentasi resmi Unsloth untuk Windows dan Blackwell, serta PyPI Unsloth dan TRL.
+  - Menulis kode `training/**` beserta tesnya, lalu menjalankan tes.
+  - Memperbaiki dua bug yang ditemukan saat tes: encoding subprocess di Windows dan format `nvidia-smi` baru.
+  - Membuat commit kode.
+- **File repo yang diubah:**
+  - `training/setup_env.ps1`: venv Windows, torch dari indeks CUDA sesuai driver, Unsloth dengan torch dikunci, verifikasi GPU, dan daftar paket persis.
+  - `training/run_ml01.ps1`: ML-01 sekali jalan (dua smoke run dan perbandingan).
+  - `training/scripts/smoke_qlora.py`: smoke run QLoRA 4-bit, simpan dan muat ulang adapter, VRAM, serta laporan.
+  - `training/scripts/chat_data.py`: loader `dialog-jsonl/1`, render Qwen, dan masking assistant.
+  - `training/scripts/compare_runs.py`: cek pengulangan.
+  - `training/scripts/env_report.py`: laporan lingkungan.
+  - `training/scripts/receive_data.py`: penerimaan `data-v1.0` dan receipt.
+  - `training/configs/ml01_smoke.json`, `training/fixtures/smoke_dialogs.jsonl` (sintetis), `training/requirements.txt`, `training/README.md`, `training/.gitignore`, `training/.gitattributes`.
+  - `training/tests/test_ml01.py`: 20 tes tanpa GPU.
+- **Tes dan hasil aktual:**
+  - `python -I -m unittest discover -s training/tests` dengan `QWEN_TOKENIZER_JSON` diset: `Ran 20 tests … OK`.
+  - `receive_data.py --clone <clone data-v1.0>`: `LULUS`, dengan `verify_data.py --scope darel` 21 cocok.
+  - Loader pada train/valid asli: token konten assistant sama persis dengan DATA-03 (1.073.629 untuk train) dan 0 token batas.
+  - Parser PowerShell: 0 error untuk kedua skrip.
+  - Smoke run GPU **belum** dijalankan, karena laptop tidak memenuhi syarat 16 GB.
+- **Commit kode:** `fd9976de878a9edbba4cc6cd4658cd8ed8d2f29c` (`feat(ml): siapkan smoke run QLoRA dan lingkungan GPU portabel (ML-01)`) di branch `darel/ml-01-gpu`. Author dan committer: Darel. Sudah di-push ke `origin/darel/ml-01-gpu` (2026-12-06).
+
+### Prompt asli tersanitasi
+
+```text
+Tinjau dan Analisis project ini, perhatikan rancangan dan data yang sudah disiapkan oleh Data Engineer. Verifikasi kembali data yang akan digunakan untuk fine-tuning, lalu kerjakan task ML-01. Buat agar nanti pemindahan environment / komputer pengerjaan mudah dan dapat digunakan tanpa banyak ribet. Terapkan skill yang sudah dipasang.
+```
+
+Jawaban pilihan Darel atas pertanyaan agen pada interaksi yang sama, berurutan:
+
+```text
+Ya, saya Darel, ML-01
+Windows native
+Ya, verifikasi di laptop (Recommended)
+```
+
+## 2026-12-06 · ML-01 · Satu perintah untuk seluruh ML-01 di PC GPU
+
+- **Anggota aktif dan peran:** Darel, ML Engineer (sesi yang sama dengan entri sebelumnya).
+- **Agen atau alat:** Claude Code di aplikasi desktop Claude (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:**
+  - Push branch `darel/ml-01-gpu` atas persetujuan Darel.
+  - Menulis skrip sekali jalan untuk PC GPU dan pencatat progres otomatis beserta tesnya.
+  - Menjalankan tes dan parser PowerShell.
+  - Membuat commit kode.
+- **File repo yang diubah:**
+  - `training/gpu_ml01.ps1`: cek identitas Git dan branch, setup lingkungan, clone dan penerimaan `data-v1.0`, smoke run, pencatatan progres, commit lock, dan push bila diminta.
+  - `training/scripts/report_ml01.py`: mengisi baris ML-01 dan riwayat [progres Darel](../progres/darel.md) dari `report.json`, `compare.json`, dan receipt data. Aman untuk CRLF. Status Terhambat ditulis beserta penyebabnya bila gagal.
+  - `training/tests/test_ml01.py`: 3 tes baru (lulus, gagal dengan CRLF, laporan hilang).
+  - `training/README.md`: bagian "PC GPU: sekali jalan".
+- **Tes dan hasil aktual:**
+  - `python -X utf8 -I -m unittest discover -s training/tests`: `Ran 23 tests … OK`.
+  - Parser PowerShell: 0 error untuk `gpu_ml01.ps1`, `setup_env.ps1`, dan `run_ml01.ps1`.
+  - `gpu_ml01.ps1` belum dijalankan end-to-end, karena butuh PC GPU 16 GB.
+- **Commit kode:** `ee959ac7b04d6d49f28f8f7c33b1884dfffc55d7` (`feat(ml): jalankan ML-01 di PC GPU dengan satu perintah (ML-01)`). Author dan committer: Darel. Di-push bersama commit dokumentasi ini.
+
+## 2026-12-06 · ML-02, ML-03 · Konfigurasi E3, pelatihan, dan sekali jalan ML-01 → ML-03
+
+- **Anggota aktif dan peran:** Darel, ML Engineer (sesi yang sama dengan entri sebelumnya).
+- **Agen atau alat:** Claude Code di aplikasi desktop Claude (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:**
+  - Menanyakan keputusan ML-02 kepada Darel (sampling, anggaran, kriteria checkpoint, cakupan sekali jalan).
+  - Menulis konfigurasi dan kode ML-02/ML-03 beserta orkestratornya.
+  - Menjalankan `ml02_plan.py` pada data-v1.0 hasil pembuatan ulang di laptop.
+  - Menulis dan menjalankan tes, lalu membuat commit kode.
+- **File repo yang diubah:**
+  - `training/configs/e3.json`: konfigurasi E3 terkunci.
+  - `training/scripts/e3_common.py`: verifikasi data terhadap lock, larangan test, anggaran, dan seleksi checkpoint.
+  - `training/scripts/ml02_plan.py` dan `training/audit/ML-02-plan.json`: rencana token nyata.
+  - `training/scripts/e3_train.py`: kelayakan GPU (ML-02), serta pelatihan, seleksi, dan verifikasi muat ulang (ML-03).
+  - `training/scripts/report_e3.py`: mencatat ML-02/ML-03 ke progres dan `training/audit/`.
+  - `training/scripts/report_ml01.py`: helper progres dipisah agar dipakai ulang.
+  - `training/gpu_run.ps1`: nama baru `gpu_ml01.ps1`, diperluas ke ML-01 → ML-02 → ML-03 dengan gerbang per tahap dan commit per tugas.
+  - `training/README.md` dan `training/tests/test_ml01.py`: 13 tes baru.
+- **Tes dan hasil aktual:**
+  - `ml02_plan.py --data-root <clone data-v1.0>`: `LULUS`. Isinya 2.199.510 token target, 508 langkah, dan tokenizer serta data yang cocok dengan lock.
+  - `python -X utf8 -I -m unittest discover -s training/tests`: `Ran 33 tests … OK`.
+  - Parser PowerShell: 0 error untuk `gpu_run.ps1`, `setup_env.ps1`, dan `run_ml01.ps1`.
+  - Kelayakan GPU dan pelatihan E3 **belum** dijalankan, karena butuh PC GPU 16 GB.
+- **Commit kode:**
+  - `a19fe84a9ce790662b75a94f71092e86e4d621cc` (`feat(ml): kunci konfigurasi E3 dan ukur anggaran token (ML-02)`). Rename `gpu_ml01.ps1` → `gpu_run.ps1` ikut masuk di sini tanpa perubahan isi.
+  - `987da909225db33b852865eeb71b1332f1fcdb5f` (`feat(ml): latih E3 dan jalankan ML-01 sampai ML-03 sekali jalan (ML-03)`).
+
+  Author dan committer: Darel. Di-push bersama commit dokumentasi ini.
+
+### Keputusan Darel
+
+Jawaban pilihan Darel atas pertanyaan agen, berurutan:
+
+```text
+Natural, semua unik (Recommended)
+2 epoch (Recommended)
+Rata-rata makro per sumber (Recommended)
+ML-01 → ML-02 → ML-03 (Recommended)
+```
+
+## 2026-12-06 · ML-01, ML-02, ML-03 · Perbaikan temuan tinjauan PR #6
+
+- **Anggota aktif dan peran:** Darel, ML Engineer (sesi yang sama dengan entri sebelumnya).
+- **Agen atau alat:** Claude Code di aplikasi desktop Claude (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:**
+  - Menganalisis tiga temuan tinjauan yang ditempel Darel dan mengubah kode `training/**`.
+  - Mereproduksi perilaku `Save-Commit` lama dan baru di repo Git sementara di luar proyek.
+  - Menulis dan menjalankan tes, lalu membuat commit kode.
+- **File repo yang diubah:**
+  - `training/scripts/env_report.py`: `machine_id` (hash nama host dan GPU).
+  - `training/scripts/e3_common.py`: gerbang `require_ml01_pass`, `require_plan_pass`, dan `require_feasibility`.
+  - `training/scripts/e3_train.py`: argumen `--plan` dan `--ml01`, serta `run_gates`. Status `blocked` sebelum GPU dipakai.
+  - `training/scripts/ml02_plan.py`: `--expect` untuk membandingkan dengan rencana ter-commit. Jejak gagal kini ditulis.
+  - `training/scripts/report_ml01.py`: `scrub` dan `scrub_tree` untuk path lokal.
+  - `training/scripts/report_e3.py`: ringkasan error tanpa traceback, serta ML-02 Terhambat bila cek CPU gagal.
+  - `training/gpu_run.ps1`: tolak staging kotor, `git commit --only`, dan ML-02 GPU hanya setelah cek CPU lulus.
+  - `training/README.md` dan `training/tests/test_ml01.py`: 10 tes baru. `unittest.main()` dipindah ke akhir berkas.
+- **Tes dan hasil aktual:**
+  - `python -X utf8 -I -m unittest discover -s training/tests`: `Ran 43 tests … OK (skipped=1)`.
+  - Reproduksi di repo sementara: `add` + `commit` lama ikut membawa file lain yang sudah di-stage. `Save-Commit` baru hanya meng-commit file tahap dan tidak membuat commit kosong.
+  - Parser PowerShell: 0 error untuk `gpu_run.ps1`.
+  - Langkah GPU **belum** dijalankan.
+- **Commit kode:** `097c382e07ba99b118832543b6ffb535f46424d7` (`fix(ml): wajibkan gerbang antartahap, batasi commit otomatis, saring traceback (ML-01/ML-02/ML-03)`). Author dan committer: Darel. Di-push bersama commit dokumentasi ini.
+
+### Prompt asli tersanitasi
+
+Teks tinjauan ditempel Darel (diringkas): (1) urutan tahap bisa dilewati, sehingga perlu bukti lulus dari mesin yang dipakai dan GPU tidak dijalankan bila cek CPU ML-02 gagal; (2) `Save-Commit` meng-commit seluruh isi staging; (3) traceback dengan path lokal bisa masuk Git. Instruksi Darel:
+
+```text
+Analisis, Review, dan lakukan Perbaikan sesuai penemuan tersebut
+```
+
+## 2026-12-06 · ML-02, ML-03 · Validasi konfigurasi tanpa assert dan token target aktual
+
+- **Anggota aktif dan peran:** Darel, ML Engineer (sesi yang sama dengan entri sebelumnya).
+- **Agen atau alat:** Claude Code di aplikasi desktop Claude (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:**
+  - Meninjau ulang kode, keamanan, dan kesesuaian dengan rancangan atas permintaan Darel, lalu melaporkan dua catatan kecil.
+  - Memperbaiki keduanya setelah Darel setuju.
+  - Menulis dan menjalankan tes, lalu membuat commit kode.
+- **File repo yang diubah:**
+  - `training/scripts/e3_common.py`: `load_e3_config` tanpa `assert`, dan `counting_collator` baru.
+  - `training/scripts/e3_train.py`: dataset membawa indeks sumber. Token target aktual dihitung dari batch yang dikirim ke model, dan selisihnya dengan anggaran dicatat sebagai penyimpangan.
+  - `training/tests/test_ml01.py`: 2 tes baru (penolakan berkas test di bawah `python -O`, dan penghitungan token per sumber).
+- **Tes dan hasil aktual:**
+  - `python -X utf8 -I -m unittest discover -s training/tests`: `Ran 45 tests … OK (skipped=1)`.
+  - Langkah GPU **belum** dijalankan.
+- **Commit kode:** `cb71639e9de53ba37fb2f5a7756bccb213bb66bc` (`fix(ml): validasi konfigurasi tanpa assert dan hitung token target aktual (ML-02/ML-03)`). Author dan committer: Darel. Di-push bersama commit dokumentasi ini.
+
+### Prompt asli tersanitasi
+
+```text
+Periksa kembali yang sudah dikerjakan, apakah kodenya aman dan utuh? Apakah sudah sesuai rancangan?
+```
+
+```text
+Ya, perbaiki
+```
+
+## 2026-12-06 · ML-03 · Pemilih checkpoint menolak NLL NaN/Inf dan loss dicatat mentah
+
+- **Anggota aktif dan peran:** Darel, ML Engineer (sesi yang sama dengan entri sebelumnya).
+- **Agen atau alat:** Claude Code di aplikasi desktop Claude (model Claude Opus 5.5). Subagen web-fetch membaca dokumentasi Trainer Transformers v5.0.0 untuk memastikan argumen `logging_nan_inf_filter`.
+- **Tindakan AI yang benar-benar dilakukan:**
+  - Mereproduksi temuan Darel pada kode lama.
+  - Memperbaiki seleksi checkpoint dan pencatatan loss.
+  - Menerapkan perbaikan yang sama pada smoke run ML-01, yang mengecek loss dari log Trainer yang sama.
+  - Menulis dan menjalankan tes, lalu membuat commit kode.
+- **File repo yang diubah:**
+  - `training/scripts/e3_common.py`: `nonfinite_steps`, `select_best` yang menolak non-finite, dan `nonfinite_losses`.
+  - `training/scripts/e3_train.py`: `logging_nan_inf_filter=False`, cek `raw_loss_logging` dan `valid_nll_finite`, serta pencatatan langkah non-finite.
+  - `training/scripts/smoke_qlora.py`: `logging_nan_inf_filter=False`, cek `raw_loss_logging`, dan `math.isfinite`.
+  - `training/scripts/report_e3.py`: langkah non-finite ditampilkan di riwayat ML-03.
+  - `training/README.md` dan `training/tests/test_ml01.py`: 2 tes baru. Tes `select_best` lama memakai evaluasi lengkap per sumber.
+- **Tes dan hasil aktual:**
+  - Reproduksi: kode lama `select_best` memilih langkah 50 (NaN). Kode baru memilih langkah 100 dan menolak `[50]`.
+  - `python -X utf8 -I -m unittest discover -s training/tests`: `Ran 47 tests … OK (skipped=1)`.
+  - Langkah GPU **belum** dijalankan. Argumen `logging_nan_inf_filter` belum diuji pada TRL/Transformers terpasang. Bila tidak dikenal, cek `raw_loss_logging` gagal.
+- **Commit kode:** `ee306888966a680b28fafd887462ad33a35ed7c7` (`fix(ml): tolak NLL valid non-finite saat memilih checkpoint dan catat loss mentah (ML-03)`). Author dan committer: Darel. Di-push bersama commit dokumentasi ini.
+
+### Prompt asli tersanitasi
+
+```text
+Pemilih checkpoint (https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/blob/b3b453dd5660b7965dac6b5ab924cacb4bd7da5f/training/scripts/e3_common.py#L175-L179) belum menolak NLL NaN atau Inf. Aku reproduksi: ketika step 50 punya NLL NaN dan step 100 punya NLL 1,25, fungsi justru memilih step 50. Tolak metrik non-finite dan laporkan step-nya. Cek loss dari nilai mentah juga, karena Trainer bisa menyaring NaN/Inf dari log (https://huggingface.co/docs/transformers/v5.0.0/en/main_classes/trainer).
+```
+
+## 2026-12-06 · ML-03 · Penjaga loss NaN/Inf per micro-batch
+
+- **Anggota aktif dan peran:** Darel, ML Engineer (sesi yang sama dengan entri sebelumnya).
+- **Agen atau alat:** Claude Code di aplikasi desktop Claude (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:**
+  - Menambah penjaga loss mentah di jalur `compute_loss` dan memasangnya di pelatihan E3.
+  - Menulis tes dengan Trainer tiruan, lalu membuktikan tes gagal bila penjaga dimatikan.
+  - Membuat commit kode.
+- **File repo yang diubah:**
+  - `training/scripts/e3_common.py`: `NonFiniteLoss` dan `guard_nonfinite_loss`. Subkelas Trainer memeriksa loss mentah tiap micro-batch sebelum backward.
+  - `training/scripts/e3_train.py`: trainer memakai penjaga. Titik berhenti, log, dan evaluasi dicatat. Status `failed`, dan cek `loss_guard_active` ditambahkan.
+  - `training/README.md` dan `training/tests/test_ml01.py`: 3 tes baru.
+- **Tes dan hasil aktual:**
+  - `python -X utf8 -I -m unittest discover -s training/tests`: `Ran 50 tests … OK (skipped=1)`.
+  - Mutasi: dengan `guard_nonfinite_loss` dimatikan, `LossGuard.test_stops_at_first_nonfinite_batch` gagal (3 subtes).
+  - Langkah GPU **belum** dijalankan. Penjaga belum diuji pada Unsloth/TRL terpasang. Bila jalurnya tidak terpanggil, cek `loss_guard_active` gagal.
+- **Commit kode:** `d7759e0f7b488fee9864af455282ade5781cd980` (`fix(ml): hentikan pelatihan E3 pada loss NaN/Inf pertama per micro-batch (ML-03)`). Author dan committer: Darel. Di-push bersama commit dokumentasi ini.
+
+### Prompt asli tersanitasi
+
+```text
+e3_train.py (https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/blob/b08f834de215fef31c4a7801e27c12ea51ba8c73/training/scripts/e3_train.py#L224-L255) masih membaca log_history setelah trainer.train() selesai. Filter log sudah dimatikan, tapi itu belum mengecek loss mentah tiap batch atau menghentikan run saat pertama kali muncul NaN/Inf. Tambahkan cek di jalur penghitungan loss dan tes yang membuktikan batch berikutnya tidak dijalankan. Tak perlu ubah lagi seleksi checkpoint.
+```
 
 [Checklist Darel](../tugas/darel.md) · [Progres Darel](../progres/darel.md)

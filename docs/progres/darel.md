@@ -4,12 +4,115 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 
 | ID tugas | Status | Bukti atau commit | Handoff atau penghambat |
 | --- | --- | --- | --- |
-| ML-01 | Belum mulai | — | — |
-| ML-02 | Belum mulai | — | — |
-| ML-03 | Belum mulai | — | — |
+| ML-01 | Berjalan | Kode smoke run dan lingkungan portabel di [`training/`](../../training/README.md), commit `fd9976d` di branch `darel/ml-01-gpu`. 20/20 tes tanpa GPU lulus. | Smoke run GPU belum dijalankan. Di PC RTX 5060 Ti 16 GB (Windows native), `training\gpu_run.ps1 -Commit -Push` menjalankan ML-01 → ML-02 → ML-03 sekaligus dan mencatat hasilnya di sini. |
+| ML-02 | Berjalan | Konfigurasi E3 terkunci [`training/configs/e3.json`](../../training/configs/e3.json) dan rencana token [`ML-02-plan.json`](../../training/audit/ML-02-plan.json) (LULUS di laptop) | Cek kelayakan VRAM di PC GPU lewat `gpu_run.ps1`. |
+| ML-03 | Belum mulai | Kode pelatihan siap (`training/scripts/e3_train.py train`) | Berjalan otomatis di `gpu_run.ps1` setelah ML-02 lulus. |
 | ML-04 | Belum mulai | — | — |
 | ML-05 | Belum mulai | — | — |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
+
+## Riwayat
+
+### 2026-12-06 · ML-03 · Pelatihan berhenti pada loss NaN/Inf pertama
+
+- **Temuan tinjauan:** loss hanya dicek dari `log_history` setelah `trainer.train()` selesai. Akibatnya NaN/Inf tidak menghentikan run, dan loss mentah per batch tidak pernah diperiksa.
+- **Perbaikan** (commit `d7759e0`):
+  - `SFTTrainer` dibungkus penjaga yang memeriksa loss mentah setiap micro-batch di `compute_loss`, sebelum backward. NaN/Inf pertama menghentikan run, sehingga batch berikutnya tidak dijalankan.
+  - ML-03 dicatat gagal beserta nomor micro-batch, langkah optimizer, log, dan evaluasi sampai titik berhenti.
+  - Cek `loss_guard_active` membuktikan penjaga benar-benar dipakai. Seleksi checkpoint tidak diubah.
+- **Bukti:** 50 tes tanpa GPU lulus (3 tes baru dengan Trainer tiruan). Tanpa penjaga, tes yang membuktikan batch berikutnya tidak dijalankan gagal. Langkah GPU belum dijalankan.
+
+### 2026-12-06 · ML-03 · Pemilih checkpoint menolak NLL NaN/Inf
+
+- **Temuan tinjauan:** `select_best` bisa memilih checkpoint dengan NLL valid NaN. Contohnya NaN di langkah 50 dan 1,25 di langkah 100 menghasilkan langkah 50. Selain itu, Trainer secara default mengganti loss NaN/Inf di log dengan rerata sebelumnya, sehingga `loss_finite` bisa lolos.
+- **Perbaikan** (commit `ee30688`):
+  - Evaluasi dengan NLL valid NaN/Inf, per sumber atau macro, dibuang sebelum seleksi. Langkahnya dicatat di laporan dan riwayat, dengan cek `valid_nll_finite`.
+  - Loss train ML-01 dan ML-03 dicatat mentah (`logging_nan_inf_filter=False`, dengan cek `raw_loss_logging`). Langkah dengan loss non-finite dicatat.
+- **Bukti:** reproduksi kode lama memilih langkah 50, sedangkan kode baru memilih langkah 100 dan menolak langkah 50. 47 tes tanpa GPU lulus. Langkah GPU belum dijalankan.
+
+### 2026-12-06 · ML-02, ML-03 · Perbaikan dua catatan tinjauan ulang
+
+- **Perbaikan** (commit `cb71639`):
+  - Validasi `training/configs/e3.json` kini memakai pengecekan eksplisit, bukan `assert`. Berkas test tetap ditolak walau Python dijalankan dengan `-O`.
+  - ML-03 menghitung token target per sumber dari batch yang benar-benar dikirim ke model (`target_tokens_actual`) dan menyimpan anggaran ML-02 terpisah (`target_tokens_budget`). Selisih keduanya dicatat sebagai penyimpangan anggaran.
+- **Bukti:** 45 tes tanpa GPU lulus (2 tes baru). Langkah GPU belum dijalankan.
+
+### 2026-12-06 · ML-01, ML-02, ML-03 · Perbaikan temuan tinjauan PR
+
+- **Temuan dan perbaikan** (commit `097c382`):
+  - Urutan tahap tidak bisa lagi dilewati. Kelayakan GPU ML-02 menolak berjalan tanpa rencana CPU yang lulus dan sama dengan [`ML-02-plan.json`](../../training/audit/ML-02-plan.json), serta tanpa bukti ML-01 lulus dari mesin yang sama. ML-03 menolak laporan kelayakan yang gagal, dibuat dengan konfigurasi lain, atau berasal dari mesin lain. Bila cek CPU ML-02 gagal, GPU tidak dijalankan dan ML-02 dicatat Terhambat.
+  - Commit otomatis `gpu_run.ps1 -Commit` menolak staging area yang sudah berisi perubahan, dan setiap commit dibatasi ke file tahapnya (`git commit --only`).
+  - Berkas audit dan progres hanya memuat ringkasan error satu baris tanpa path lokal. Traceback lengkap tetap di `training/runs/`.
+- **Bukti:** 43 tes tanpa GPU lulus (10 tes baru untuk gerbang, sanitasi, dan pembersihan path). Perilaku commit lama dan baru direproduksi di repo sementara: cara lama ikut membawa file lain yang sudah di-stage, cara baru tidak. Parser PowerShell 0 error.
+- **Belum diuji:** langkah GPU, yang menunggu run di PC RTX 5060 Ti.
+
+### 2026-12-06 · ML-02 · Konfigurasi E3 dikunci dan anggaran token diukur di laptop
+
+- **Keputusan Darel:**
+  - Sampling natural: setiap epoch memakai semua 4.050 sampel unik tepat sekali, diacak dengan seed 3407, tanpa upsampling atau pembobotan sumber.
+  - Anggaran 2 epoch.
+  - Checkpoint dipilih dari rata-rata makro NLL valid per sumber.
+  - ML-01 → ML-02 → ML-03 dijalankan sekali jalan di PC GPU.
+- **Konfigurasi terkunci** [`training/configs/e3.json`](../../training/configs/e3.json):
+  - Model: Qwen3-4B-Instruct-2507 @ `cdbee75f…`, 4-bit.
+  - Loss pada isi semua giliran assistant ditambah `<|im_end|>`.
+  - LoRA r16/α16/dropout 0 di semua proyeksi linear.
+  - lr 2e-4 linear, warmup 3%, AdamW 8-bit, max_grad_norm 1,0, batch efektif 16, max_seq_len 2048, seed 3407.
+  - Tangga micro-batch 4×4 → 2×8 → 1×16. Batch efektif tetap 16, sehingga semantik konfigurasi tidak berubah bila VRAM kurang.
+  - Validasi dan checkpoint setiap 50 langkah.
+- **Rencana token** [`training/audit/ML-02-plan.json`](../../training/audit/ML-02-plan.json), dari `ml02_plan.py` pada data-v1.0 hasil pembuatan ulang di laptop. Status **LULUS**:
+  - SHA tokenizer dan keempat berkas train/valid sama dengan lock. Jumlah baris sesuai lock.
+  - 0 baris terpotong dan 0 token batas.
+  - Per epoch: token target NPC 794.625 dan LIGHT 305.130.
+  - Anggaran 2 epoch: 2.199.510 token target (NPC 72,25%, LIGHT 27,75%) dan 5.092.952 token forward.
+  - 508 langkah optimizer untuk setiap anak tangga, dengan setiap sampel dilihat 2×.
+  - Token target valid: NPC 98.355 dan LIGHT 19.685.
+- **E0:** base yang sama tanpa pelatihan. NLL valid E0 dihitung di awal ML-03 (LoRA B = 0) dan diverifikasi ulang dengan base yang dimuat sendiri.
+- **Test:** kode menolak berkas test (`e3_common.load_split` hanya menerima `train`/`valid`, dan konfigurasi dengan nama berkas `test` ditolak).
+- **Orkestrator** `training/gpu_run.ps1` menggantikan `gpu_ml01.ps1`. Isinya penerimaan data, ML-01, ML-02 (cek ulang rencana dan kelayakan VRAM serta throughput), dan ML-03 (latih, pilih checkpoint, verifikasi muat ulang E0/E3). Progres diisi otomatis dan setiap tugas di-commit terpisah.
+- **Hasil tes:** 33/33 tes tanpa GPU lulus, dan parser PowerShell memberi 0 error.
+- **Langkah berikut:** jalankan `training\gpu_run.ps1 -Commit -Push` di PC GPU.
+
+### 2026-12-06 · ML-01 · Kode smoke run dan lingkungan GPU portabel
+
+- **Keputusan Darel:**
+  - Mesin GPU adalah RTX 5060 Ti 16 GB dengan Windows native. Colab Free (T4) menjadi cadangan, dengan fixture sintetis saja.
+  - Laptop (RTX 3050 4 GB) hanya untuk menyiapkan kode dan verifikasi data CPU.
+- **Revisi model:** `Qwen/Qwen3-4B-Instruct-2507` @ `cdbee75f17c01a7cc42f958dc650907174af0554`. Ini `main` HF per 2026-12-06 (commit 2025-09-17) dan sama dengan revisi tokenizer di lock `data-v1.0`, jadi statistik token DATA-03 tidak perlu dihitung ulang. Lisensi Apache-2.0.
+- **Lingkungan:** Unsloth `2026.12.3` (PyPI, 2026-12-04), Python 3.13 disarankan. torch dipasang dari indeks CUDA PyTorch sesuai driver (`cu130` untuk CUDA driver 13.x, `cu128` untuk 12.8–12.9). Versi persis seluruh paket ditulis `setup_env.ps1` ke `training/env/lock/` dan di-commit setelah smoke run GPU lulus.
+- **Keluaran** (commit `fd9976de878a9edbba4cc6cd4658cd8ed8d2f29c`, branch `darel/ml-01-gpu`):
+  - `setup_env.ps1` dan `run_ml01.ps1` untuk pindah mesin dengan dua perintah;
+  - `smoke_qlora.py` (latih, simpan dan muat ulang adapter, puncak VRAM, uji tekanan 2×2048);
+  - `compare_runs.py` (pengulangan run);
+  - `chat_data.py` (loader dan masking assistant);
+  - `receive_data.py` (penerimaan DATA-04);
+  - fixture sintetis 14 dialog EN/ID.
+- **Hasil tes di laptop (tanpa GPU):**
+  - `python -I -m unittest discover -s training/tests`: 20/20 lulus, termasuk tokenizer Qwen asli dan kesamaan render dengan `split.render_chat` milik Dianne.
+  - Kedua skrip PowerShell lolos parser.
+  - `smoke_qlora.py` tanpa torch menulis laporan `status: error` dan keluar dengan kode bukan nol.
+  - Ditemukan dan ditangani: driver NVIDIA 617 mencetak `CUDA UMD Version`, bukan `CUDA Version`.
+- **Pembaruan:** branch `darel/ml-01-gpu` sudah di-push ke origin. Ditambahkan `gpu_ml01.ps1` dan `report_ml01.py` agar seluruh ML-01 di PC GPU berjalan dengan satu perintah, termasuk penerimaan data dan pencatatan progres.
+- **Langkah berikut:** jalankan `gpu_ml01.ps1 -Commit -Push` di mesin GPU (kemudian diganti `gpu_run.ps1`, lihat entri ML-02 di atas). Skrip mengisi GPU, driver, konfigurasi efektif, puncak VRAM, dan hasil pengulangan di sini secara otomatis, lalu meng-commit `env/lock/windows-<indeks>.txt`. Jika OOM, ulangi dengan konfigurasi lebih ringan; argumennya tercatat di konfigurasi efektif. Setelah itu buka PR.
+
+### 2026-12-06 · DATA-04 · Verifikasi data-v1.0 di laptop (sebelum penerimaan di mesin GPU)
+
+- **Lingkungan:** Windows 11, Python 3.13.14, clone bersih terpisah pada `285f0e8b5118cc5d7f23c8afe6f0bc5cf6b2124a` (merge PR #5 di `main`). `git status --porcelain` kosong sebelum dan sesudah. SHA-256 lock `760a41d7…af94`.
+- **Pembuatan ulang:** `audit_sources → normalize → split → test_pack` semua exit 0 (sekitar 2,5 menit). Checksum raw `COCOK`, dan berkas audit yang dibuat ulang byte-identik.
+- **Hasil:**
+  - `verify_data.py --scope darel`: `LULUS` (21 cocok). Lingkup all: 31 cocok, 0 tidak cocok.
+  - `test_pack.py --check`: `LULUS`.
+  - `validate.py --final` train dan valid: 4.388 baris, 0 ditolak.
+  - `unittest` data: 150/150.
+  - `receive_data.py`: `LULUS`.
+- **Kecocokan dengan loader ML** (`chat_data.py`, tokenizer `cdbee75f…`):
+  - Jumlah baris 1.350 / 2.700 / 169 / 169.
+  - 0 token melintasi batas target dan 0 baris melebihi 2.048 token (maksimum 1.700).
+  - Token konten assistant sama persis dengan statistik DATA-03 untuk keempat berkas (train 783.828 + 289.801 = 1.073.629).
+  - Token target termasuk `<|im_end|>`: NPC train 794.625 dan LIGHT train 305.130, atau 72,3% dan 27,7%. Masukan ini dipakai untuk ML-02.
+- **Belum dikonfirmasi:**
+  - Daftar cek Darel di [serah terima DATA-04](../../data/audit/DATA-04-serah-terima.md) mensyaratkan pembuatan ulang di mesin GPU. Langkah ini dijalankan ulang di sana dengan `receive_data.py --regenerate`.
+  - Hash commit rilis resmi `285f0e8` belum dicatat Dianne di progresnya.
 
 [Checklist Darel](../tugas/darel.md) · [Log AI Darel](../log-ai/darel.md)
