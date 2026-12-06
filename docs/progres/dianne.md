@@ -27,7 +27,7 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
   - Validator menerima 20.982 baris dan menolak berkas kosong.
   - SHA-256 `npc_v2.jsonl`, `light.jsonl`, dan `DATA-02-stats.json` tidak berubah, dan dua kali run tetap identik.
   - `check_no_light_text.py` bersih.
-- **Status:** tetap **Siap ditinjau**. Commit: `5046d80e6d05987b5fc35b27421d7441dc048584` (`fix(data): validasi atomik dan cek tipe validator (DATA-02)`). Author dan committer: Dianne. Belum di-push sampai Dianne menyetujui.
+- **Status:** tetap **Siap ditinjau**. Commit: `5046d80e6d05987b5fc35b27421d7441dc048584` (`fix(data): validasi atomik dan cek tipe validator (DATA-02)`). Author dan committer: Dianne. Sudah di-push, [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3).
 
 ### 2026-12-06 · DATA-02 · Normalisasi dialog dan validator
 
