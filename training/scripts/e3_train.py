@@ -205,8 +205,11 @@ def train(cfg: dict, data_root: Path, out: Path, report: dict, micro: int, accum
               "max_grad_norm": t["max_grad_norm"], "logging_steps": t["logging_steps"], "seed": seed,
               "data_seed": seed, "bf16": bf16, "fp16": not bf16, "save_strategy": "no", "report_to": "none",
               "dataloader_num_workers": 0, "dataset_num_proc": 1, "remove_unused_columns": False,
-              "dataset_kwargs": {"skip_prepare_dataset": True}, "max_length": cfg["max_seq_len"], "packing": False}
+              "dataset_kwargs": {"skip_prepare_dataset": True}, "max_length": cfg["max_seq_len"], "packing": False,
+              # Default Trainer mengganti loss NaN/Inf dengan rerata sebelumnya di log; matikan agar log mentah.
+              "logging_nan_inf_filter": False}
     kept, dropped = sq.filter_fields(SFTConfig, wanted)
+    checks["raw_loss_logging"] = kept.get("logging_nan_inf_filter") is False
     report["sft_config"] = {"applied": {k: v for k, v in kept.items() if k != "output_dir"}, "dropped": dropped,
                             "precision": "bf16" if bf16 else "fp16", "micro_batch": micro, "grad_accum": accum}
     # Urutan tetap; diacak sampler dengan seed. `src` dipakai collator penghitung token aktual.
@@ -240,15 +243,19 @@ def train(cfg: dict, data_root: Path, out: Path, report: dict, micro: int, accum
         if seen.get(s, 0) != plan["target_tokens_by_source"][s]:
             deviations.append(f"token target {s} {seen.get(s, 0)}, anggaran ML-02 {plan['target_tokens_by_source'][s]}")
     report["deviations"] = deviations
-    losses = [h["loss"] for h in report["train"]["log"]]
-    checks["loss_finite"] = bool(losses) and all(x == x and abs(x) != float("inf") for x in losses)
+    bad_loss = ec.nonfinite_losses(report["train"]["log"])
+    report["train"]["nonfinite_loss_steps"] = bad_loss
+    checks["loss_finite"] = bool(report["train"]["log"]) and not bad_loss
     checks["all_train_rows_seen"] = trainer.state.epoch is not None and trainer.state.epoch >= plan["epochs"] - 1e-6
 
-    best = ec.select_best(evals)
-    shutil.copytree(ckpt_dir / f"step-{best['step']:05d}", out / "adapter_best")
     report["evals"] = evals
+    bad_valid = ec.nonfinite_steps(evals)
+    checks["valid_nll_finite"] = not bad_valid
+    best = ec.select_best(evals)  # E3Error bila semua non-finite
+    shutil.copytree(ckpt_dir / f"step-{best['step']:05d}", out / "adapter_best")
     report["best"] = {"step": best["step"], "metric": sel["metric"], "valid": {k: best[k] for k in
-                      ("npc_v2", "light", "macro_valid_nll")}, "adapter_sha256": sq.file_hashes(out / "adapter_best")}
+                      ("npc_v2", "light", "macro_valid_nll")}, "adapter_sha256": sq.file_hashes(out / "adapter_best"),
+                      "rejected_nonfinite_steps": bad_valid}
     checks["e3_improves_macro_over_e0"] = best["macro_valid_nll"] < e0["macro_valid_nll"]
 
     del trainer, model

@@ -406,13 +406,35 @@ class E3Data(unittest.TestCase):
         self.assertEqual(ec.steps_per_epoch(4050, 4, 4), 254)
         self.assertEqual(ec.steps_per_epoch(4050, 1, 16), 254)
 
+    @staticmethod
+    def ev(step, macro, npc=1.0, light=1.0):
+        return {"step": step, "npc_v2": npc, "light": light, "macro_valid_nll": macro}
+
     def test_select_best(self):
-        evals = [{"step": 50, "macro_valid_nll": 1.2}, {"step": 100, "macro_valid_nll": 1.1},
-                 {"step": 150, "macro_valid_nll": 1.1}]
+        evals = [self.ev(50, 1.2), self.ev(100, 1.1), self.ev(150, 1.1)]
         self.assertEqual(ec.select_best(evals)["step"], 100)
         self.assertEqual(ec.macro({"npc_v2": 1.0, "light": 3.0}), 2.0)
         with self.assertRaises(ec.E3Error):
             ec.select_best([])
+
+    def test_select_best_rejects_nonfinite(self):
+        nan, inf = float("nan"), float("inf")
+        # Reproduksi tinjauan: NaN di langkah 50 dulu terpilih karena min() tidak bisa membandingkan NaN.
+        evals = [self.ev(50, nan, npc=nan), self.ev(100, 1.25)]
+        self.assertEqual(ec.select_best(evals)["step"], 100)
+        self.assertEqual(ec.nonfinite_steps(evals), [50])
+        # macro finite tetapi satu sumber Inf juga ditolak
+        evals = [self.ev(50, 0.5, light=inf), self.ev(100, 1.25), self.ev(150, -inf)]
+        self.assertEqual(ec.select_best(evals)["step"], 100)
+        self.assertEqual(ec.nonfinite_steps(evals), [50, 150])
+        with self.assertRaisesRegex(ec.E3Error, r"non-finite \(langkah \[50, 100\]\)"):
+            ec.select_best([self.ev(50, nan), self.ev(100, inf)])
+
+    def test_nonfinite_losses_from_raw_log(self):
+        log = [{"step": 10, "loss": 2.0}, {"step": 20, "loss": float("nan")}, {"step": 30, "loss": float("inf")},
+               {"step": 30, "train_loss": 1.0}]
+        self.assertEqual(ec.nonfinite_losses(log), [20, 30])
+        self.assertEqual(ec.nonfinite_losses([{"step": 10, "loss": 2.0}]), [])
 
 
 class ReportE3(unittest.TestCase):

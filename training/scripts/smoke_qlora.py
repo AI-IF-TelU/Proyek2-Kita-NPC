@@ -23,6 +23,7 @@ import gc
 import hashlib
 import inspect
 import json
+import math
 import re
 import sys
 import time
@@ -195,8 +196,11 @@ def run(cfg: dict, out: Path, report: dict) -> None:
               "seed": seed, "data_seed": seed, "bf16": bf16, "fp16": not bf16, "save_strategy": "no",
               "report_to": "none", "dataloader_num_workers": 0, "dataset_num_proc": 1,
               "remove_unused_columns": False, "dataset_kwargs": {"skip_prepare_dataset": True},
-              "max_length": max_len, "packing": False}
+              "max_length": max_len, "packing": False,
+              # Default Trainer mengganti loss NaN/Inf dengan rerata sebelumnya di log; matikan agar log mentah.
+              "logging_nan_inf_filter": False}
     kept, dropped = filter_fields(SFTConfig, wanted)
+    checks["raw_loss_logging"] = kept.get("logging_nan_inf_filter") is False
     report["sft_config"] = {"applied": {k: v for k, v in kept.items() if k != "output_dir"}, "dropped": dropped,
                             "precision": "bf16" if bf16 else "fp16"}
     ds = Dataset.from_list([{k: e[k] for k in ("input_ids", "labels", "attention_mask")} for e in examples])
@@ -216,7 +220,7 @@ def run(cfg: dict, out: Path, report: dict) -> None:
                        "approx_tokens_per_second": round(tokens_seen / seconds, 1),
                        "peak_vram_allocated_bytes": torch.cuda.max_memory_allocated(),
                        "peak_vram_reserved_bytes": torch.cuda.max_memory_reserved()}
-    checks["loss_finite"] = bool(losses) and all(x == x and abs(x) != float("inf") for x in losses)
+    checks["loss_finite"] = bool(losses) and all(math.isfinite(x) for x in losses)
     checks["loss_decreased"] = bool(losses) and losses[-1] < losses[0]
     trained_probe = probe_loss(model, probe)
 

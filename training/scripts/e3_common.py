@@ -172,8 +172,25 @@ def macro(metrics: dict[str, float]) -> float:
     return sum(metrics[s] for s in SOURCES) / len(SOURCES)
 
 
+def nonfinite_steps(evals: list[dict]) -> list[int]:
+    """Langkah evaluasi dengan NLL valid NaN/Inf (per sumber atau macro)."""
+    keys = (*SOURCES, "macro_valid_nll")
+    return [e["step"] for e in evals if not all(math.isfinite(e[k]) for k in keys)]
+
+
 def select_best(evals: list[dict]) -> dict:
-    """Checkpoint dengan macro NLL terendah; seri dipecah ke langkah lebih awal."""
+    """Checkpoint dengan macro NLL terendah di antara evaluasi yang finite; seri dipecah ke langkah lebih awal.
+    NaN tidak bisa dibandingkan dengan benar oleh min(), jadi evaluasi non-finite dibuang lebih dulu."""
     if not evals:
         raise E3Error("tidak ada evaluasi validasi")
-    return min(evals, key=lambda e: (e["macro_valid_nll"], e["step"]))
+    bad = set(nonfinite_steps(evals))
+    ok = [e for e in evals if e["step"] not in bad]
+    if not ok:
+        raise E3Error(f"semua evaluasi validasi non-finite (langkah {sorted(bad)})")
+    return min(ok, key=lambda e: (e["macro_valid_nll"], e["step"]))
+
+
+def nonfinite_losses(log_history: list[dict]) -> list[int]:
+    """Langkah log train dengan loss NaN/Inf. Butuh logging_nan_inf_filter=False agar Trainer tidak
+    mengganti loss NaN/Inf dengan rerata sebelumnya."""
+    return [h.get("step") for h in log_history if "loss" in h and not math.isfinite(h["loss"])]
