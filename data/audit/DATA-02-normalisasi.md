@@ -6,7 +6,7 @@ Semua angka di dokumen ini berasal dari [`DATA-02-stats.json`](DATA-02-stats.jso
 
 ## Status
 
-**Siap ditinjau.** Kedua sumber sudah dinormalisasi. Validator menerima semua 20.982 baris keluaran, dan normalisasi bersifat deterministik.
+**Selesai** (istilah status mengikuti [progres proyek](../../docs/progres/README.md)). [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) sudah ditinjau Darel dan di-merge ke `main` (`0629d73`). Kedua sumber sudah dinormalisasi, validator menerima semua 20.982 baris keluaran, dan normalisasi bersifat deterministik. Perbaikan atomik dari review akhir PR #3 dikerjakan di branch DATA-03 (lihat temuan 3 di [revisi](#revisi-setelah-review-pr-3)).
 
 ## Keputusan yang dipakai
 
@@ -229,7 +229,7 @@ Hasil pada 6 Desember 2026:
 
 ## Revisi setelah review PR #3
 
-Darel meninjau [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) dan menemukan dua masalah P2. Keduanya hanya menyangkut perilaku saat terjadi error. Format keluaran tidak berubah.
+Darel meninjau [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) dan menemukan dua masalah P2. Di review akhir, Darel menemukan satu masalah lagi (temuan 3, di bawah). Ketiganya hanya menyangkut perilaku saat terjadi error. Format keluaran tidak berubah.
 
 | # | Temuan | Perbaikan |
 | --- | --- | --- |
@@ -245,6 +245,30 @@ Darel meninjau [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) da
 - **SHA-256 tidak berubah:** `npc_v2.jsonl` `92005db8…ad7e`, `light.jsonl` `8c052c04…28d0`, dan `DATA-02-stats.json` `d57ff6cc…7f2c`, tanpa diff terhadap commit sebelumnya. Dua kali run tetap identik.
 - **Validator** menerima 20.982 baris keluaran (exit 0) dan menolak berkas kosong (exit 1).
 - **`check_no_light_text.py`** bersih.
+
+### Temuan 3: atomik untuk semua sumber sekaligus (review akhir PR #3)
+
+Darel menemukan masalah ini di review akhir. Perbaikannya dikerjakan di branch `dianne/data-03-split` sebagai commit terpisah dengan ID DATA-02.
+
+| # | Temuan | Perbaikan |
+| --- | --- | --- |
+| 3 | Perintah default (dua sumber) tidak atomik sebagai satu kesatuan. `finish()` langsung mengganti `<sumber>.jsonl` per sumber. Jika NPC v2 lolos lalu LIGHT gagal, `npc_v2.jsonl` sudah terganti, sedangkan `DATA-02-stats.json` masih memuat checksum lama, dan CLI tetap mencetak "keluaran … tidak diubah". | Modul baru [`atomic.py`](../scripts/atomic.py). `stage_jsonl` menulis dan memvalidasi `<nama>.tmp`. `commit_all` memindahkan berkas lama ke `.bak`, lalu mengganti semuanya. Jika satu penggantian gagal, semua berkas dikembalikan. `normalize.main` men-stage semua JSONL dan statistik (dengan SHA dari berkas sementara), dan baru memanggil `commit_all` setelah **semua** lolos. Jika satu gagal, semua berkas sementara dibuang dan tidak ada berkas yang berubah. CLI menyebut sumber yang gagal dan menyatakan "tidak ada berkas yang diubah". Jika berhasil, CLI mencetak daftar berkas yang diganti. Exception (misalnya parquet rusak) juga menghasilkan pesan dan exit 1, tanpa berkas setengah jadi. |
+
+Jalur lain yang diperiksa:
+- (a) Exception saat membaca atau menormalisasi sumber kedua. Tidak ada yang ditulis sebelum semua sumber selesai.
+- (b) Penggantian berkas gagal di tengah commit, misalnya berkas terkunci di Windows. Semua berkas di-rollback dari `.bak`.
+- (c) Checksum mentah gagal untuk satu sumber. Tidak ada yang diubah.
+- (d) Menjalankan satu sumber saja (`normalize.py light`). Statistik sumber lain disalin dari berkas lama, dan berkas sumber itu tidak disentuh, sehingga tetap konsisten.
+
+**Bukti:**
+- **Tes baru `test_normalize.MultiSourceAtomic`** memakai NPC JSONL dan parquet LIGHT sintetis di tempdir. Tes mencakup lima kasus: NPC lolos/LIGHT gagal, NPC gagal/LIGHT lolos, keduanya lolos, checksum mentah gagal untuk satu sumber, dan penggantian gagal di berkas kedua. Pada kasus gagal, tes memeriksa bahwa kedua JSONL dan statistik byte-identik dengan sebelumnya dan tidak ada `.tmp`/`.bak` tersisa. Pada kasus lolos, tes memeriksa bahwa SHA di statistik sama dengan SHA berkas di disk.
+- **Pada skrip sebelum perbaikan:** `FAILED (failures=4)`.
+  - Empat kasus gagal (keduanya selain "keduanya lolos"): berkas sumber yang lolos sudah tertimpa, dan penggantian yang gagal menghasilkan exception tanpa rollback.
+  - Kasus "keduanya lolos" sudah lulus di kode lama karena jalur itu memang benar. Kasus ini dipertahankan sebagai tes regresi.
+- **Sesudah perbaikan:** `unittest` 52/52 lulus. Rinciannya: 17 tes audit, 14 tes validator, dan 21 tes normalisasi. Tes `AtomicWrite` lama disesuaikan dengan API baru, dan ditambah tes `extra_check`.
+- **SHA-256 tidak berubah setelah dua kali run:** `npc_v2.jsonl` `92005db8…ad7e`, `light.jsonl` `8c052c04…28d0`, dan `DATA-02-stats.json` `d57ff6cc…7f2c`. Blob Git statistik sama dengan `HEAD`.
+- **Validator:** 20.982 baris, 0 ditolak.
+- **`check_no_light_text.py`:** bersih.
 
 ## Reproduksi
 

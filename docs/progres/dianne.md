@@ -5,13 +5,28 @@ Baseline 5 Desember 2026. Periksa sumber, versi, dan izin penggunaan data.
 | ID tugas | Status | Bukti atau commit | Handoff atau penghambat |
 | --- | --- | --- | --- |
 | DATA-01 | Selesai | [Laporan audit](../../data/audit/DATA-01-audit.md) · [inventaris](../../data/audit/source_inventory.json) · commit `8526335` · [PR #2](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/2) ditinjau Darel dan di-merge ke `main` (`aa51ae6`) | Penghambat izin LIGHT **sudah diputuskan** (keputusan Darel, 2026-12-06): LIGHT dicoba digabung dan diolah lokal saja. Lihat riwayat DATA-02. |
-| DATA-02 | Siap ditinjau | [Laporan normalisasi](../../data/audit/DATA-02-normalisasi.md) · [statistik](../../data/audit/DATA-02-stats.json) · commit `0b9cbfc` di branch `dianne/data-02-normalisasi` · [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) | Catatan untuk Darel, Yasser, Debby, dan DATA-03 ada di laporan. |
+| DATA-02 | Selesai | [Laporan normalisasi](../../data/audit/DATA-02-normalisasi.md) · [statistik](../../data/audit/DATA-02-stats.json) · commit `0b9cbfc`, `5046d80` · [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) ditinjau Darel dan di-merge ke `main` (`0629d73`) · perbaikan atomik dari review akhir di branch `dianne/data-03-split` (belum dikomit) | Catatan untuk Darel, Yasser, Debby, dan DATA-03 ada di laporan. |
 | DATA-03 | Belum mulai | — | — |
 | DATA-04 | Belum mulai | — | — |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-06 · DATA-02 · Commit atomik semua sumber (review akhir Darel di PR #3)
+
+- **Status:** **Selesai**. PR #3 sudah ditinjau Darel dan di-merge ke `main` (`0629d73`).
+- **Masukan:** review akhir Darel di PR #3. Perintah default `normalize.py` yang memproses dua sumber tidak atomik sebagai satu kesatuan. Jika NPC v2 lolos lalu LIGHT gagal, `npc_v2.jsonl` sudah terganti, tetapi statistik masih memuat checksum lama dan pesan CLI keliru.
+- **Perbaikan:**
+  - Modul `data/scripts/atomic.py` menyiapkan dan memvalidasi semua berkas sementara. Berkas lama baru diganti setelah semuanya lolos, dengan rollback dari `.bak` jika penggantian gagal di tengah.
+  - `normalize.main` memakai modul itu, dan pesan CLI sesuai dengan kenyataan.
+  - Rincian ada di [laporan](../../data/audit/DATA-02-normalisasi.md#temuan-3-atomik-untuk-semua-sumber-sekaligus-review-akhir-pr-3).
+- **Hasil tes:**
+  - Tes `MultiSourceAtomic` pada skrip lama: `FAILED (failures=4)`. Kasus "keduanya lolos" sudah lulus di kode lama dan dipertahankan sebagai tes regresi.
+  - Sesudah perbaikan: `unittest` 52/52.
+  - Dua kali run menghasilkan SHA `npc_v2.jsonl` `92005db8…`, `light.jsonl` `8c052c04…`, dan `DATA-02-stats.json` `d57ff6cc…` yang tidak berubah.
+  - Validator menerima 20.982 baris dengan 0 ditolak. `check_no_light_text.py` bersih.
+- **Commit:** belum dikomit, di branch `dianne/data-03-split`.
 
 ### 2026-12-06 · DATA-02 · Revisi setelah review Darel di PR #3
 

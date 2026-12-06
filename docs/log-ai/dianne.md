@@ -261,4 +261,76 @@ di PR #3). Buat rencana dulu dan tunggu persetujuanku. Jangan push sebelum aku
 setujui.
 ```
 
+## 2026-12-06 · DATA-02 · Commit atomik semua sumber (review akhir Darel di PR #3)
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code). Model Claude Opus 5.5.
+- Tindakan AI yang benar-benar dilakukan:
+  - Menyusun rencana dalam plan mode dan menunggu persetujuan.
+  - Memperbarui `main` lokal dan membuat branch `dianne/data-03-split`.
+  - Menulis tes reproduksi lebih dulu dan menjalankannya pada skrip lama.
+  - Memperbaiki `normalize.py` dan menambah `atomic.py`.
+  - Menjalankan ulang semua pemeriksaan.
+  - Memperbarui laporan, progres, dan log.
+- File repo yang diubah:
+  - `data/scripts/atomic.py` (baru):
+    - `stage_jsonl` menulis `.tmp`, membaca ulang, dan memvalidasi. Hasil kosong dianggap gagal. Fungsi ini juga menerima `extra_check` opsional.
+    - `stage_text`, `dump_json`, `discard`.
+    - `commit_all` mengganti semua berkas dengan backup `.bak`, dan melakukan rollback jika ada yang gagal.
+  - `data/scripts/normalize.py`:
+    - `run_npc`/`run_light` mengembalikan `(stats, records)` tanpa menulis.
+    - `main` men-stage semua JSONL dan statistik, lalu baru menjalankan `commit_all` setelah semua lolos.
+    - Pesan CLI menyebut sumber yang gagal dan menyatakan "tidak ada berkas yang diubah". Exception menghasilkan exit 1 dengan pesan.
+    - `write_jsonl_atomic` dan `finish` dihapus.
+  - `data/tests/test_normalize.py`:
+    - Kelas `MultiSourceAtomic` (5 tes) dengan fixture mentah sintetis, termasuk parquet LIGHT sintetis di tempdir.
+    - `AtomicWrite` disesuaikan dengan `atomic.stage_jsonl`/`commit_all`, dan ditambah tes `extra_check`.
+  - `data/audit/DATA-02-normalisasi.md`: status Selesai dan bagian "Temuan 3".
+- Tes yang dijalankan:
+  - `MultiSourceAtomic` pada skrip lama (tes ditulis sebelum perbaikan): `Ran 20 tests … FAILED (failures=4)`. Kasus yang gagal: `test_npc_ok_light_fails`, `test_npc_fails_light_ok`, `test_raw_checksum_fails_for_one_source`, dan `test_replace_failure_rolls_back`. `test_both_ok_stats_match_files` sudah lulus di kode lama.
+  - Sesudah perbaikan, `python -I -m unittest discover -s data/tests`: `Ran 52 tests … OK`.
+  - `normalize.py` dua kali: exit 0. SHA-256 `light.jsonl` `8c052c04…28d0`, `npc_v2.jsonl` `92005db8…ad7e`, dan `DATA-02-stats.json` `d57ff6cc…7f2c` sama pada kedua run dan sama dengan sebelum perbaikan. Blob Git statistik sama dengan `HEAD`.
+  - `validate.py` pada keluaran: 20.982 baris, 0 ditolak, exit 0.
+  - `check_no_light_text.py` pada berkas yang diubah: bersih, dan kontrol positif terdeteksi.
+- Commit kode terverifikasi: **Belum dikomit**.
+
+### Prompt asli tersanitasi
+
+```text
+Saya Dianne, Data Engineer. Kerjakan DATA-03 (Bersihkan kebocoran dan bentuk
+split) sesuai docs/tugas/dianne.md, ditambah satu perbaikan DATA-02 yang diminta
+Darel.
+
+Baca AGENTS.md, docs/KONTRAK.md, docs/log-ai/README.md, bagian data di
+docs/RANCANGAN.md, docs/tugas/darel.md, docs/tugas/yasser.md,
+data/audit/DATA-01-audit.md, dan data/audit/DATA-02-normalisasi.md.
+Jika kebutuhan Darel atau Yasser memengaruhi cara split dibuat, sebutkan di rencana.
+
+Sebelum mulai, cek git status, branch aktif, dan isi folder data/.
+PR #3 (DATA-02) sudah di-merge ke main. Perbarui main lokal, lalu buat branch
+DATA-03 dari main sesuai aturan repo.
+
+BAGIAN A · Perbaikan DATA-02 (diminta Darel di review akhir PR #3, dikerjakan
+di branch DATA-03 sebagai commit terpisah dengan ID DATA-02):
+- Masalah: perintah default normalize.py yang memproses dua sumber sekaligus tidak
+  atomik sebagai satu kesatuan. Jika NPC v2 lolos lalu LIGHT gagal, npc_v2.jsonl
+  sudah terganti, tapi DATA-02-stats.json masih memuat checksum lama, dan pesan
+  CLI salah (sekitar baris 274–296).
+- Perbaikan: siapkan dan validasi semua keluaran sementara (JSONL tiap sumber +
+  statistik). Ganti file lama hanya setelah semuanya lolos. Jika satu gagal,
+  tidak ada file yang berubah. Pesan CLI harus sesuai kenyataan.
+- Tes (gagal di kode sekarang, lulus setelah perbaikan): NPC lolos/LIGHT gagal,
+  NPC gagal/LIGHT lolos, keduanya lolos. Cek juga jalur lain yang bisa membuat
+  hasil dan statistik tidak cocok. SHA-256 keluaran yang sah tidak boleh berubah.
+- Catat di laporan DATA-02 (revisi setelah review PR #3). Di progres, ubah status
+  DATA-02 menjadi selesai (istilah resmi) dan catat perbaikan ini.
+
+BAGIAN B · DATA-03
+[bagian B dicatat lengkap di entri DATA-03]
+
+Cara kerja: kerjakan Bagian A dulu, tunjukkan hasilnya, baru Bagian B. Sebutkan
+tes yang akan membuktikan hasil, buat rencana dulu dan tunggu persetujuanku.
+Jalankan, tunjukkan hasil dan statistiknya, dan jangan commit sebelum aku setujui.
+```
+
 [Checklist Dianne](../tugas/dianne.md) · [Progres Dianne](../progres/dianne.md)
