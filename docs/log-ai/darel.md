@@ -66,4 +66,44 @@ Ya, verifikasi di laptop (Recommended)
   - `gpu_ml01.ps1` belum dijalankan end-to-end, karena butuh PC GPU 16 GB.
 - **Commit kode:** `ee959ac7b04d6d49f28f8f7c33b1884dfffc55d7` (`feat(ml): jalankan ML-01 di PC GPU dengan satu perintah (ML-01)`). Author dan committer: Darel. Di-push bersama commit dokumentasi ini.
 
+## 2026-12-06 · ML-02, ML-03 · Konfigurasi E3, pelatihan, dan sekali jalan ML-01 → ML-03
+
+- **Anggota aktif dan peran:** Darel, ML Engineer (sesi yang sama dengan entri sebelumnya).
+- **Agen atau alat:** Claude Code di aplikasi desktop Claude (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:**
+  - Menanyakan keputusan ML-02 kepada Darel (sampling, anggaran, kriteria checkpoint, cakupan sekali jalan).
+  - Menulis konfigurasi dan kode ML-02/ML-03 beserta orkestratornya.
+  - Menjalankan `ml02_plan.py` pada data-v1.0 hasil pembuatan ulang di laptop.
+  - Menulis dan menjalankan tes, lalu membuat commit kode.
+- **File repo yang diubah:**
+  - `training/configs/e3.json`: konfigurasi E3 terkunci.
+  - `training/scripts/e3_common.py`: verifikasi data terhadap lock, larangan test, anggaran, dan seleksi checkpoint.
+  - `training/scripts/ml02_plan.py` dan `training/audit/ML-02-plan.json`: rencana token nyata.
+  - `training/scripts/e3_train.py`: kelayakan GPU (ML-02), serta pelatihan, seleksi, dan verifikasi muat ulang (ML-03).
+  - `training/scripts/report_e3.py`: mencatat ML-02/ML-03 ke progres dan `training/audit/`.
+  - `training/scripts/report_ml01.py`: helper progres dipisah agar dipakai ulang.
+  - `training/gpu_run.ps1`: nama baru `gpu_ml01.ps1`, diperluas ke ML-01 → ML-02 → ML-03 dengan gerbang per tahap dan commit per tugas.
+  - `training/README.md` dan `training/tests/test_ml01.py`: 13 tes baru.
+- **Tes dan hasil aktual:**
+  - `ml02_plan.py --data-root <clone data-v1.0>`: `LULUS`. Isinya 2.199.510 token target, 508 langkah, dan tokenizer serta data yang cocok dengan lock.
+  - `python -X utf8 -I -m unittest discover -s training/tests`: `Ran 33 tests … OK`.
+  - Parser PowerShell: 0 error untuk `gpu_run.ps1`, `setup_env.ps1`, dan `run_ml01.ps1`.
+  - Kelayakan GPU dan pelatihan E3 **belum** dijalankan, karena butuh PC GPU 16 GB.
+- **Commit kode:**
+  - `a19fe84a9ce790662b75a94f71092e86e4d621cc` (`feat(ml): kunci konfigurasi E3 dan ukur anggaran token (ML-02)`). Rename `gpu_ml01.ps1` → `gpu_run.ps1` ikut masuk di sini tanpa perubahan isi.
+  - `987da909225db33b852865eeb71b1332f1fcdb5f` (`feat(ml): latih E3 dan jalankan ML-01 sampai ML-03 sekali jalan (ML-03)`).
+
+  Author dan committer: Darel. Di-push bersama commit dokumentasi ini.
+
+### Keputusan Darel
+
+Jawaban pilihan Darel atas pertanyaan agen, berurutan:
+
+```text
+Natural, semua unik (Recommended)
+2 epoch (Recommended)
+Rata-rata makro per sumber (Recommended)
+ML-01 → ML-02 → ML-03 (Recommended)
+```
+
 [Checklist Darel](../tugas/darel.md) · [Progres Darel](../progres/darel.md)

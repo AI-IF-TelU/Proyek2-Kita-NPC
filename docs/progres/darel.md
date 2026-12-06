@@ -4,15 +4,42 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 
 | ID tugas | Status | Bukti atau commit | Handoff atau penghambat |
 | --- | --- | --- | --- |
-| ML-01 | Berjalan | Kode smoke run dan lingkungan portabel di [`training/`](../../training/README.md), commit `fd9976d` di branch `darel/ml-01-gpu`. 20/20 tes tanpa GPU lulus. | Smoke run GPU belum dijalankan. Langkah berikutnya di PC RTX 5060 Ti 16 GB (Windows native): `training\gpu_ml01.ps1 -Commit -Push`. Skrip ini mencatat hasilnya ke progres ini dan meng-commit `env/lock/`. |
-| ML-02 | Belum mulai | — | — |
-| ML-03 | Belum mulai | — | — |
+| ML-01 | Berjalan | Kode smoke run dan lingkungan portabel di [`training/`](../../training/README.md), commit `fd9976d` di branch `darel/ml-01-gpu`. 20/20 tes tanpa GPU lulus. | Smoke run GPU belum dijalankan. Di PC RTX 5060 Ti 16 GB (Windows native), `training\gpu_run.ps1 -Commit -Push` menjalankan ML-01 → ML-02 → ML-03 sekaligus dan mencatat hasilnya di sini. |
+| ML-02 | Berjalan | Konfigurasi E3 terkunci [`training/configs/e3.json`](../../training/configs/e3.json) dan rencana token [`ML-02-plan.json`](../../training/audit/ML-02-plan.json) (LULUS di laptop) | Cek kelayakan VRAM di PC GPU lewat `gpu_run.ps1`. |
+| ML-03 | Belum mulai | Kode pelatihan siap (`training/scripts/e3_train.py train`) | Berjalan otomatis di `gpu_run.ps1` setelah ML-02 lulus. |
 | ML-04 | Belum mulai | — | — |
 | ML-05 | Belum mulai | — | — |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-06 · ML-02 · Konfigurasi E3 dikunci dan anggaran token diukur di laptop
+
+- **Keputusan Darel:**
+  - Sampling natural: setiap epoch memakai semua 4.050 sampel unik tepat sekali, diacak dengan seed 3407, tanpa upsampling atau pembobotan sumber.
+  - Anggaran 2 epoch.
+  - Checkpoint dipilih dari rata-rata makro NLL valid per sumber.
+  - ML-01 → ML-02 → ML-03 dijalankan sekali jalan di PC GPU.
+- **Konfigurasi terkunci** [`training/configs/e3.json`](../../training/configs/e3.json):
+  - Model: Qwen3-4B-Instruct-2507 @ `cdbee75f…`, 4-bit.
+  - Loss pada isi semua giliran assistant ditambah `<|im_end|>`.
+  - LoRA r16/α16/dropout 0 di semua proyeksi linear.
+  - lr 2e-4 linear, warmup 3%, AdamW 8-bit, max_grad_norm 1,0, batch efektif 16, max_seq_len 2048, seed 3407.
+  - Tangga micro-batch 4×4 → 2×8 → 1×16. Batch efektif tetap 16, sehingga semantik konfigurasi tidak berubah bila VRAM kurang.
+  - Validasi dan checkpoint setiap 50 langkah.
+- **Rencana token** [`training/audit/ML-02-plan.json`](../../training/audit/ML-02-plan.json), dari `ml02_plan.py` pada data-v1.0 hasil pembuatan ulang di laptop. Status **LULUS**:
+  - SHA tokenizer dan keempat berkas train/valid sama dengan lock. Jumlah baris sesuai lock.
+  - 0 baris terpotong dan 0 token batas.
+  - Per epoch: token target NPC 794.625 dan LIGHT 305.130.
+  - Anggaran 2 epoch: 2.199.510 token target (NPC 72,25%, LIGHT 27,75%) dan 5.092.952 token forward.
+  - 508 langkah optimizer untuk setiap anak tangga, dengan setiap sampel dilihat 2×.
+  - Token target valid: NPC 98.355 dan LIGHT 19.685.
+- **E0:** base yang sama tanpa pelatihan. NLL valid E0 dihitung di awal ML-03 (LoRA B = 0) dan diverifikasi ulang dengan base yang dimuat sendiri.
+- **Test:** kode menolak berkas test (`e3_common.load_split` hanya menerima `train`/`valid`, dan konfigurasi dengan nama berkas `test` ditolak).
+- **Orkestrator** `training/gpu_run.ps1` menggantikan `gpu_ml01.ps1`. Isinya penerimaan data, ML-01, ML-02 (cek ulang rencana dan kelayakan VRAM serta throughput), dan ML-03 (latih, pilih checkpoint, verifikasi muat ulang E0/E3). Progres diisi otomatis dan setiap tugas di-commit terpisah.
+- **Hasil tes:** 33/33 tes tanpa GPU lulus, dan parser PowerShell memberi 0 error.
+- **Langkah berikut:** jalankan `training\gpu_run.ps1 -Commit -Push` di PC GPU.
 
 ### 2026-12-06 · ML-01 · Kode smoke run dan lingkungan GPU portabel
 
@@ -34,7 +61,7 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
   - `smoke_qlora.py` tanpa torch menulis laporan `status: error` dan keluar dengan kode bukan nol.
   - Ditemukan dan ditangani: driver NVIDIA 617 mencetak `CUDA UMD Version`, bukan `CUDA Version`.
 - **Pembaruan:** branch `darel/ml-01-gpu` sudah di-push ke origin. Ditambahkan `gpu_ml01.ps1` dan `report_ml01.py` agar seluruh ML-01 di PC GPU berjalan dengan satu perintah, termasuk penerimaan data dan pencatatan progres.
-- **Langkah berikut:** jalankan `gpu_ml01.ps1 -Commit -Push` di mesin GPU. Skrip mengisi GPU, driver, konfigurasi efektif, puncak VRAM, dan hasil pengulangan di sini secara otomatis, lalu meng-commit `env/lock/windows-<indeks>.txt`. Jika OOM, ulangi dengan konfigurasi lebih ringan; argumennya tercatat di konfigurasi efektif. Setelah itu buka PR.
+- **Langkah berikut:** jalankan `gpu_ml01.ps1 -Commit -Push` di mesin GPU (kemudian diganti `gpu_run.ps1`, lihat entri ML-02 di atas). Skrip mengisi GPU, driver, konfigurasi efektif, puncak VRAM, dan hasil pengulangan di sini secara otomatis, lalu meng-commit `env/lock/windows-<indeks>.txt`. Jika OOM, ulangi dengan konfigurasi lebih ringan; argumennya tercatat di konfigurasi efektif. Setelah itu buka PR.
 
 ### 2026-12-06 · DATA-04 · Verifikasi data-v1.0 di laptop (sebelum penerimaan di mesin GPU)
 
