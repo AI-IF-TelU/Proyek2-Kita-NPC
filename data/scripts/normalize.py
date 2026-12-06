@@ -10,21 +10,21 @@ Percakapan disimpan utuh; pemilihan token assistant untuk loss ditentukan saat t
 
     data/.venv/Scripts/python -I data/scripts/normalize.py [npc_v2] [light]   # tanpa argumen: keduanya
 LIGHT hanya diolah lokal (keputusan tim): keluarannya tidak dibagikan lewat repo.
-Kode keluar 1 jika checksum tidak cocok atau keluaran gagal validasi. Keluaran ditulis ke
-berkas sementara, divalidasi, lalu diganti secara atomik; jika gagal, keluaran lama dan
-DATA-02-stats.json tidak diubah.
+Kode keluar 1 jika checksum tidak cocok, keluaran gagal validasi, atau terjadi error. Semua
+keluaran (JSONL tiap sumber + DATA-02-stats.json) disiapkan sebagai berkas sementara dan
+divalidasi; berkas lama baru diganti setelah semuanya lolos (lihat atomic.py). Jika satu
+gagal, tidak ada berkas yang berubah.
 """
 from __future__ import annotations
 
 import collections
 import json
-import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import atomic  # noqa: E402
 import audit_sources as a  # noqa: E402
-from validate import read_jsonl, validate_rows  # noqa: E402
 
 OUT_DIR = a.DATA_DIR / "processed"
 STATS_PATH = a.DATA_DIR / "audit" / "DATA-02-stats.json"
@@ -195,36 +195,6 @@ def check_raw(source_key: str, files: list[str]) -> bool:
     return ok
 
 
-def write_jsonl_atomic(path: Path, records: list[dict]) -> tuple[str | None, int]:
-    """Tulis ke berkas sementara, validasi isi di disk, lalu ganti `path` hanya jika lolos.
-
-    Kembalikan (sha256, 0) jika berhasil, atau (None, jumlah_ditolak) dan `path` tidak disentuh.
-    Daftar kosong dianggap gagal (review Darel, PR #3).
-    """
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    try:
-        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-            for r in records:
-                f.write(json.dumps(r, ensure_ascii=False) + "\n")
-        written = list(read_jsonl([tmp]))
-        rejected = len(validate_rows(written)) if written else 1
-        if rejected:
-            return None, rejected
-        sha = a.sha256_file(tmp)
-        os.replace(tmp, path)
-        return sha, 0
-    finally:
-        tmp.unlink(missing_ok=True)
-
-
-def finish(stats: dict, records: list[dict], name: str) -> dict:
-    sha, rejected = write_jsonl_atomic(OUT_DIR / f"{name}.jsonl", records)
-    stats["output"] = {"path": f"data/processed/{name}.jsonl", "sha256": sha} if sha else None
-    stats["validation_rejected"] = rejected
-    return stats
-
-
 def summarize(records: list[dict]) -> dict:
     lengths = collections.Counter(len(r["messages"]) for r in records)
     roles = collections.Counter(m["role"] for r in records for m in r["messages"])
@@ -247,17 +217,18 @@ def summarize(records: list[dict]) -> dict:
             "splits": dict(sorted(collections.Counter(r["split"] for r in records).items()))}
 
 
-def run_npc() -> dict | None:
+def run_npc() -> tuple[dict, list[dict]] | None:
+    """Normalisasi tanpa menulis apa pun; penulisan diatur main() untuk semua sumber sekaligus."""
     if not check_raw(NPC_KEY, [NPC_FILE]):
         return None
     with open(raw_path(NPC_KEY, NPC_FILE), encoding="utf-8") as f:
         raw_rows = [json.loads(line) for line in f if line.strip()]
     records, stats = normalize_npc(raw_rows)
     stats.update(summarize(records))
-    return finish(stats, records, "npc_v2")
+    return stats, records
 
 
-def run_light() -> dict | None:
+def run_light() -> tuple[dict, list[dict]] | None:
     import pyarrow.parquet as pq
 
     if not check_raw(LIGHT_KEY, list(LIGHT_FILES.values())):
@@ -265,35 +236,54 @@ def run_light() -> dict | None:
     rows = {s: pq.read_table(raw_path(LIGHT_KEY, f)).to_pylist() for s, f in LIGHT_FILES.items()}
     records, stats = normalize_light(rows)
     stats.update(summarize(records))
-    return finish(stats, records, "light")
+    return stats, records
 
 
 RUNNERS = {"npc_v2": run_npc, "light": run_light}
+NOTHING_CHANGED = "tidak ada berkas yang diubah (JSONL dan DATA-02-stats.json tetap versi lama)"
 
 
 def main(args: list[str]) -> int:
+    """Semua atau tidak sama sekali (review akhir Darel, PR #3).
+
+    Setiap JSONL dan statistik baru disiapkan sebagai berkas sementara dan divalidasi. Berkas lama
+    baru diganti setelah semua sumber lolos; jika satu gagal, tidak ada berkas yang berubah.
+    """
     targets = args or list(RUNNERS)
     if any(t not in RUNNERS for t in targets):
         print(f"sumber dikenal: {', '.join(RUNNERS)}")
         return 2
-    all_stats = json.loads(STATS_PATH.read_text(encoding="utf-8")) if STATS_PATH.exists() else {}
-    ok = True
-    for t in targets:
-        stats = RUNNERS[t]()
-        if stats is None:
-            ok = False
-            continue
-        all_stats[t] = stats
-        ok &= stats["validation_rejected"] == 0
-        print(json.dumps({t: stats}, ensure_ascii=False, indent=2))
-    if not ok:
-        # Keluaran lama dan statistiknya dibiarkan utuh agar tetap konsisten.
-        print("GAGAL: keluaran dan DATA-02-stats.json tidak diubah")
+    staged: list[tuple[Path, Path]] = []
+    failed: list[str] = []
+    try:
+        all_stats = json.loads(STATS_PATH.read_text(encoding="utf-8")) if STATS_PATH.exists() else {}
+        for t in targets:
+            result = RUNNERS[t]()
+            if result is None:
+                failed.append(f"{t} (checksum data mentah tidak cocok/hilang)")
+                continue
+            stats, records = result
+            out = OUT_DIR / f"{t}.jsonl"
+            tmp, sha, rejected = atomic.stage_jsonl(out, records)
+            stats["output"] = {"path": f"data/processed/{t}.jsonl", "sha256": sha} if sha else None
+            stats["validation_rejected"] = rejected
+            print(json.dumps({t: stats}, ensure_ascii=False, indent=2))
+            if tmp is None:
+                failed.append(f"{t} ({rejected} baris ditolak validator atau keluaran kosong)")
+                continue
+            staged.append((tmp, out))
+            all_stats[t] = stats
+        if failed:
+            atomic.discard(tmp for tmp, _ in staged)
+            print(f"GAGAL: {'; '.join(failed)}. {NOTHING_CHANGED}")
+            return 1
+        staged.append((atomic.stage_text(STATS_PATH, atomic.dump_json(all_stats)), STATS_PATH))
+        atomic.commit_all(staged)  # rollback sendiri jika gagal di tengah
+    except Exception as e:  # noqa: BLE001 - pesan jelas, bukan traceback
+        atomic.discard(tmp for tmp, _ in staged)
+        print(f"GAGAL: {type(e).__name__}: {e}. {NOTHING_CHANGED}")
         return 1
-    tmp = STATS_PATH.with_name(STATS_PATH.name + ".tmp")
-    tmp.write_text(json.dumps(all_stats, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-                   encoding="utf-8", newline="\n")
-    os.replace(tmp, STATS_PATH)
+    print("BERHASIL: diganti " + ", ".join(str(dst.name) for _, dst in staged))
     return 0
 
 

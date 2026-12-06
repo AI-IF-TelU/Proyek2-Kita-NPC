@@ -261,4 +261,301 @@ di PR #3). Buat rencana dulu dan tunggu persetujuanku. Jangan push sebelum aku
 setujui.
 ```
 
+## 2026-12-06 · DATA-02 · Commit atomik semua sumber (review akhir Darel di PR #3)
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code). Model Claude Opus 5.5.
+- Tindakan AI yang benar-benar dilakukan:
+  - Menyusun rencana dalam plan mode dan menunggu persetujuan.
+  - Memperbarui `main` lokal dan membuat branch `dianne/data-03-split`.
+  - Menulis tes reproduksi lebih dulu dan menjalankannya pada skrip lama.
+  - Memperbaiki `normalize.py` dan menambah `atomic.py`.
+  - Menjalankan ulang semua pemeriksaan.
+  - Memperbarui laporan, progres, dan log.
+- File repo yang diubah:
+  - `data/scripts/atomic.py` (baru):
+    - `stage_jsonl` menulis `.tmp`, membaca ulang, dan memvalidasi. Hasil kosong dianggap gagal. Fungsi ini juga menerima `extra_check` opsional.
+    - `stage_text`, `dump_json`, `discard`.
+    - `commit_all` mengganti semua berkas dengan backup `.bak`, dan melakukan rollback jika ada yang gagal.
+  - `data/scripts/normalize.py`:
+    - `run_npc`/`run_light` mengembalikan `(stats, records)` tanpa menulis.
+    - `main` men-stage semua JSONL dan statistik, lalu baru menjalankan `commit_all` setelah semua lolos.
+    - Pesan CLI menyebut sumber yang gagal dan menyatakan "tidak ada berkas yang diubah". Exception menghasilkan exit 1 dengan pesan.
+    - `write_jsonl_atomic` dan `finish` dihapus.
+  - `data/tests/test_normalize.py`:
+    - Kelas `MultiSourceAtomic` (5 tes) dengan fixture mentah sintetis, termasuk parquet LIGHT sintetis di tempdir.
+    - `AtomicWrite` disesuaikan dengan `atomic.stage_jsonl`/`commit_all`, dan ditambah tes `extra_check`.
+  - `data/audit/DATA-02-normalisasi.md`: status Selesai dan bagian "Temuan 3".
+- Tes yang dijalankan:
+  - `MultiSourceAtomic` pada skrip lama (tes ditulis sebelum perbaikan): `Ran 20 tests … FAILED (failures=4)`. Kasus yang gagal: `test_npc_ok_light_fails`, `test_npc_fails_light_ok`, `test_raw_checksum_fails_for_one_source`, dan `test_replace_failure_rolls_back`. `test_both_ok_stats_match_files` sudah lulus di kode lama.
+  - Sesudah perbaikan, `python -I -m unittest discover -s data/tests`: `Ran 52 tests … OK`.
+  - `normalize.py` dua kali: exit 0. SHA-256 `light.jsonl` `8c052c04…28d0`, `npc_v2.jsonl` `92005db8…ad7e`, dan `DATA-02-stats.json` `d57ff6cc…7f2c` sama pada kedua run dan sama dengan sebelum perbaikan. Blob Git statistik sama dengan `HEAD`.
+  - `validate.py` pada keluaran: 20.982 baris, 0 ditolak, exit 0.
+  - `check_no_light_text.py` pada berkas yang diubah: bersih, dan kontrol positif terdeteksi.
+- Commit kode terverifikasi: `f5c4e8cce2407f6e3f988b36e98fa6b43be04fbc` (`fix(data): commit atomik semua keluaran normalize (DATA-02)`) di branch `dianne/data-03-split`. Author dan committer: Dianne. Sudah di-push, [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4).
+
+### Prompt asli tersanitasi
+
+```text
+Saya Dianne, Data Engineer. Kerjakan DATA-03 (Bersihkan kebocoran dan bentuk
+split) sesuai docs/tugas/dianne.md, ditambah satu perbaikan DATA-02 yang diminta
+Darel.
+
+Baca AGENTS.md, docs/KONTRAK.md, docs/log-ai/README.md, bagian data di
+docs/RANCANGAN.md, docs/tugas/darel.md, docs/tugas/yasser.md,
+data/audit/DATA-01-audit.md, dan data/audit/DATA-02-normalisasi.md.
+Jika kebutuhan Darel atau Yasser memengaruhi cara split dibuat, sebutkan di rencana.
+
+Sebelum mulai, cek git status, branch aktif, dan isi folder data/.
+PR #3 (DATA-02) sudah di-merge ke main. Perbarui main lokal, lalu buat branch
+DATA-03 dari main sesuai aturan repo.
+
+BAGIAN A · Perbaikan DATA-02 (diminta Darel di review akhir PR #3, dikerjakan
+di branch DATA-03 sebagai commit terpisah dengan ID DATA-02):
+- Masalah: perintah default normalize.py yang memproses dua sumber sekaligus tidak
+  atomik sebagai satu kesatuan. Jika NPC v2 lolos lalu LIGHT gagal, npc_v2.jsonl
+  sudah terganti, tapi DATA-02-stats.json masih memuat checksum lama, dan pesan
+  CLI salah (sekitar baris 274–296).
+- Perbaikan: siapkan dan validasi semua keluaran sementara (JSONL tiap sumber +
+  statistik). Ganti file lama hanya setelah semuanya lolos. Jika satu gagal,
+  tidak ada file yang berubah. Pesan CLI harus sesuai kenyataan.
+- Tes (gagal di kode sekarang, lulus setelah perbaikan): NPC lolos/LIGHT gagal,
+  NPC gagal/LIGHT lolos, keduanya lolos. Cek juga jalur lain yang bisa membuat
+  hasil dan statistik tidak cocok. SHA-256 keluaran yang sah tidak boleh berubah.
+- Catat di laporan DATA-02 (revisi setelah review PR #3). Di progres, ubah status
+  DATA-02 menjadi selesai (istilah resmi) dan catat perbaikan ini.
+
+BAGIAN B · DATA-03
+[bagian B dicatat lengkap di entri DATA-03]
+
+Cara kerja: kerjakan Bagian A dulu, tunjukkan hasilnya, baru Bagian B. Sebutkan
+tes yang akan membuktikan hasil, buat rencana dulu dan tunggu persetujuanku.
+Jalankan, tunjukkan hasil dan statistiknya, dan jangan commit sebelum aku setujui.
+```
+
+## 2026-12-06 · DATA-03 · Split bebas kebocoran
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code). Model Claude Opus 5.5.
+- Tindakan AI yang benar-benar dilakukan:
+  - Analisis kelayakan baca-saja di plan mode, yang menemukan perspektif ganda LIGHT dan nama NPC yang terpotong.
+  - Menyusun rencana, menanyakan penanganan +1 baris NPC, dan menunggu persetujuan.
+  - Memasang `tokenizers` di `data/.venv` dan mengambil revisi Qwen dari HF.
+  - Menulis skrip, tes, dan laporan, lalu menjalankan split dua kali dan semua pemeriksaan.
+  - Setelah run pertama, prioritas setting juga diterapkan ke valid, karena overlap setting valid–test (28) ternyata mudah dihindari.
+  - Atas permintaan lanjutan, tiga hal ditambahkan:
+    - Hitungan token pasti per percakapan dengan chat template Qwen (`render_chat`) dan jumlah percakapan di atas 2.048 token.
+    - Klasifikasi 46 pasangan dialog mirip lainnya (`other_dialog_pairs`).
+    - Catatan proporsi token untuk Darel di serah terima.
+  - Kecocokan `render_chat` diverifikasi dengan template Jinja asli. Jinja2 dipasang sementara di `data/.venv` lalu dicopot, dan tidak masuk requirements.
+- File repo yang diubah:
+  - `data/scripts/split.py` (baru):
+    - Verifikasi input (SHA DATA-02, validator, tipe, dan format `system`).
+    - Fitur persona, dialog, dan ucapan, serta kriteria K1–K6.
+    - Kelompok karakter NPC dengan subset-sum, dan seleksi LIGHT di dalam split resmi dengan dedup serta pemblokiran.
+    - Audit ulang atas keluaran final.
+    - Token Qwen pada `QWEN_REVISION` yang dikunci.
+    - Manifest dan statistik ditulis semua atau tidak sama sekali melalui `atomic.py`.
+  - `data/scripts/validate.py`: `expected_split`, `final_split_errors`, dan opsi `--final`. Skema tidak berubah.
+  - `data/tests/test_split.py` (baru): 24 tes dengan fixture sintetis.
+  - `data/.gitignore`: `splits/`.
+  - `data/requirements-audit.txt`: `tokenizers==0.23.3`.
+  - `data/audit/DATA-03-split.md`, `DATA-03-manifest.json`, `DATA-03-stats.json`: laporan dan keluaran tanpa teks data.
+  - `data/audit/DATA-02-normalisasi.md`: catatan silang tentang 9.318 pasangan perspektif ganda.
+- Tes yang dijalankan:
+  - `python -I -m unittest discover -s data/tests`: `Ran 76 tests … OK`. Sebelum tambahan lanjutan hasilnya 75 tes OK.
+  - `split.py` dua kali: exit 0, dan SHA-256 6 JSONL, manifest `efd9e127…`, serta statistik `d64196ff…` identik (`diff` kosong). Keenam JSONL sama dengan run sebelum tambahan, yang menghasilkan manifest `162bd8b0…`.
+  - Verifikasi `render_chat` terhadap `chat_template` Jinja di `tokenizer_config.json` (revisi `cdbee75f…`): 4.726 baris, 0 berbeda.
+  - Token: 0 percakapan melebihi 2.048 token di setiap sumber dan split, dengan maksimum 1.700.
+  - `validate.py --final data/splits/*.jsonl`: 4.726 baris, 0 ditolak, exit 0.
+  - `check_no_light_text.py` pada `data/audit/*`, `data/scripts/*.py`, dan `data/tests/*`: bersih, dan kontrol positif terdeteksi.
+  - `git check-ignore data/splits/npc_v2_train.jsonl`: diabaikan oleh `data/.gitignore`.
+- Commit kode terverifikasi: `582260069ce426fe879544fd208817b742afb46b` (`feat(data): bentuk split bebas kebocoran (DATA-03)`) di branch `dianne/data-03-split`. Author dan committer: Dianne. Sudah di-push, [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4).
+
+### Prompt asli tersanitasi
+
+Prompt pertama sama dengan entri DATA-02 di atas. Bagian B yang di sana diganti penanda dicatat di bawah ini, diikuti jawaban dan prompt lanjutan.
+
+```text
+BAGIAN B · DATA-03
+Catatan review Darel di PR #3:
+- Membuang enam pasangan LIGHT di DATA-02 belum membuktikan split bebas
+  kebocoran. Cek lagi persona berulang dan dialog mirip antarsplit sebelum
+  mengunci data.
+- 430 baris LIGHT yang hanya berisi system → assistant (pembuka NPC): jangan
+  dibuang dan jangan tambahkan pesan pemain palsu. Tandai supaya bisa dipisahkan
+  dari evaluasi yang mengharuskan pemain sudah bicara.
+
+Pelajaran dari review DATA-02 yang harus diterapkan sejak awal:
+- Semua keluaran (JSONL split tiap sumber, manifest, statistik) disiapkan dan
+  divalidasi sebagai file sementara, lalu file lama diganti hanya setelah SEMUA
+  lolos (semua atau tidak sama sekali). Buat tes untuk kasus satu bagian gagal.
+- Input kosong, salah tipe, atau tidak lengkap harus gagal dengan pesan jelas dan
+  exit 1, bukan crash. Buat tes untuk kasus-kasus ini.
+
+Batasan skema (validate.py):
+- Setiap baris wajib berisi tepat 6 field (example_id, source, conversation_id,
+  split, messages, provenance), dan provenance tepat 6 key. Jangan menambah field
+  atau key baru. Simpan penanda tambahan (misalnya baris pembuka NPC) di manifest
+  berdasarkan example_id. Jika menurutmu skema memang harus diubah, berhenti dan
+  tanya aku dulu, karena skema dipakai Darel dan Yasser.
+- Nilai split final: train / valid / test. Setelah DATA-03 tidak boleh ada baris
+  "unassigned", dan setiap file split hanya berisi baris split-nya sendiri.
+  Tambahkan pengecekan dan tes untuk ini. Validasi semua file split bersamaan
+  supaya example_id yang sama di dua split terdeteksi.
+
+Yang diminta:
+- Input: data/processed/ dari DATA-02. Verifikasi SHA-256-nya cocok dengan
+  DATA-02 (npc_v2.jsonl 92005db8…, light.jsonl 8c052c04…) sebelum membagi.
+  Jika tidak cocok, buat ulang dengan normalize.py lalu cek lagi.
+- NPC v2: kelompokkan per nama karakter yang dinormalisasi (perbaiki nama terpotong
+  seperti "Rocky (K"), lalu bagi per kelompok supaya satu karakter hanya ada di
+  satu split. Target 1.350/169/169. Kelebihan dari kelompok yang dipilih untuk
+  test/valid dibuang, tidak boleh dipindah ke train.
+- LIGHT: jaga batas split resmi, jadi split final sama dengan split asalnya
+  (nyatakan ini di manifest). Pilih sampel di dalam batas itu supaya teks persona
+  yang sama atau mirip tidak muncul di lebih dari satu split. Overlap setting
+  cukup diukur dan dilaporkan (bukan syarat mutlak), kecuali mudah dihindari
+  tanpa mengorbankan target. Target 2.700/169/169.
+- Periksa duplikat dan dialog mirip (duplikat dekat), di dalam satu sumber maupun
+  lintas sumber, termasuk persona mirip. Catat metode, kriteria, dan ambangnya.
+- Seed tercatat. Menjalankan ulang dengan input dan seed yang sama harus
+  menghasilkan split yang byte-identik.
+- Manifest: SHA-256 input dan output, angka aktual per sumber dan split, seed,
+  daftar ID per split, daftar ID baris pembuka NPC, kriteria overlap yang dicek,
+  dan alasan setiap deviasi dari target.
+- Jika memungkinkan, hitung token assistant per sumber dan split dengan tokenizer
+  Qwen/Qwen3-4B-Instruct-2507 pada revisi yang dikunci, untuk bahan anggaran token
+  Darel. Jika tidak memungkinkan, jelaskan alasannya dan laporkan ukuran pengganti.
+- Audit overlap: buktikan tidak ada overlap untuk kriteria yang dicatat.
+- Laporan data/audit/DATA-03-split.md.
+
+Jika target tidak bisa tercapai tepat, jelaskan deviasinya dan berhenti untuk
+konfirmasiku sebelum melanjutkan.
+
+Jalur tulis: data/** serta docs/progres/dianne.md dan docs/log-ai/dianne.md.
+File split JSONL ditulis ke folder yang diabaikan Git. Yang di-commit hanya skrip,
+tes, manifest/statistik tanpa teks data, dan laporan. Pastikan
+check_no_light_text.py bersih.
+
+Commit: satu commit fix untuk Bagian A (ID DATA-02), satu commit feat untuk
+Bagian B (ID DATA-03). Setelah aku setujui: push, buat PR, lalu satu commit docs
+yang mencatat hash dan tautan PR sekaligus, sesuai docs/log-ai/README.md.
+```
+
+```text
+[Jawaban pilihan atas pertanyaan NPC +1] Buang 1, train 1.350
+```
+
+```text
+Rencana disetujui dengan dua tambahan:
+1. Laporan DATA-02 masih menyebut 6 duplikat perspektif. Tambahkan catatan di
+   DATA-02-normalisasi.md (bagian revisi) bahwa DATA-03 menemukan 9.104 pasangan
+   perspektif ganda di dalam split dan menanganinya dengan dedup, supaya kedua
+   laporan konsisten.
+2. Kunci revisi tokenizer Qwen: setelah diambil pertama kali, tulis SHA revisinya
+   sebagai konstanta di skrip dan catat di manifest/stats, supaya angka token
+   tetap sama saat dijalankan ulang. Catat juga bahwa Darel perlu mencocokkannya
+   dengan revisi model di ML-01.
+Perbarui rencananya, lalu lanjutkan.
+```
+
+```text
+Bagian A oke. Silakan buat commit A, lalu lanjut ke Bagian B sesuai rencana.
+Pastikan DATA-02-stats.json yang hanya beda akhir baris tidak ikut di-commit.
+```
+
+```text
+Laporan DATA-03 sudah bagus. Sebelum commit B, tambahkan:
+1. Hitung pasti jumlah percakapan yang total tokennya (semua pesan + template chat
+   Qwen) melebihi 2.048 token, per sumber dan split, karena rancangan training
+   memakai max sequence 2.048. Tulis hasilnya eksplisit di laporan.
+2. Di bagian "Serah terima", tulis jelas untuk Darel bahwa NPC menyumbang sekitar
+   73% token assistant train walau barisnya 33%, dan bahwa anggaran/proporsi token
+   adalah keputusan training (ML-02), bukan diubah di DATA-03.
+3. Laporan menyebut 9.318 pasangan dialog mirip di LIGHT dan 9.364 di kedua sumber.
+   Jelaskan 46 pasangan sisanya (di NPC v2?): di mana, kenapa mirip, dan bagaimana
+   ditangani (misalnya berada di kelompok karakter yang sama).
+Jalankan ulang pemeriksaan yang terdampak, tunjukkan hasilnya, lalu tunggu
+persetujuanku sebelum commit B.
+```
+
+## 2026-12-06 · DATA-03 · Audit akhir K4/K5 lengkap (review Darel di PR #4)
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code). Model Claude Opus 5.5.
+- Tindakan AI yang benar-benar dilakukan:
+  - Mengukur audit lengkap pada split final secara baca-saja.
+  - Menyusun rencana dan menunggu persetujuan.
+  - Menulis tes regresi lebih dulu dan menjalankannya pada audit lama.
+  - Mengimplementasikan audit lengkap, menjalankan ulang semua pemeriksaan, dan memperbarui laporan, progres, dan log.
+- File repo yang diubah:
+  - `data/scripts/split.py`:
+    - `exhaustive_pairs` (baru) menghitung Jaccard semua shingle dengan batas rasio ukuran yang eksak.
+    - `audit` memakainya untuk K4/K5, termasuk pasangan di dalam split dan daftar ID pasangan di dalam split.
+    - `CRITERIA` diperbarui: `candidate_search` hanya untuk seleksi, `final_audit` baru, dan `K5_dialog_near` diperjelas.
+  - `data/tests/test_split.py`: kelas `ExhaustiveAudit` (4 tes, fixture sintetis).
+  - `data/audit/DATA-03-manifest.json`: hanya teks kriteria yang berubah.
+  - `data/audit/DATA-03-stats.json`: hanya bagian `audit` yang berubah.
+  - `data/audit/DATA-03-split.md`: kriteria, dua tahap pengecekan, hasil audit lengkap, dan koreksi klaim "0 di dalam split".
+- Tes yang dijalankan:
+  - `ExhaustiveAudit` pada audit lama (tes ditulis sebelum perbaikan): `Ran 27 tests … FAILED (failures=3)`, `AssertionError: 0 != 1` untuk pasangan dialog, persona, dan di dalam split.
+  - Setelah perbaikan: `python -I -m unittest discover -s data/tests` menghasilkan `Ran 80 tests … OK`.
+  - `split.py` dua kali: exit 0, dan SHA-256 6 JSONL, manifest `ff7450f2…`, serta statistik `c3f895fc…` identik. Keenam JSONL sama dengan run sebelum revisi.
+  - Audit lengkap: 0 pasangan K4/K5 antarsplit, dan 1 pasangan K5 di dalam valid (`light:valid:00044` ↔ `00045`, Jaccard 0,507). Pada pasangan itu, pencarian cepat melewatkan 1 dari 37 shingle bersama, sehingga Jaccard terhitung 0,486.
+  - `validate.py --final data/splits/*.jsonl`: 4.726 baris, 0 ditolak.
+  - `check_no_light_text.py`: bersih.
+- Commit kode terverifikasi: `f7039908b369008ba15460bfb4c75fd50c024ee7` (`fix(data): audit K4/K5 lengkap tanpa melewati shingle (DATA-03)`) di branch `dianne/data-03-split`. Author dan committer: Dianne. Sudah di-push, [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4).
+
+### Prompt asli tersanitasi
+
+```text
+Saya Dianne, Data Engineer. Revisi DATA-03 berdasarkan review Darel di PR #4,
+di branch dianne/data-03-split (jangan buat branch baru).
+
+Review Darel: satu revisi wajib, yaitu audit kemiripan persona dan dialog
+antarsplit (K4–K5). Indeks terbalik yang melewati shingle yang muncul di lebih
+dari 50 dokumen bisa melewatkan pasangan mirip yang shingle-nya sebagian besar
+umum. Darel menemukan pasangan dengan Jaccard 0,67 yang lolos.
+
+Yang diminta:
+1. Audit final K4 dan K5 menghitung Jaccard dari SEMUA shingle (tanpa ada yang
+   dilewati) untuk setiap pasangan baris yang berada di split berbeda, termasuk
+   lintas sumber. Pencarian cepat boleh tetap dipakai saat memilih sampel, tapi
+   tidak boleh menjadi satu-satunya pengecekan akhir.
+2. Tes regresi: buat pasangan sintetis dengan Jaccard sekitar 0,67 yang shingle-
+   nya sebagian besar umum (muncul di banyak dokumen), sehingga lolos dari indeks
+   lama. Audit baru harus menandainya jika berada di split berbeda. Tes ini harus
+   gagal di kode sekarang dan lulus setelah perbaikan.
+3. Jalankan ulang audit pada split final. Jika ada benturan, perbaiki split
+   (tetap deterministik dan tetap memenuhi target), lalu perbarui manifest,
+   checksum, statistik, dan laporan. Jika tidak ada, jangan ubah split; cukup
+   catat hasil audit baru.
+4. Laporkan juga (tanpa wajib mengubah) apakah audit lengkap menemukan pasangan
+   mirip di dalam split yang sama yang terlewat oleh dedup.
+5. Perbaikan penulisan file (atomic.py, normalize.py) jangan diubah.
+
+Perbarui bagian kriteria dan bukti di DATA-03-split.md (jelaskan bahwa audit
+akhir kini lengkap), progres, dan log AI (sebutkan review Darel di PR #4).
+Jalankan semua tes, split.py dua kali (determinisme), validate.py --final, dan
+check_no_light_text.py.
+
+Commit: satu commit fix (ID DATA-03). Setelah aku setujui: push, lalu satu commit
+docs yang mencatat hash-nya. Buat rencana dulu dan tunggu persetujuanku. Jangan
+push sebelum aku setujui.
+```
+
+```text
+Rencana disetujui, dengan catatan:
+1. Jangan ubah split. Pasangan light:valid:00044 ↔ 00045 cukup dilaporkan,
+   sesuai instruksi Darel (split hanya diubah jika ada benturan antarsplit).
+2. Laporan DATA-03 sebelumnya menulis K5 "0 di dalam split". Koreksi semua
+   tempat yang menyatakan itu (laporan, statistik, manifest jika ada) supaya
+   sesuai hasil audit lengkap: 1 pasangan di dalam valid, dilaporkan, tidak
+   diubah. Jelaskan juga bahwa dedup di dalam split memakai pencarian cepat,
+   sedangkan audit akhir lengkap.
+3. Jalan pintas rasio ukuran boleh dipakai, dan catat alasannya di kriteria.
+Silakan jalankan.
+```
+
 [Checklist Dianne](../tugas/dianne.md) · [Progres Dianne](../progres/dianne.md)
