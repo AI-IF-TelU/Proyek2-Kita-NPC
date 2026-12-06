@@ -7,3 +7,5 @@ processed/
 __pycache__/
 *.parquet
 *.arrow
+# Split final berisi teks data (DATA-03).
+splits/

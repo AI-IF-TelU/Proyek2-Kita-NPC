@@ -6,12 +6,43 @@ Baseline 5 Desember 2026. Periksa sumber, versi, dan izin penggunaan data.
 | --- | --- | --- | --- |
 | DATA-01 | Selesai | [Laporan audit](../../data/audit/DATA-01-audit.md) · [inventaris](../../data/audit/source_inventory.json) · commit `8526335` · [PR #2](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/2) ditinjau Darel dan di-merge ke `main` (`aa51ae6`) | Penghambat izin LIGHT **sudah diputuskan** (keputusan Darel, 2026-12-06): LIGHT dicoba digabung dan diolah lokal saja. Lihat riwayat DATA-02. |
 | DATA-02 | Selesai | [Laporan normalisasi](../../data/audit/DATA-02-normalisasi.md) · [statistik](../../data/audit/DATA-02-stats.json) · commit `0b9cbfc`, `5046d80` · [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) ditinjau Darel dan di-merge ke `main` (`0629d73`) · perbaikan atomik dari review akhir di branch `dianne/data-03-split` (belum dikomit) | Catatan untuk Darel, Yasser, Debby, dan DATA-03 ada di laporan. |
-| DATA-03 | Belum mulai | — | — |
+| DATA-03 | Siap ditinjau | [Laporan split](../../data/audit/DATA-03-split.md) · [manifest](../../data/audit/DATA-03-manifest.json) · [statistik](../../data/audit/DATA-03-stats.json) · branch `dianne/data-03-split` (belum dikomit) | Semua target tercapai tepat dan audit K1–K6 = 0. Revisi tokenizer Qwen perlu dicocokkan Darel dengan ML-01. Penguncian dan serah terima di DATA-04. |
 | DATA-04 | Belum mulai | — | — |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-06 · DATA-03 · Bersihkan kebocoran dan bentuk split
+
+- **Masukan:**
+  - `data/processed/` dari DATA-02. SHA-256 cocok (`npc_v2` `92005db8…`, `light` `8c052c04…`).
+  - Catatan review Darel di PR #3: cek ulang persona berulang dan dialog mirip antarsplit, serta tandai 430 baris pembuka LIGHT tanpa membuang atau menambah pesan pemain.
+- **Keputusan:**
+  - Dianne:
+    - NPC train dipangkas dari 1.351 menjadi 1.350 dengan seed, dengan prioritas pada baris yang terpotong di DATA-02. Baris yang dibuang: `npc_v2:00956`.
+    - Kelompok karakter NPC memakai token pertama nama (konservatif).
+    - Setting LIGHT diukur, bukan syarat mutlak.
+    - Revisi tokenizer Qwen dikunci di skrip.
+  - Disetujui dalam rencana: LIGHT dibagi di dalam split resmi, dengan dedup perspektif ganda satu baris per kelompok.
+- **Hasil:**
+  - NPC 1.350 / 169 / 169 dan LIGHT 2.700 / 169 / 169, tepat sesuai target. Seed `20261206`.
+  - Audit K1–K6: 0 overlap lintas split dan lintas sumber.
+  - Overlap setting LIGHT 0 karena prioritas setting.
+  - Baris pembuka LIGHT 81 / 5 / 3 tercatat di `opening_only_ids`.
+  - Ditemukan 9.318 pasangan perspektif ganda LIGHT di dalam split resmi. Catatan silang sudah ditambahkan di laporan DATA-02.
+  - Token assistant per sumber dan split dihitung dengan Qwen revisi `cdbee75f…`. NPC menyumbang sekitar 73% token assistant train walaupun barisnya hanya 33%. Proporsi ini menjadi keputusan ML-02.
+  - Hitungan pasti dengan chat template Qwen: **0 percakapan melebihi 2.048 token** di semua sumber dan split. Percakapan terpanjang 1.700 token.
+  - Sisa 46 pasangan dialog mirip (di luar perspektif ganda) semuanya baris pembuka LIGHT yang identik dan pendek (1–5 kata). NPC v2 tidak punya pasangan dialog mirip. Semuanya ditangani dengan dedup dan pemblokiran antarsplit.
+- **Hasil tes:**
+  - `unittest` 76/76.
+  - `render_chat` cocok dengan template Jinja asli untuk 4.726 dari 4.726 baris (verifikasi sekali jalan).
+  - Dua kali run menghasilkan 6 JSONL, manifest, dan statistik yang byte-identik.
+  - `validate.py --final`: 4.726 baris, 0 ditolak.
+  - `check_no_light_text.py` bersih.
+  - `git check-ignore` memastikan `data/splits/` diabaikan.
+- **Handoff:** Darel perlu mencocokkan revisi tokenizer dengan revisi model di ML-01. Paket train/valid dan test diserahkan di DATA-04.
+- **Commit:** belum dikomit.
 
 ### 2026-12-06 · DATA-02 · Commit atomik semua sumber (review akhir Darel di PR #3)
 

@@ -1,0 +1,358 @@
+{
+  "audit": {
+    "checks": {
+      "K1_duplicate_content_sha256": 0,
+      "K1_duplicate_conversation_id": 0,
+      "K1_duplicate_example_id": 0,
+      "K2_npc_groups_cross_split": 0,
+      "K3_persona_exact_cross_split": 0,
+      "K4_persona_near_pairs_cross_split": 0,
+      "K4_persona_near_pairs_total": 0,
+      "K5_dialog_near_pairs_cross_source": 0,
+      "K5_dialog_near_pairs_cross_split": 0,
+      "K5_dialog_near_pairs_within_split": 0,
+      "K6_shared_utterances_cross_split": 0
+    },
+    "failed": [],
+    "reported_only": {
+      "light_character_name_shared": {
+        "train-test": 42,
+        "train-valid": 47,
+        "valid-test": 24
+      },
+      "light_character_name_unique": {
+        "test": 120,
+        "train": 552,
+        "valid": 121
+      },
+      "light_rows_with_character_name_seen_in_other_split": {
+        "test": 90,
+        "train": 692,
+        "valid": 93
+      },
+      "light_rows_with_setting_seen_in_other_split": {
+        "test": 0,
+        "train": 0,
+        "valid": 0
+      },
+      "light_setting_shared": {
+        "train-test": 0,
+        "train-valid": 0,
+        "valid-test": 0
+      },
+      "light_setting_unique": {
+        "test": 146,
+        "train": 281,
+        "valid": 146
+      }
+    }
+  },
+  "light": {
+    "blocked": {
+      "test": {},
+      "train": {
+        "K3_persona_exact": 1802,
+        "K5_dialog_near": 1
+      },
+      "valid": {
+        "K3_persona_exact": 58
+      }
+    },
+    "dedup_groups": {
+      "test": 1014,
+      "train": 8445,
+      "valid": 503
+    },
+    "rows_in": {
+      "test": 1965,
+      "train": 16351,
+      "valid": 977
+    },
+    "skipped_same_group": {
+      "test": 7,
+      "train": 1115,
+      "valid": 29
+    }
+  },
+  "messages_per_row": {
+    "light_test": {
+      "10": 1,
+      "12": 150,
+      "2": 3,
+      "4": 4,
+      "6": 4,
+      "8": 7
+    },
+    "light_train": {
+      "10": 33,
+      "12": 2446,
+      "2": 81,
+      "4": 52,
+      "6": 49,
+      "8": 39
+    },
+    "light_valid": {
+      "10": 2,
+      "12": 153,
+      "2": 5,
+      "4": 1,
+      "6": 4,
+      "8": 4
+    },
+    "npc_v2_test": {
+      "10": 1,
+      "16": 168
+    },
+    "npc_v2_train": {
+      "10": 1,
+      "16": 1349
+    },
+    "npc_v2_valid": {
+      "16": 169
+    }
+  },
+  "near_duplicates_in_inputs": {
+    "dialog_near_pairs_K5": 9364,
+    "light_two_perspective_pairs": 9318,
+    "other_dialog_near_pairs": {
+      "by_kind": {
+        "light:test-light:train|identik|pembuka|maks_3_kata": 1,
+        "light:train-light:train|identik|pembuka|maks_1_kata": 38,
+        "light:train-light:train|identik|pembuka|maks_2_kata": 1,
+        "light:train-light:train|identik|pembuka|maks_5_kata": 1,
+        "light:train-light:valid|identik|pembuka|maks_1_kata": 5
+      },
+      "total": 46
+    },
+    "persona_near_pairs_K4": 0
+  },
+  "npc": {
+    "dropped_excess": {
+      "test": [],
+      "valid": []
+    },
+    "dropped_train_trim": [
+      "npc_v2:00956"
+    ],
+    "groups_total": 85
+  },
+  "seed": 20261206,
+  "task": "DATA-03",
+  "tokenizer": {
+    "available": true,
+    "chat_template": "render_chat() = chat_template tokenizer_config.json tanpa tools/generation prompt",
+    "note": "Darel perlu mencocokkan revisi ini dengan revisi model di ML-01; jika berbeda, hitung ulang.",
+    "repo": "Qwen/Qwen3-4B-Instruct-2507",
+    "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "tokenizer_config_json_sha256": "a62ff0a2472a0fa1b8eaabcb57c59b58afa42a22831dc141400b6e0cf2b65ce3",
+    "tokenizer_json_sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+  },
+  "tokens": {
+    "light_test": {
+      "assistant_chars_total": 75176,
+      "assistant_content_tokens": {
+        "max": 95,
+        "mean": 19.36,
+        "median": 17.0,
+        "n": 956,
+        "p95": 42,
+        "total": 18508
+      },
+      "assistant_content_tokens_per_row": {
+        "max": 294,
+        "mean": 109.51,
+        "median": 97,
+        "n": 169,
+        "p95": 208,
+        "total": 18508
+      },
+      "assistant_content_tokens_total": 18508,
+      "assistant_messages": 956,
+      "assistant_words_total": 15022,
+      "conversation_tokens_per_row": {
+        "max": 707,
+        "mean": 373.79,
+        "median": 363,
+        "n": 169,
+        "p95": 569,
+        "total": 63170
+      },
+      "rows": 169,
+      "rows_over_2048_ids": [],
+      "rows_over_2048_tokens": 0,
+      "rows_over_4096_tokens": 0
+    },
+    "light_train": {
+      "assistant_chars_total": 1172706,
+      "assistant_content_tokens": {
+        "max": 136,
+        "mean": 18.91,
+        "median": 16,
+        "n": 15329,
+        "p95": 41,
+        "total": 289801
+      },
+      "assistant_content_tokens_per_row": {
+        "max": 374,
+        "mean": 107.33,
+        "median": 99.0,
+        "n": 2700,
+        "p95": 203,
+        "total": 289801
+      },
+      "assistant_content_tokens_total": 289801,
+      "assistant_messages": 15329,
+      "assistant_words_total": 235684,
+      "conversation_tokens_per_row": {
+        "max": 868,
+        "mean": 367.46,
+        "median": 362.0,
+        "n": 2700,
+        "p95": 534,
+        "total": 992136
+      },
+      "rows": 2700,
+      "rows_over_2048_ids": [],
+      "rows_over_2048_tokens": 0,
+      "rows_over_4096_tokens": 0
+    },
+    "light_valid": {
+      "assistant_chars_total": 76491,
+      "assistant_content_tokens": {
+        "max": 128,
+        "mean": 19.44,
+        "median": 17,
+        "n": 963,
+        "p95": 44,
+        "total": 18722
+      },
+      "assistant_content_tokens_per_row": {
+        "max": 415,
+        "mean": 110.78,
+        "median": 107,
+        "n": 169,
+        "p95": 213,
+        "total": 18722
+      },
+      "assistant_content_tokens_total": 18722,
+      "assistant_messages": 963,
+      "assistant_words_total": 15402,
+      "conversation_tokens_per_row": {
+        "max": 827,
+        "mean": 372.93,
+        "median": 369,
+        "n": 169,
+        "p95": 520,
+        "total": 63025
+      },
+      "rows": 169,
+      "rows_over_2048_ids": [],
+      "rows_over_2048_tokens": 0,
+      "rows_over_4096_tokens": 0
+    },
+    "max_seq_len_reference": 2048,
+    "npc_v2_test": {
+      "assistant_chars_total": 419659,
+      "assistant_content_tokens": {
+        "max": 167,
+        "mean": 72.47,
+        "median": 71,
+        "n": 1349,
+        "p95": 113,
+        "total": 97764
+      },
+      "assistant_content_tokens_per_row": {
+        "max": 936,
+        "mean": 578.49,
+        "median": 577,
+        "n": 169,
+        "p95": 745,
+        "total": 97764
+      },
+      "assistant_content_tokens_total": 97764,
+      "assistant_messages": 1349,
+      "assistant_words_total": 73780,
+      "conversation_tokens_per_row": {
+        "max": 1681,
+        "mean": 1157.16,
+        "median": 1162,
+        "n": 169,
+        "p95": 1379,
+        "total": 195560
+      },
+      "rows": 169,
+      "rows_over_2048_ids": [],
+      "rows_over_2048_tokens": 0,
+      "rows_over_4096_tokens": 0
+    },
+    "npc_v2_train": {
+      "assistant_chars_total": 3409746,
+      "assistant_content_tokens": {
+        "max": 195,
+        "mean": 72.6,
+        "median": 72,
+        "n": 10797,
+        "p95": 110,
+        "total": 783828
+      },
+      "assistant_content_tokens_per_row": {
+        "max": 968,
+        "mean": 580.61,
+        "median": 581.0,
+        "n": 1350,
+        "p95": 746,
+        "total": 783828
+      },
+      "assistant_content_tokens_total": 783828,
+      "assistant_messages": 10797,
+      "assistant_words_total": 594659,
+      "conversation_tokens_per_row": {
+        "max": 1700,
+        "mean": 1151.36,
+        "median": 1148.5,
+        "n": 1350,
+        "p95": 1393,
+        "total": 1554340
+      },
+      "rows": 1350,
+      "rows_over_2048_ids": [],
+      "rows_over_2048_tokens": 0,
+      "rows_over_4096_tokens": 0
+    },
+    "npc_v2_valid": {
+      "assistant_chars_total": 420845,
+      "assistant_content_tokens": {
+        "max": 166,
+        "mean": 71.75,
+        "median": 72.0,
+        "n": 1352,
+        "p95": 107,
+        "total": 97003
+      },
+      "assistant_content_tokens_per_row": {
+        "max": 871,
+        "mean": 573.98,
+        "median": 572,
+        "n": 169,
+        "p95": 730,
+        "total": 97003
+      },
+      "assistant_content_tokens_total": 97003,
+      "assistant_messages": 1352,
+      "assistant_words_total": 73575,
+      "conversation_tokens_per_row": {
+        "max": 1530,
+        "mean": 1145.24,
+        "median": 1133,
+        "n": 169,
+        "p95": 1338,
+        "total": 193545
+      },
+      "rows": 169,
+      "rows_over_2048_ids": [],
+      "rows_over_2048_tokens": 0,
+      "rows_over_4096_tokens": 0
+    },
+    "template_overhead_tokens_per_assistant_turn": 5
+  }
+}

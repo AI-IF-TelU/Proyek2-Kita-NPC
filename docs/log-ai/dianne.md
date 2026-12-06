@@ -333,4 +333,151 @@ tes yang akan membuktikan hasil, buat rencana dulu dan tunggu persetujuanku.
 Jalankan, tunjukkan hasil dan statistiknya, dan jangan commit sebelum aku setujui.
 ```
 
+## 2026-12-06 · DATA-03 · Split bebas kebocoran
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code). Model Claude Opus 5.5.
+- Tindakan AI yang benar-benar dilakukan:
+  - Analisis kelayakan baca-saja di plan mode, yang menemukan perspektif ganda LIGHT dan nama NPC yang terpotong.
+  - Menyusun rencana, menanyakan penanganan +1 baris NPC, dan menunggu persetujuan.
+  - Memasang `tokenizers` di `data/.venv` dan mengambil revisi Qwen dari HF.
+  - Menulis skrip, tes, dan laporan, lalu menjalankan split dua kali dan semua pemeriksaan.
+  - Setelah run pertama, prioritas setting juga diterapkan ke valid, karena overlap setting valid–test (28) ternyata mudah dihindari.
+  - Atas permintaan lanjutan, tiga hal ditambahkan:
+    - Hitungan token pasti per percakapan dengan chat template Qwen (`render_chat`) dan jumlah percakapan di atas 2.048 token.
+    - Klasifikasi 46 pasangan dialog mirip lainnya (`other_dialog_pairs`).
+    - Catatan proporsi token untuk Darel di serah terima.
+  - Kecocokan `render_chat` diverifikasi dengan template Jinja asli. Jinja2 dipasang sementara di `data/.venv` lalu dicopot, dan tidak masuk requirements.
+- File repo yang diubah:
+  - `data/scripts/split.py` (baru):
+    - Verifikasi input (SHA DATA-02, validator, tipe, dan format `system`).
+    - Fitur persona, dialog, dan ucapan, serta kriteria K1–K6.
+    - Kelompok karakter NPC dengan subset-sum, dan seleksi LIGHT di dalam split resmi dengan dedup serta pemblokiran.
+    - Audit ulang atas keluaran final.
+    - Token Qwen pada `QWEN_REVISION` yang dikunci.
+    - Manifest dan statistik ditulis semua atau tidak sama sekali melalui `atomic.py`.
+  - `data/scripts/validate.py`: `expected_split`, `final_split_errors`, dan opsi `--final`. Skema tidak berubah.
+  - `data/tests/test_split.py` (baru): 24 tes dengan fixture sintetis.
+  - `data/.gitignore`: `splits/`.
+  - `data/requirements-audit.txt`: `tokenizers==0.23.3`.
+  - `data/audit/DATA-03-split.md`, `DATA-03-manifest.json`, `DATA-03-stats.json`: laporan dan keluaran tanpa teks data.
+  - `data/audit/DATA-02-normalisasi.md`: catatan silang tentang 9.318 pasangan perspektif ganda.
+- Tes yang dijalankan:
+  - `python -I -m unittest discover -s data/tests`: `Ran 76 tests … OK`. Sebelum tambahan lanjutan hasilnya 75 tes OK.
+  - `split.py` dua kali: exit 0, dan SHA-256 6 JSONL, manifest `efd9e127…`, serta statistik `d64196ff…` identik (`diff` kosong). Keenam JSONL sama dengan run sebelum tambahan, yang menghasilkan manifest `162bd8b0…`.
+  - Verifikasi `render_chat` terhadap `chat_template` Jinja di `tokenizer_config.json` (revisi `cdbee75f…`): 4.726 baris, 0 berbeda.
+  - Token: 0 percakapan melebihi 2.048 token di setiap sumber dan split, dengan maksimum 1.700.
+  - `validate.py --final data/splits/*.jsonl`: 4.726 baris, 0 ditolak, exit 0.
+  - `check_no_light_text.py` pada `data/audit/*`, `data/scripts/*.py`, dan `data/tests/*`: bersih, dan kontrol positif terdeteksi.
+  - `git check-ignore data/splits/npc_v2_train.jsonl`: diabaikan oleh `data/.gitignore`.
+- Commit kode terverifikasi: **Belum dikomit**.
+
+### Prompt asli tersanitasi
+
+Prompt pertama sama dengan entri DATA-02 di atas. Bagian B yang di sana diganti penanda dicatat di bawah ini, diikuti jawaban dan prompt lanjutan.
+
+```text
+BAGIAN B · DATA-03
+Catatan review Darel di PR #3:
+- Membuang enam pasangan LIGHT di DATA-02 belum membuktikan split bebas
+  kebocoran. Cek lagi persona berulang dan dialog mirip antarsplit sebelum
+  mengunci data.
+- 430 baris LIGHT yang hanya berisi system → assistant (pembuka NPC): jangan
+  dibuang dan jangan tambahkan pesan pemain palsu. Tandai supaya bisa dipisahkan
+  dari evaluasi yang mengharuskan pemain sudah bicara.
+
+Pelajaran dari review DATA-02 yang harus diterapkan sejak awal:
+- Semua keluaran (JSONL split tiap sumber, manifest, statistik) disiapkan dan
+  divalidasi sebagai file sementara, lalu file lama diganti hanya setelah SEMUA
+  lolos (semua atau tidak sama sekali). Buat tes untuk kasus satu bagian gagal.
+- Input kosong, salah tipe, atau tidak lengkap harus gagal dengan pesan jelas dan
+  exit 1, bukan crash. Buat tes untuk kasus-kasus ini.
+
+Batasan skema (validate.py):
+- Setiap baris wajib berisi tepat 6 field (example_id, source, conversation_id,
+  split, messages, provenance), dan provenance tepat 6 key. Jangan menambah field
+  atau key baru. Simpan penanda tambahan (misalnya baris pembuka NPC) di manifest
+  berdasarkan example_id. Jika menurutmu skema memang harus diubah, berhenti dan
+  tanya aku dulu, karena skema dipakai Darel dan Yasser.
+- Nilai split final: train / valid / test. Setelah DATA-03 tidak boleh ada baris
+  "unassigned", dan setiap file split hanya berisi baris split-nya sendiri.
+  Tambahkan pengecekan dan tes untuk ini. Validasi semua file split bersamaan
+  supaya example_id yang sama di dua split terdeteksi.
+
+Yang diminta:
+- Input: data/processed/ dari DATA-02. Verifikasi SHA-256-nya cocok dengan
+  DATA-02 (npc_v2.jsonl 92005db8…, light.jsonl 8c052c04…) sebelum membagi.
+  Jika tidak cocok, buat ulang dengan normalize.py lalu cek lagi.
+- NPC v2: kelompokkan per nama karakter yang dinormalisasi (perbaiki nama terpotong
+  seperti "Rocky (K"), lalu bagi per kelompok supaya satu karakter hanya ada di
+  satu split. Target 1.350/169/169. Kelebihan dari kelompok yang dipilih untuk
+  test/valid dibuang, tidak boleh dipindah ke train.
+- LIGHT: jaga batas split resmi, jadi split final sama dengan split asalnya
+  (nyatakan ini di manifest). Pilih sampel di dalam batas itu supaya teks persona
+  yang sama atau mirip tidak muncul di lebih dari satu split. Overlap setting
+  cukup diukur dan dilaporkan (bukan syarat mutlak), kecuali mudah dihindari
+  tanpa mengorbankan target. Target 2.700/169/169.
+- Periksa duplikat dan dialog mirip (duplikat dekat), di dalam satu sumber maupun
+  lintas sumber, termasuk persona mirip. Catat metode, kriteria, dan ambangnya.
+- Seed tercatat. Menjalankan ulang dengan input dan seed yang sama harus
+  menghasilkan split yang byte-identik.
+- Manifest: SHA-256 input dan output, angka aktual per sumber dan split, seed,
+  daftar ID per split, daftar ID baris pembuka NPC, kriteria overlap yang dicek,
+  dan alasan setiap deviasi dari target.
+- Jika memungkinkan, hitung token assistant per sumber dan split dengan tokenizer
+  Qwen/Qwen3-4B-Instruct-2507 pada revisi yang dikunci, untuk bahan anggaran token
+  Darel. Jika tidak memungkinkan, jelaskan alasannya dan laporkan ukuran pengganti.
+- Audit overlap: buktikan tidak ada overlap untuk kriteria yang dicatat.
+- Laporan data/audit/DATA-03-split.md.
+
+Jika target tidak bisa tercapai tepat, jelaskan deviasinya dan berhenti untuk
+konfirmasiku sebelum melanjutkan.
+
+Jalur tulis: data/** serta docs/progres/dianne.md dan docs/log-ai/dianne.md.
+File split JSONL ditulis ke folder yang diabaikan Git. Yang di-commit hanya skrip,
+tes, manifest/statistik tanpa teks data, dan laporan. Pastikan
+check_no_light_text.py bersih.
+
+Commit: satu commit fix untuk Bagian A (ID DATA-02), satu commit feat untuk
+Bagian B (ID DATA-03). Setelah aku setujui: push, buat PR, lalu satu commit docs
+yang mencatat hash dan tautan PR sekaligus, sesuai docs/log-ai/README.md.
+```
+
+```text
+[Jawaban pilihan atas pertanyaan NPC +1] Buang 1, train 1.350
+```
+
+```text
+Rencana disetujui dengan dua tambahan:
+1. Laporan DATA-02 masih menyebut 6 duplikat perspektif. Tambahkan catatan di
+   DATA-02-normalisasi.md (bagian revisi) bahwa DATA-03 menemukan 9.104 pasangan
+   perspektif ganda di dalam split dan menanganinya dengan dedup, supaya kedua
+   laporan konsisten.
+2. Kunci revisi tokenizer Qwen: setelah diambil pertama kali, tulis SHA revisinya
+   sebagai konstanta di skrip dan catat di manifest/stats, supaya angka token
+   tetap sama saat dijalankan ulang. Catat juga bahwa Darel perlu mencocokkannya
+   dengan revisi model di ML-01.
+Perbarui rencananya, lalu lanjutkan.
+```
+
+```text
+Bagian A oke. Silakan buat commit A, lalu lanjut ke Bagian B sesuai rencana.
+Pastikan DATA-02-stats.json yang hanya beda akhir baris tidak ikut di-commit.
+```
+
+```text
+Laporan DATA-03 sudah bagus. Sebelum commit B, tambahkan:
+1. Hitung pasti jumlah percakapan yang total tokennya (semua pesan + template chat
+   Qwen) melebihi 2.048 token, per sumber dan split, karena rancangan training
+   memakai max sequence 2.048. Tulis hasilnya eksplisit di laporan.
+2. Di bagian "Serah terima", tulis jelas untuk Darel bahwa NPC menyumbang sekitar
+   73% token assistant train walau barisnya 33%, dan bahwa anggaran/proporsi token
+   adalah keputusan training (ML-02), bukan diubah di DATA-03.
+3. Laporan menyebut 9.318 pasangan dialog mirip di LIGHT dan 9.364 di kedua sumber.
+   Jelaskan 46 pasangan sisanya (di NPC v2?): di mana, kenapa mirip, dan bagaimana
+   ditangani (misalnya berada di kelompok karakter yang sama).
+Jalankan ulang pemeriksaan yang terdampak, tunjukkan hasilnya, lalu tunggu
+persetujuanku sebelum commit B.
+```
+
 [Checklist Dianne](../tugas/dianne.md) · [Progres Dianne](../progres/dianne.md)

@@ -179,7 +179,7 @@ Nilai `split` pada tahap ini hanya menandai asal untuk DATA-03, **bukan split fi
 
 ## Catatan untuk DATA-03
 
-1. **Pasangan dialog dua perspektif sudah ditangani di DATA-02.** Hanya baris pertama dari setiap pasangan yang tersisa, jadi tidak ada lagi pasangan yang perlu dijaga di split yang sama. DATA-03 tetap perlu memeriksa duplikat dekat lainnya. Rinciannya ada di [Pasangan dialog dua perspektif](#pasangan-dialog-dua-perspektif).
+1. **Pasangan dialog dua perspektif (6 pasangan multiset persis) sudah ditangani di DATA-02.** DATA-03 kemudian menemukan 9.318 pasangan perspektif ganda yang hampir sama dan menanganinya dengan dedup (lihat [catatan dari DATA-03](#catatan-dari-data-03-perspektif-ganda-light)). Hanya baris pertama dari setiap pasangan yang tersisa, jadi tidak ada lagi pasangan yang perlu dijaga di split yang sama. DATA-03 tetap perlu memeriksa duplikat dekat lainnya. Rinciannya ada di [Pasangan dialog dua perspektif](#pasangan-dialog-dua-perspektif).
 2. **430 dialog LIGHT hanya berisi `system` + satu `assistant`**, tanpa giliran `user`. Dialog ini berasal dari dialog sumber 2 ucapan setelah ucapan partner dibuang.
    - Format ini valid, mirip NPC yang membuka obrolan, dan dipertahankan sesuai keputusan 6.
    - Darel dan DATA-03 dapat memfilternya dengan `len(messages) == 2` jika tidak diinginkan, misalnya untuk test yang membutuhkan ucapan pemain.
@@ -269,6 +269,14 @@ Jalur lain yang diperiksa:
 - **SHA-256 tidak berubah setelah dua kali run:** `npc_v2.jsonl` `92005db8…ad7e`, `light.jsonl` `8c052c04…28d0`, dan `DATA-02-stats.json` `d57ff6cc…7f2c`. Blob Git statistik sama dengan `HEAD`.
 - **Validator:** 20.982 baris, 0 ditolak.
 - **`check_no_light_text.py`:** bersih.
+
+### Catatan dari DATA-03: perspektif ganda LIGHT
+
+Bagian [Pasangan dialog dua perspektif](#pasangan-dialog-dua-perspektif) menyebut 6 pasangan. Angka itu hanya mencakup pasangan dengan multiset ucapan yang persis sama.
+- Audit DATA-03 dengan kriteria dialog mirip (Jaccard 5-gram kata ≥ 0,5) menemukan **9.318 pasangan perspektif ganda**. Pada analisis awal dengan ambang ≥ 0,7 ditemukan 9.104 pasangan.
+- Ciri pasangannya: kedua baris bersebelahan, berada di split resmi yang sama, nama self/partner tertukar, dan dialognya hampir sama.
+- Sebagian besar episode LIGHT di mirror ini tersimpan dua kali. Pasangan yang tidak tertangkap DATA-02 berbeda satu ucapan di awal atau akhir.
+- Keluaran DATA-02 **tidak diubah**. Duplikat ini ditangani di DATA-03 dengan mengambil satu baris per kelompok di dalam split. Karena semua pasangan berada di split resmi yang sama, duplikat ini tidak menimbulkan kebocoran antarsplit. Rinciannya ada di [laporan DATA-03](DATA-03-split.md#temuan-light-memuat-episode-yang-sama-dari-dua-perspektif).
 
 ## Reproduksi
 
