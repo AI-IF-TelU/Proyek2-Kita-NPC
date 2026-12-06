@@ -7,11 +7,32 @@ Baseline 5 Desember 2026. Periksa sumber, versi, dan izin penggunaan data.
 | DATA-01 | Selesai | [Laporan audit](../../data/audit/DATA-01-audit.md) · [inventaris](../../data/audit/source_inventory.json) · commit `8526335` · [PR #2](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/2) ditinjau Darel dan di-merge ke `main` (`aa51ae6`) | Penghambat izin LIGHT **sudah diputuskan** (keputusan Darel, 2026-12-06): LIGHT dicoba digabung dan diolah lokal saja. Lihat riwayat DATA-02. |
 | DATA-02 | Selesai | [Laporan normalisasi](../../data/audit/DATA-02-normalisasi.md) · [statistik](../../data/audit/DATA-02-stats.json) · commit `0b9cbfc`, `5046d80` · [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) ditinjau Darel dan di-merge ke `main` (`0629d73`) · perbaikan atomik dari review akhir: commit `f5c4e8c` · [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4) | Catatan untuk Darel, Yasser, Debby, dan DATA-03 ada di laporan. |
 | DATA-03 | Siap ditinjau | [Laporan split](../../data/audit/DATA-03-split.md) · [manifest](../../data/audit/DATA-03-manifest.json) · [statistik](../../data/audit/DATA-03-stats.json) · commit `5822600` di branch `dianne/data-03-split` · [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4) · revisi audit lengkap K4/K5 atas review Darel: commit `f703990` | Semua target tercapai tepat. Audit lengkap menunjukkan 0 overlap antarsplit, dan ada 1 pasangan dialog mirip di dalam valid yang dilaporkan. Revisi tokenizer Qwen perlu dicocokkan Darel dengan ML-01. Penguncian dan serah terima di DATA-04. |
-| DATA-04 | Belum mulai | — | — |
+| DATA-04 | Siap ditinjau | [Serah terima](../../data/audit/DATA-04-serah-terima.md) · [lock `data-v1.0`](../../data/audit/data-v1.0.lock.json) · branch `dianne/data-04-kunci` · belum dikomit | Menunggu konfirmasi Darel (paket train/valid, `verify_data.py --scope darel` di mesin GPU) dan Yasser (paket test, `--scope yasser`). Langkah Linux/Colab belum diuji. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-06 · DATA-04 · Kunci data-v1.0 dan serahkan dua paket
+
+- **Masukan:** split DATA-03 di `main` (`fbfd17d`, PR #4 sudah di-merge). SHA keenam split cocok dengan manifest DATA-03.
+- **Keputusan Dianne:** referensi dianggap bocor jika sama persis dengan salah satu pesan, atau jika referensi berisi ≥ 4 kata dan muncul sebagai substring. Dengan aturan ini `light:test:00655` (referensi 1 kata) sah, dan 338 unit tetap utuh.
+- **Keluaran:**
+  - Paket Darel: 4 berkas train/valid DATA-03 tanpa perubahan (4.050 + 338).
+  - Paket Yasser: `data/packages/test_heldout.jsonl` (`test-pack/1`, 338 unit, SHA `3647ea50…`) beserta 2 berkas test asal.
+  - Lock [`data-v1.0.lock.json`](../../data/audit/data-v1.0.lock.json) (SHA `cb292ec9…`, `base_commit` `fbfd17d`, 13 artefak).
+  - Skrip `verify_data.py` untuk penerima.
+  - `data/.gitattributes` (LF), sehingga `DATA-02-stats.json` tidak lagi tampil berubah.
+  - [Dokumen serah terima](../../data/audit/DATA-04-serah-terima.md).
+- **Hasil tes:**
+  - `unittest` 136/136 (56 tes baru).
+  - `test_pack.py` deterministik dan `--check` `LULUS` dengan 0 bocor.
+  - `verify_data.py` exit 0 untuk lingkup darel, yasser, dan all.
+  - Reproduksi dari folder kosong di Windows (raw diunduh ulang): 31/31 cocok, berkas audit byte-identik, dan 9 artefak dengan SHA yang sama.
+  - `check_no_light_text.py` bersih. `git check-ignore` memastikan `data/packages/` diabaikan.
+- **Handoff:** Dianne → Darel (train/valid) dan Dianne → Yasser (test + referensi). Keduanya perlu mengonfirmasi daftar cek di dokumen serah terima dan mencatat penerimaan di progres masing-masing. Langkah Linux/Colab terbukti saat Darel menjalankan `verify_data.py` di mesin GPU.
+- **Commit:** belum dikomit.
+- **Langkah berikut:** persetujuan Dianne, commit, push, dan PR, lalu konfirmasi Darel dan Yasser.
 
 ### 2026-12-06 · DATA-03 · Audit akhir K4/K5 lengkap (review Darel di PR #4)
 
