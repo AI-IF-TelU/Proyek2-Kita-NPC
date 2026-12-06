@@ -4,7 +4,7 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 
 | ID tugas | Status | Bukti atau commit | Handoff atau penghambat |
 | --- | --- | --- | --- |
-| ML-01 | Berjalan | Kode smoke run dan lingkungan portabel di [`training/`](../../training/README.md), commit `fd9976d` di branch `darel/ml-01-gpu`. 20/20 tes tanpa GPU lulus. | Smoke run GPU belum dijalankan. Langkah berikutnya: `setup_env.ps1` lalu `run_ml01.ps1` di mesin RTX 5060 Ti 16 GB (Windows native), kemudian catat VRAM dan commit `env/lock/`. |
+| ML-01 | Berjalan | Kode smoke run dan lingkungan portabel di [`training/`](../../training/README.md), commit `fd9976d` di branch `darel/ml-01-gpu`. 20/20 tes tanpa GPU lulus. | Smoke run GPU belum dijalankan. Langkah berikutnya di PC RTX 5060 Ti 16 GB (Windows native): `training\gpu_ml01.ps1 -Commit -Push`. Skrip ini mencatat hasilnya ke progres ini dan meng-commit `env/lock/`. |
 | ML-02 | Belum mulai | — | — |
 | ML-03 | Belum mulai | — | — |
 | ML-04 | Belum mulai | — | — |
@@ -33,7 +33,8 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
   - Kedua skrip PowerShell lolos parser.
   - `smoke_qlora.py` tanpa torch menulis laporan `status: error` dan keluar dengan kode bukan nol.
   - Ditemukan dan ditangani: driver NVIDIA 617 mencetak `CUDA UMD Version`, bukan `CUDA Version`.
-- **Langkah berikut:** jalankan `run_ml01.ps1` di mesin GPU. Catat GPU, driver, konfigurasi efektif, puncak VRAM, dan hasil `compare.json` di sini. Commit `env/lock/windows-<indeks>.txt`. Jika OOM, uji konfigurasi lebih ringan dan catat perubahannya. Setelah itu buka PR.
+- **Pembaruan:** branch `darel/ml-01-gpu` sudah di-push ke origin. Ditambahkan `gpu_ml01.ps1` dan `report_ml01.py` agar seluruh ML-01 di PC GPU berjalan dengan satu perintah, termasuk penerimaan data dan pencatatan progres.
+- **Langkah berikut:** jalankan `gpu_ml01.ps1 -Commit -Push` di mesin GPU. Skrip mengisi GPU, driver, konfigurasi efektif, puncak VRAM, dan hasil pengulangan di sini secara otomatis, lalu meng-commit `env/lock/windows-<indeks>.txt`. Jika OOM, ulangi dengan konfigurasi lebih ringan; argumennya tercatat di konfigurasi efektif. Setelah itu buka PR.
 
 ### 2026-12-06 · DATA-04 · Verifikasi data-v1.0 di laptop (sebelum penerimaan di mesin GPU)
 
