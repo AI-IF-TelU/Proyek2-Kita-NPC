@@ -85,7 +85,9 @@ def ml03_entry(r: dict, run_id: str, today: str) -> str:
              f"porsi {tr.get('target_token_share', '-')}.",
              f"- **Validasi (NLL per token target):** E0 npc_v2 {f(e0, 'npc_v2')}, light {f(e0, 'light')}, macro "
              f"{f(e0, 'macro_valid_nll')}. E3 terbaik langkah {best.get('step', '-')}: npc_v2 {f(bv, 'npc_v2')}, light "
-             f"{f(bv, 'light')}, macro {f(bv, 'macro_valid_nll')} (dipilih dengan {best.get('metric', '-')}).",
+             f"{f(bv, 'light')}, macro {f(bv, 'macro_valid_nll')} (dipilih dengan {best.get('metric', '-')}; "
+             f"langkah dengan NLL valid NaN/Inf ditolak: {best.get('rejected_nonfinite_steps') or 'tidak ada'}; "
+             f"langkah dengan loss train NaN/Inf: {tr.get('nonfinite_loss_steps') or 'tidak ada'}).",
              f"- **Adapter terbaik:** `adapter_model.safetensors` sha256 "
              f"`{best.get('adapter_sha256', {}).get('adapter_model.safetensors', '-')}`; lokasi lokal "
              f"`training/runs/{run_id}/ml03/adapter_best/` (diabaikan Git).",

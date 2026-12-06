@@ -48,7 +48,7 @@ powershell -ExecutionPolicy Bypass -File training\gpu_run.ps1 -Commit -Push
    - `report_e3.py --stage ML-02`.
 
    Hasilnya di-commit.
-6. **ML-03:** menjalankan `e3_train.py train` dengan micro-batch terpilih. Laporan kelayakan ditolak bila gagal, dibuat dengan konfigurasi lain, atau berasal dari mesin lain. Setiap 50 langkah dan di langkah akhir, NLL valid per sumber dihitung dan checkpoint disimpan. Checkpoint dengan macro NLL terendah dipilih, lalu E0 dan adapter terbaik dimuat ulang untuk verifikasi. Hasilnya dicatat lewat `report_e3.py --stage ML-03` dan di-commit.
+6. **ML-03:** menjalankan `e3_train.py train` dengan micro-batch terpilih. Laporan kelayakan ditolak bila gagal, dibuat dengan konfigurasi lain, atau berasal dari mesin lain. Setiap 50 langkah dan di langkah akhir, NLL valid per sumber dihitung dan checkpoint disimpan. Checkpoint dengan macro NLL terendah di antara evaluasi yang finite dipilih; langkah dengan NLL valid NaN/Inf ditolak dan dicatat. Loss train dicatat mentah (`logging_nan_inf_filter=False`) agar NaN/Inf tidak tersamarkan di log. Setelah itu, lalu E0 dan adapter terbaik dimuat ulang untuk verifikasi. Hasilnya dicatat lewat `report_e3.py --stage ML-03` dan di-commit.
 7. `-Push` mendorong semua commit.
 
 Hasil dan cara melanjutkan:
@@ -100,6 +100,7 @@ powershell -ExecutionPolicy Bypass -File training\run_ml01.ps1
 | `chat_template_matches_render`, `tokenizer_ids_match` | Render dan token `chat_data` sama dengan `apply_chat_template` tokenizer HF. |
 | `no_boundary_tokens`, `no_truncation` | Masking bersih dan tidak ada baris yang terpotong. |
 | `loss_finite`, `loss_decreased` | Pelatihan berjalan normal. |
+| `raw_loss_logging` | `logging_nan_inf_filter=False` diterapkan, jadi loss NaN/Inf di log tidak diganti rerata oleh Trainer dan `loss_finite` memeriksa nilai mentah. |
 | `vram_stress_fits` | Satu forward+backward batch 2×2048 token muat di VRAM. Puncaknya dicatat. |
 | `base_reload_matches`, `adapter_reload_matches`, `adapter_changes_model` | Adapter tersimpan, terpasang kembali di base yang dimuat ulang, dan benar-benar mengubah model (E3 ≠ E0). |
 | `compare.json` | Dua run dengan seed sama memberi loss per langkah yang sama dalam toleransi `0,05`. |
