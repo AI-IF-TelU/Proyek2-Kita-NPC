@@ -697,7 +697,8 @@ menjalankan verify_data.py di mesin GPU. Silakan jalankan.
   - `lock_data.py` pertama kali mencatat `base_commit` = HEAD (`17fbc28`). Setelah dipastikan `git diff fbfd17d` untuk skrip pembangkit dan audit kosong, lock dibuat ulang dengan `base_commit` `fbfd17d` (pemeriksaan bersih terhadap HEAD tetap dijalankan). Lock `760a41d7…` hanya berbeda di dua blob.
   - `verify_data.py` exit 0 untuk darel, yasser, dan all (21/19/31). `test_pack.py --check` `LULUS`. `validate.py --final` 4.726/0.
   - `check_no_light_text.py` bersih.
-- Commit kode: **Belum dikomit**, menunggu persetujuan Dianne.
+  - Langkah checkout baru diuji pada `5c9ccbc` di clone folder baru: `rev-parse` cocok, `status --porcelain` kosong, SHA lock `760a41d7…`, `git clone` menolak folder yang sudah berisi, dan `verify_data` mencocokkan 9 blob skrip dengan 0 yang berbeda.
+- Commit kode terverifikasi: `5c9ccbc45a00f6d034b8a400364359cd288e7dd3` (`fix(data): wajibkan daftar artefak lengkap di verify_data (DATA-04)`) di branch `dianne/data-04-kunci`. Author dan committer: Dianne. Sudah di-push, [PR #5](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/5).
 
 ### Prompt asli tersanitasi
 
