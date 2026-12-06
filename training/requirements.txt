@@ -1,0 +1,5 @@
+# Paket tingkat atas ML (Windows native, GPU NVIDIA). torch dan torchvision TIDAK di sini:
+# setup_env.ps1 memasangnya dari indeks CUDA PyTorch, lalu memasang berkas ini dengan torch dikunci.
+# Unsloth menarik trl, transformers, peft, accelerate, bitsandbytes, dan datasets yang kompatibel.
+# Versi persis seluruh dependensi dicatat di env/lock/windows-<indeks>.txt setelah ML-01 lulus.
+unsloth==2026.12.3

@@ -1,0 +1,42 @@
+{
+  "task": "ML-01",
+  "description": "Smoke run SFT QLoRA 4-bit: kelayakan GPU, simpan-muat adapter, dan puncak VRAM. Bukan konfigurasi E3.",
+  "model": {
+    "repo": "Qwen/Qwen3-4B-Instruct-2507",
+    "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "load_in_4bit": true
+  },
+  "data": {
+    "train": ["fixtures/smoke_dialogs.jsonl"],
+    "probe_rows": 4
+  },
+  "max_seq_len": 2048,
+  "lora": {
+    "r": 16,
+    "lora_alpha": 16,
+    "lora_dropout": 0.0,
+    "bias": "none",
+    "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+    "use_gradient_checkpointing": "unsloth"
+  },
+  "train": {
+    "seed": 3407,
+    "max_steps": 20,
+    "per_device_train_batch_size": 2,
+    "gradient_accumulation_steps": 2,
+    "learning_rate": 0.0002,
+    "warmup_steps": 2,
+    "lr_scheduler_type": "linear",
+    "weight_decay": 0.0,
+    "optim": "adamw_8bit",
+    "logging_steps": 1
+  },
+  "vram_stress": {
+    "batch_size": 2,
+    "seq_len": 2048
+  },
+  "checks": {
+    "reload_abs_tol": 0.001,
+    "repeat_loss_abs_tol": 0.05
+  }
+}
