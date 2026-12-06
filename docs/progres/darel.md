@@ -4,12 +4,54 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 
 | ID tugas | Status | Bukti atau commit | Handoff atau penghambat |
 | --- | --- | --- | --- |
-| ML-01 | Belum mulai | — | — |
+| ML-01 | Berjalan | Kode smoke run dan lingkungan portabel di [`training/`](../../training/README.md), commit `fd9976d` di branch `darel/ml-01-gpu`. 20/20 tes tanpa GPU lulus. | Smoke run GPU belum dijalankan. Langkah berikutnya: `setup_env.ps1` lalu `run_ml01.ps1` di mesin RTX 5060 Ti 16 GB (Windows native), kemudian catat VRAM dan commit `env/lock/`. |
 | ML-02 | Belum mulai | — | — |
 | ML-03 | Belum mulai | — | — |
 | ML-04 | Belum mulai | — | — |
 | ML-05 | Belum mulai | — | — |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
+
+## Riwayat
+
+### 2026-12-06 · ML-01 · Kode smoke run dan lingkungan GPU portabel
+
+- **Keputusan Darel:**
+  - Mesin GPU adalah RTX 5060 Ti 16 GB dengan Windows native. Colab Free (T4) menjadi cadangan, dengan fixture sintetis saja.
+  - Laptop (RTX 3050 4 GB) hanya untuk menyiapkan kode dan verifikasi data CPU.
+- **Revisi model:** `Qwen/Qwen3-4B-Instruct-2507` @ `cdbee75f17c01a7cc42f958dc650907174af0554`. Ini `main` HF per 2026-12-06 (commit 2025-09-17) dan sama dengan revisi tokenizer di lock `data-v1.0`, jadi statistik token DATA-03 tidak perlu dihitung ulang. Lisensi Apache-2.0.
+- **Lingkungan:** Unsloth `2026.12.3` (PyPI, 2026-12-04), Python 3.13 disarankan. torch dipasang dari indeks CUDA PyTorch sesuai driver (`cu130` untuk CUDA driver 13.x, `cu128` untuk 12.8–12.9). Versi persis seluruh paket ditulis `setup_env.ps1` ke `training/env/lock/` dan di-commit setelah smoke run GPU lulus.
+- **Keluaran** (commit `fd9976de878a9edbba4cc6cd4658cd8ed8d2f29c`, branch `darel/ml-01-gpu`):
+  - `setup_env.ps1` dan `run_ml01.ps1` untuk pindah mesin dengan dua perintah;
+  - `smoke_qlora.py` (latih, simpan dan muat ulang adapter, puncak VRAM, uji tekanan 2×2048);
+  - `compare_runs.py` (pengulangan run);
+  - `chat_data.py` (loader dan masking assistant);
+  - `receive_data.py` (penerimaan DATA-04);
+  - fixture sintetis 14 dialog EN/ID.
+- **Hasil tes di laptop (tanpa GPU):**
+  - `python -I -m unittest discover -s training/tests`: 20/20 lulus, termasuk tokenizer Qwen asli dan kesamaan render dengan `split.render_chat` milik Dianne.
+  - Kedua skrip PowerShell lolos parser.
+  - `smoke_qlora.py` tanpa torch menulis laporan `status: error` dan keluar dengan kode bukan nol.
+  - Ditemukan dan ditangani: driver NVIDIA 617 mencetak `CUDA UMD Version`, bukan `CUDA Version`.
+- **Langkah berikut:** jalankan `run_ml01.ps1` di mesin GPU. Catat GPU, driver, konfigurasi efektif, puncak VRAM, dan hasil `compare.json` di sini. Commit `env/lock/windows-<indeks>.txt`. Jika OOM, uji konfigurasi lebih ringan dan catat perubahannya. Setelah itu buka PR.
+
+### 2026-12-06 · DATA-04 · Verifikasi data-v1.0 di laptop (sebelum penerimaan di mesin GPU)
+
+- **Lingkungan:** Windows 11, Python 3.13.14, clone bersih terpisah pada `285f0e8b5118cc5d7f23c8afe6f0bc5cf6b2124a` (merge PR #5 di `main`). `git status --porcelain` kosong sebelum dan sesudah. SHA-256 lock `760a41d7…af94`.
+- **Pembuatan ulang:** `audit_sources → normalize → split → test_pack` semua exit 0 (sekitar 2,5 menit). Checksum raw `COCOK`, dan berkas audit yang dibuat ulang byte-identik.
+- **Hasil:**
+  - `verify_data.py --scope darel`: `LULUS` (21 cocok). Lingkup all: 31 cocok, 0 tidak cocok.
+  - `test_pack.py --check`: `LULUS`.
+  - `validate.py --final` train dan valid: 4.388 baris, 0 ditolak.
+  - `unittest` data: 150/150.
+  - `receive_data.py`: `LULUS`.
+- **Kecocokan dengan loader ML** (`chat_data.py`, tokenizer `cdbee75f…`):
+  - Jumlah baris 1.350 / 2.700 / 169 / 169.
+  - 0 token melintasi batas target dan 0 baris melebihi 2.048 token (maksimum 1.700).
+  - Token konten assistant sama persis dengan statistik DATA-03 untuk keempat berkas (train 783.828 + 289.801 = 1.073.629).
+  - Token target termasuk `<|im_end|>`: NPC train 794.625 dan LIGHT train 305.130, atau 72,3% dan 27,7%. Masukan ini dipakai untuk ML-02.
+- **Belum dikonfirmasi:**
+  - Daftar cek Darel di [serah terima DATA-04](../../data/audit/DATA-04-serah-terima.md) mensyaratkan pembuatan ulang di mesin GPU. Langkah ini dijalankan ulang di sana dengan `receive_data.py --regenerate`.
+  - Hash commit rilis resmi `285f0e8` belum dicatat Dianne di progresnya.
 
 [Checklist Darel](../tugas/darel.md) · [Log AI Darel](../log-ai/darel.md)
