@@ -194,3 +194,36 @@ def nonfinite_losses(log_history: list[dict]) -> list[int]:
     """Langkah log train dengan loss NaN/Inf. Butuh logging_nan_inf_filter=False agar Trainer tidak
     mengganti loss NaN/Inf dengan rerata sebelumnya."""
     return [h.get("step") for h in log_history if "loss" in h and not math.isfinite(h["loss"])]
+
+
+class NonFiniteLoss(E3Error):
+    """Loss mentah satu micro-batch NaN/Inf; pelatihan dihentikan sebelum backward batch itu."""
+
+    def __init__(self, info: dict):
+        self.info = info
+        super().__init__(f"loss NaN/Inf pada micro-batch ke-{info['micro_batch']} (langkah optimizer "
+                         f"{info['optimizer_step']}, sudah selesai {info['completed_optimizer_steps']}): {info['loss']}")
+
+
+def guard_nonfinite_loss(trainer_cls):
+    """Subkelas Trainer yang memeriksa loss mentah setiap micro-batch di compute_loss.
+
+    Dicek sebelum loss dikembalikan ke training_step, sehingga backward, langkah optimizer, dan batch
+    berikutnya tidak dijalankan. `loss_guard_calls` membuktikan jalur ini benar-benar dipakai."""
+
+    class Guarded(trainer_cls):
+        loss_guard_calls = 0
+
+        def compute_loss(self, model, inputs, *args, **kwargs):
+            out = super().compute_loss(model, inputs, *args, **kwargs)
+            loss = out[0] if isinstance(out, tuple) else out
+            self.loss_guard_calls += 1
+            value = float(loss.detach().float()) if hasattr(loss, "detach") else float(loss)
+            if not math.isfinite(value):
+                done = self.state.global_step
+                raise NonFiniteLoss({"micro_batch": self.loss_guard_calls, "optimizer_step": done + 1,
+                                     "completed_optimizer_steps": done, "loss": str(value)})
+            return out
+
+    Guarded.__name__ = f"Guarded{trainer_cls.__name__}"
+    return Guarded

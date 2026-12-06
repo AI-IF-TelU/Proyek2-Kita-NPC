@@ -666,5 +666,70 @@ class Sanitize(unittest.TestCase):
             self.assertNotIn("Traceback", t)
 
 
+class LossGuard(unittest.TestCase):
+    """Penjaga loss mentah per micro-batch: NaN/Inf pertama menghentikan run sebelum backward dan batch berikutnya."""
+
+    class FakeLoss:
+        def __init__(self, v):
+            self.v = v
+
+        def detach(self):
+            return self
+
+        def float(self):
+            return self
+
+        def __float__(self):
+            return float(self.v)
+
+    class FakeTrainer:
+        """Meniru urutan Trainer: compute_loss -> backward -> (tiap accum) langkah optimizer."""
+
+        def __init__(self, losses, accum=2, return_tuple=False):
+            self.losses, self.accum, self.return_tuple = losses, accum, return_tuple
+            self.state = mock.Mock(global_step=0)
+            self.computed, self.backward = [], []
+
+        def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
+            self.computed.append(inputs)
+            loss = LossGuard.FakeLoss(self.losses[inputs])
+            return (loss, {"logits": None}) if self.return_tuple else loss
+
+        def train(self):
+            for i in range(len(self.losses)):
+                self.compute_loss(None, i, num_items_in_batch=4)
+                self.backward.append(i)
+                if (i + 1) % self.accum == 0:
+                    self.state.global_step += 1
+
+    def test_stops_at_first_nonfinite_batch(self):
+        nan = float("nan")
+        for bad, ret_tuple in ((nan, False), (float("inf"), True), (-float("inf"), False)):
+            with self.subTest(bad=bad, tuple=ret_tuple):
+                tr = ec.guard_nonfinite_loss(self.FakeTrainer)([2.0, 1.9, 1.8, bad, 1.7, 1.6], return_tuple=ret_tuple)
+                with self.assertRaises(ec.NonFiniteLoss) as cm:
+                    tr.train()
+                self.assertEqual(tr.computed, [0, 1, 2, 3])  # batch 4 dan 5 tidak dijalankan
+                self.assertEqual(tr.backward, [0, 1, 2])  # backward batch NaN tidak dijalankan
+                self.assertEqual(cm.exception.info, {"micro_batch": 4, "optimizer_step": 2,
+                                                     "completed_optimizer_steps": 1, "loss": str(bad)})
+                self.assertIsInstance(cm.exception, ec.E3Error)
+
+    def test_finite_run_untouched_and_guard_counts_calls(self):
+        tr = ec.guard_nonfinite_loss(self.FakeTrainer)([2.0, 1.9, 1.8, 1.7], return_tuple=True)
+        tr.train()
+        self.assertEqual((tr.backward, tr.loss_guard_calls, tr.state.global_step), ([0, 1, 2, 3], 4, 2))
+
+    def test_main_records_nonfinite_as_failed(self):
+        info = {"micro_batch": 7, "optimizer_step": 4, "completed_optimizer_steps": 3, "loss": "nan"}
+        with tempfile.TemporaryDirectory() as d,                 mock.patch.dict(sys.modules, {"unsloth": mock.Mock()}),                 mock.patch.object(e3_train.env_report, "collect", return_value={"machine_id": "m"}),                 mock.patch.object(e3_train, "run_gates", return_value={"chosen": [4, 4]}),                 mock.patch.object(e3_train, "train", side_effect=ec.NonFiniteLoss(info)),                 mock.patch("builtins.print"):
+            code = e3_train.main(["train", "--data-root", d, "--out", str(Path(d) / "run-x" / "ml03")])
+            rep = json.loads((Path(d) / "run-x" / "ml03" / "report.json").read_text(encoding="utf-8"))
+        self.assertEqual(code, 1)
+        self.assertEqual(rep["status"], "failed")
+        self.assertIn("micro-batch ke-7", rep["error"])
+        self.assertNotIn("Traceback", rep["error"])
+
+
 if __name__ == "__main__":
     unittest.main()
