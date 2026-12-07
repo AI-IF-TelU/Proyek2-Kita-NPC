@@ -33,3 +33,13 @@ Yang perlu Yasser revisi:
 
 2. Tambahkan smoke test kecil E0/ E3 dengan tokenizer Qwen asli, termasuk kasus NPC menyapa duluan. Tiga tes lokal di commit ini lulus, tapi belum menguji runner dengan model asli di GPU.
 ```
+
+## 2026-12-07 — QA-02 — interpreter ML-01
+
+- Yasser, Evaluation & QA, Codex. evaluation/smoke.ps1 memakai interpreter relatif ke root checkout. evaluation/README.md memakai interpreter venv untuk seluruh perintah Python. evaluation/manifest.json mengunci revisi v2.1.
+- Commit kode lokal `07eed7a`. Empat unit test lulus, pemilihan interpreter teruji untuk E0/E3 dengan runner sintetis dan venv sementara. Jalur kegagalan venv hilang teruji. Inferensi GPU belum dijalankan.
+- Prompt asli tersanitasi
+
+```text
+Satu catatan kecil sebelum merge: smoke. ps1 dan panduan batch masih memanggil python biasa. Minta Yasser pakai training\.venv\Scripts\pyt hon. exe secara eksplisit, atau tulis langkah aktivasi venv. Kalau PowerShell baru masih memilih Python global, tes bisa berhenti karena Torch tidak ditemukan, padahal ML-01 sudah lulus.
+```
