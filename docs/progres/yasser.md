@@ -18,3 +18,5 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 - QA-01, `83e3e57`: kedua pertanyaan memory menggunakan sepuluh lokasi yang sama dengan frekuensi seimbang pada EN dan ID. Empat tes lokal lulus.
 - QA-02, `9bba4ea`: paket `qa-02-v2` menambahkan dua fixture sintetis dan smoke GPU E0/E3. Kedua fixture lulus pemeriksaan batas prompt dan referensi menggunakan tokenizer.json dan chat template Qwen asli pada revisi terkunci. DATA-04 tetap memakai lock yang telah diverifikasi.
 - Eksekusi model GPU masih menunggu environment ML-01 dan adapter E3 Darel. Percobaan lokal berhenti sebelum inferensi karena torch belum terpasang. Instruksi dan kriteria lulus tersedia di evaluation/README.md.
+
+- QA-02, `07eed7a`: versi qa-02-v2.1 memilih interpreter training/.venv untuk smoke dan panduan batch. Empat unit test lulus. Uji wrapper dengan venv sementara dan runner sintetis mengonfirmasi interpreter E0/E3 saat python global diblokir. Pesan saat venv hilang juga teruji. Smoke model GPU tetap menunggu Darel.
