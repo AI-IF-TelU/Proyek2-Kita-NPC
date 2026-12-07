@@ -1,5 +1,5 @@
 {
-  "version": "qa-02-v2",
+  "version": "qa-02-v2.1",
   "custom_cases": 200,
   "heldout_cases": 338,
   "heldout_by_source": {
@@ -11,9 +11,9 @@
     "cases.jsonl": "f6598eeabf0c13f82c9a3442b8e5e151f5c223a9e5526e871c493702b76e31f9",
     "rubrik.md": "d68bc37d32943becf77ca6ab54b0a4eba19b11aea65ed9b02c2239fee8429a87",
     "run.py": "19fa12fd7ce5568273c348e8c1db0cd747981e81c3ac699d91ec832a269c5b34",
-    "README.md": "a20f8c5419a422ad4c5039758ccfae66d733e5f49b00506ebe92491cddd01946",
+    "README.md": "54029bc564cc89ab6897c5097d2705e715afb244b7693469fc8eb25cfc631f3f",
     "test_runner.py": "b94418afac2c2a8ce86db31992194459dbaeaaa049fa76b3ea5fa0ae236c7756",
-    "smoke.ps1": "88b81f5b58047040d0255a993d688b55dd54746b296277b1d2007463dea3f4ef",
+    "smoke.ps1": "7f1c15193884e425d3543e6d50b6597306fcccffd7b9054844cfc5e26e9d37ab",
     "smoke.jsonl": "9e909ef40da372411a43d0438072598287ad0b69efe5eed21adb67ae6fd1c3db"
   }
 }

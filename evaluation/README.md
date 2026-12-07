@@ -2,7 +2,7 @@
 
 ## Smoke GPU sebelum batch
 
-Di environment GPU ML-01, jalankan dari root repo dengan direktori adapter E3 yang sebenarnya dan folder hasil baru.
+Pada checkout yang berisi environment GPU ML-01, smoke.ps1 langsung memakai `training\.venv\Scripts\python.exe`. Buka PowerShell dan jalankan dari root repo dengan direktori adapter E3 yang sebenarnya dan folder hasil baru.
 
 ```powershell
 .\evaluation\smoke.ps1 -Adapter PATH_ADAPTER_E3 -Output training/runs/qa-smoke-v2
@@ -17,10 +17,10 @@ Gunakan satu checkout versi paket untuk kedua eksperimen. Buat ulang DATA-04 sec
 Dari root repo, jalankan pemeriksaan berikut. Lanjut ke batch akhir setelah verifikasi data dan persetujuan batch tim.
 
 ```powershell
-python -B -m unittest discover -s evaluation -p test_runner.py -v
-python -I data/scripts/verify_data.py --scope yasser
-python evaluation/run.py --heldout data/packages/test_heldout.jsonl --experiment E0 --output training/runs/qa-e0-s42
-python evaluation/run.py --heldout data/packages/test_heldout.jsonl --experiment E3 --adapter PATH_ADAPTER_E3 --output training/runs/qa-e3-s42
+& .\training\.venv\Scripts\python.exe -B -m unittest discover -s evaluation -p test_runner.py -v
+& .\training\.venv\Scripts\python.exe -I data/scripts/verify_data.py --scope yasser
+& .\training\.venv\Scripts\python.exe evaluation/run.py --heldout data/packages/test_heldout.jsonl --experiment E0 --output training/runs/qa-e0-s42
+& .\training\.venv\Scripts\python.exe evaluation/run.py --heldout data/packages/test_heldout.jsonl --experiment E3 --adapter PATH_ADAPTER_E3 --output training/runs/qa-e3-s42
 ```
 
 Ganti PATH_ADAPTER_E3 dengan direktori checkpoint pilihan Darel. Folder hasil harus baru. Seed 42 diatur ulang per kasus agar urutan atau kegagalan kasus lain tidak menggeser sampel berikutnya. Maksimum 256 token baru, konteks 4096. Input terlalu panjang ditandai gagal. Loss hanya menilai isi jawaban terakhir dan EOS. Jumlah NLL dijumlahkan per sumber dan keseluruhan sebelum dibagi jumlah token target yang berhasil dinilai.
