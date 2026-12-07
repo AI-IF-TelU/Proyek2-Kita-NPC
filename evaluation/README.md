@@ -1,5 +1,17 @@
 # Paket QA-02 untuk Darel
 
+## Smoke GPU sebelum batch
+
+Di environment GPU ML-01, jalankan dari root repo dengan direktori adapter E3 yang sebenarnya dan folder hasil baru.
+
+```powershell
+.\evaluation\smoke.ps1 -Adapter PATH_ADAPTER_E3 -Output training/runs/qa-smoke-v2
+```
+
+Perintah menjalankan E0 lalu E3 melalui runner batch, masing-masing pada dua percakapan sintetis. Kasus pertama hanya berisi persona sehingga model harus menyapa lebih dulu. Kasus kedua memuat sapaan NPC dan pertanyaan lanjutan pemain. Runner memakai AutoTokenizer dan model Qwen pada revisi yang sama dengan batch, memeriksa batas prompt dan token referensi, lalu menjalankan generasi maksimal 32 token dan menghitung loss. Hasil lulus memerlukan dua respons berisi teks per model, loss berhasil, dan penyebut token yang sama untuk E0 dan E3. Simpan run.json, predictions.jsonl, dan test_loss_results.csv dari kedua folder sebagai bukti ML-04. Jalankan kembali kedua model dengan paket baru bila sebelumnya sudah menggunakan qa-02-v1 untuk membandingkan skor memory.
+
+## Batch evaluasi
+
 Gunakan satu checkout versi paket untuk kedua eksperimen. Buat ulang DATA-04 secara lokal sesuai data/audit/DATA-04-serah-terima.md. Simpan seluruh keluaran secara lokal di training atau penyimpanan tim terbatas. Daftar SHA dalam manifest merujuk ke berkas LF. Template berasal dari tokenizer Qwen pada revisi yang dipatok di run.py. Gunakan environment GPU ML-01 yang sama untuk kedua run. Catat versi lingkungan bersama hasil. Siapkan adapter E3 terpilih di lokasi lokal.
 
 Dari root repo, jalankan pemeriksaan berikut. Lanjut ke batch akhir setelah verifikasi data dan persetujuan batch tim.
