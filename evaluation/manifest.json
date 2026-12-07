@@ -1,5 +1,5 @@
 {
-  "version": "qa-02-v1",
+  "version": "qa-02-v2-memory",
   "custom_cases": 200,
   "heldout_cases": 338,
   "heldout_by_source": {
@@ -8,10 +8,10 @@
   },
   "heldout_sha256": "3647ea5086a8c4a8900eb90a7fef1b3d8253ea0c1c7f1a6e0afb866dc0f073c6",
   "files": {
-    "cases.jsonl": "6427a6506c1cd9ef0a44e36a4772da3e411fa3276bbb04a1f419050c677ad012",
+    "cases.jsonl": "f6598eeabf0c13f82c9a3442b8e5e151f5c223a9e5526e871c493702b76e31f9",
     "rubrik.md": "d68bc37d32943becf77ca6ab54b0a4eba19b11aea65ed9b02c2239fee8429a87",
     "run.py": "3521013d4759a9adf08ecbd7f0ba3f7301510851d7afc3e1dd701e48184c322e",
     "README.md": "35e980ae7e37d9119bbaa8b9cd39a10cd4a23e330734beb929e1032b1a4fad7e",
-    "test_runner.py": "b0254f327648e57506e3fb100eb65c141b168faeda5a083aa8db812779ab8016"
+    "test_runner.py": "b94418afac2c2a8ce86db31992194459dbaeaaa049fa76b3ea5fa0ae236c7756"
   }
 }

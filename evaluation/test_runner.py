@@ -18,6 +18,24 @@ class FixtureTokenizer:
 
 
 class PackageTests(unittest.TestCase):
+    def test_memory_locations(self):
+        rows = [json.loads(line) for line in (run.HERE / "cases.jsonl").read_text("utf8").splitlines()]
+        groups = {}
+        for row in rows:
+            if row["category"] != "memory":
+                continue
+            question = row["messages"][-1]["content"]
+            location = row["expected_behavior"].split(", ")[-1]
+            self.assertIn(location, row["messages"][3]["content"])
+            self.assertNotIn(location, question)
+            groups.setdefault((row["language"], question), []).append(location)
+        self.assertEqual(len(groups), 4)
+        for locations in groups.values():
+            self.assertEqual(len(set(locations)), 10)
+        for language in ("id", "en"):
+            first, second = [v for (lang, _), v in groups.items() if lang == language]
+            self.assertEqual(set(first), set(second))
+
     def test_field_boundary_and_final_target(self):
         messages = [dict(role="system", content="Keeper of a lamp.")]
         row = dict(messages=messages, reference="fixture secret", expected_behavior="fixture rubric")
