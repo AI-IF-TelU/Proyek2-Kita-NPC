@@ -22,19 +22,38 @@ Kode pelatihan E3 dan pembuktian lingkungan GPU. Semua langkah berjalan di **Win
 | `scripts/e3_common.py` | Konfigurasi, verifikasi data terhadap lock, larangan test, anggaran, dan seleksi checkpoint. |
 | `scripts/report_e3.py` | Menulis hasil ML-02/ML-03 ke progres dan ke `audit/` (tanpa teks data). |
 | `scripts/report_ml01.py` | Menulis hasil run dan receipt ke progres Darel tanpa menyalin manual. |
-| `tests/test_ml01.py` | 33 tes tanpa GPU dan jaringan untuk ML-01–ML-03. |
+| `tests/test_ml01.py` | 50 tes tanpa GPU dan jaringan untuk ML-01–ML-03. |
 
 Keluaran ditulis ke `training\runs\` dan diabaikan Git, termasuk adapter, laporan, dan receipt data. Ringkasan dan hash dipindahkan ke [progres Darel](../docs/progres/darel.md).
 
 ## PC GPU: sekali jalan (ML-01 → ML-02 → ML-03)
 
-Satu perintah di PC GPU menjalankan ML-01, ML-02, dan ML-03 berurutan, tanpa perlu kembali ke laptop:
+Satu perintah di PC GPU menjalankan ML-01, ML-02, dan ML-03 berurutan, tanpa perlu kembali ke laptop. Siapkan dulu [prasyarat mesin baru](#mesin-baru-windows-native): driver NVIDIA, Git, Python 3.13, ruang disk, dan internet.
 
-```powershell
-git clone -b darel/ml-01-gpu https://github.com/AI-IF-TelU/Proyek2-Kita-NPC.git
-cd Proyek2-Kita-NPC
-powershell -ExecutionPolicy Bypass -File training\gpu_run.ps1 -Commit -Push
-```
+1. Clone `main` dan buat branch kerja `darel/*` baru. `-Commit` hanya mau commit di branch `darel/*`.
+
+   ```powershell
+   git clone https://github.com/AI-IF-TelU/Proyek2-Kita-NPC.git
+   cd Proyek2-Kita-NPC
+   git switch -c darel/ml-03-gpu-run
+   ```
+
+2. Set identitas Git Darel **hanya untuk repo ini** (tanpa `--global`). Skrip menolak commit bila `user.name` bukan `darel`.
+
+   ```powershell
+   git config user.name "darel"
+   git config user.email "<email GitHub Darel>"
+   ```
+
+   Pastikan push ke GitHub bisa jalan. Git Credential Manager membuka login browser saat push pertama, atau login lebih dulu dengan `gh auth login`.
+
+3. Jalankan. Tanpa `-Commit`, hasil hanya ditulis sehingga bisa ditinjau dulu dengan `git diff`. Dengan `-Commit -Push`, setiap tahap di-commit lalu di-push di akhir.
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File training\gpu_run.ps1 -Commit -Push
+   ```
+
+   Matikan sleep PC selama run, karena ML-03 bisa berjalan lama. Perkiraan durasinya ditulis oleh ML-02.
 
 `gpu_run.ps1` menjalankan langkah berikut. Setiap tahap hanya berjalan bila tahap sebelumnya lulus.
 
@@ -48,7 +67,7 @@ powershell -ExecutionPolicy Bypass -File training\gpu_run.ps1 -Commit -Push
    - `report_e3.py --stage ML-02`.
 
    Hasilnya di-commit.
-6. **ML-03:** menjalankan `e3_train.py train` dengan micro-batch terpilih. Laporan kelayakan ditolak bila gagal, dibuat dengan konfigurasi lain, atau berasal dari mesin lain. Setiap 50 langkah dan di langkah akhir, NLL valid per sumber dihitung dan checkpoint disimpan. Checkpoint dengan macro NLL terendah di antara evaluasi yang finite dipilih; langkah dengan NLL valid NaN/Inf ditolak dan dicatat. Loss train dicatat mentah (`logging_nan_inf_filter=False`) agar NaN/Inf tidak tersamarkan di log. Selain itu, loss mentah setiap micro-batch dicek di `compute_loss`: NaN/Inf pertama menghentikan run sebelum backward, ML-03 dicatat gagal beserta nomor micro-batch dan langkah optimizernya, dan cek `loss_guard_active` membuktikan pemeriksaan ini benar-benar berjalan. Setelah itu, lalu E0 dan adapter terbaik dimuat ulang untuk verifikasi. Hasilnya dicatat lewat `report_e3.py --stage ML-03` dan di-commit.
+6. **ML-03:** menjalankan `e3_train.py train` dengan micro-batch terpilih. Laporan kelayakan ditolak bila gagal, dibuat dengan konfigurasi lain, atau berasal dari mesin lain. Setiap 50 langkah dan di langkah akhir, NLL valid per sumber dihitung dan checkpoint disimpan. Checkpoint dengan macro NLL terendah di antara evaluasi yang finite dipilih; langkah dengan NLL valid NaN/Inf ditolak dan dicatat. Loss train dicatat mentah (`logging_nan_inf_filter=False`) agar NaN/Inf tidak tersamarkan di log. Selain itu, loss mentah setiap micro-batch dicek di `compute_loss`: NaN/Inf pertama menghentikan run sebelum backward, ML-03 dicatat gagal beserta nomor micro-batch dan langkah optimizernya, dan cek `loss_guard_active` membuktikan pemeriksaan ini benar-benar berjalan. Setelah itu, E0 dan adapter terbaik dimuat ulang untuk verifikasi. Hasilnya dicatat lewat `report_e3.py --stage ML-03` dan di-commit.
 7. `-Push` mendorong semua commit.
 
 Hasil dan cara melanjutkan:
@@ -57,6 +76,11 @@ Hasil dan cara melanjutkan:
 - Adapter, checkpoint, dan laporan lengkap ada di `training\runs\run-<waktu>\`, dan tidak masuk Git.
 - Untuk mengulang sebagian, misalnya setelah memperbaiki penyebab Terhambat, pakai `-Stages ML02,ML03`. ML-02 tanpa ML-01 memakai run ML-01 terbaru di `training\runs\`, dan ML-03 tanpa ML-02 memakai laporan ML-02 terbaru; keduanya tetap harus lulus dan berasal dari mesin ini.
 - Tanpa `-Commit`, file ditulis tetapi tidak di-commit, jadi hasilnya bisa ditinjau dulu dengan `git diff`.
+- Setelah push, buka PR dari branch kerja ke `main`. Unggah `training\runs\run-<waktu>\ml03\adapter_best\` ke penyimpanan tim untuk ML-04 dan ML-05.
+
+### ML-04: paket evaluasi Yasser
+
+Paket ada di [`evaluation/`](../evaluation/README.md) dan memakai `training\.venv` yang sama. Jalankan hanya setelah ML-03 lulus dan batch evaluasi akhir disepakati tim. `gpu_run.ps1` membuat ulang data di clone terpisah `..\kita-npc-data-v1.0`, bukan di repo kerja. Karena itu, arahkan `--heldout` ke `..\kita-npc-data-v1.0\data\packages\test_heldout.jsonl`, atau buat ulang data di repo kerja lebih dulu sebelum memakai perintah di README evaluasi.
 
 ### Konfigurasi E3 (ML-02, terkunci)
 
@@ -88,7 +112,7 @@ powershell -ExecutionPolicy Bypass -File training\run_ml01.ps1
 ```
 
 - `setup_env.ps1` memilih `cu130` untuk CUDA driver 13.x dan `cu128` untuk 12.8–12.9. Versi ini dibaca dari `nvidia-smi`, termasuk format baru `CUDA UMD Version`.
-- Untuk pemasangan persis seperti mesin yang sudah lulus ML-01, pakai `.\training\setup_env.ps1 -Lock training\env\lock\windows-cu130.txt`.
+- Setelah ML-01 lulus, daftar paket persis di-commit ke `training\env\lock\windows-<indeks>.txt`. Mesin lain bisa memasang versi yang sama persis dengan `.\training\setup_env.ps1 -Lock training\env\lock\windows-<indeks>.txt`. Berkas ini belum ada sebelum run GPU pertama.
 - `run_ml01.ps1` keluar dengan kode 0 jika semua cek lulus. Laporan ada di `training\runs\ml01-<waktu>\{a,b}\summary.md` dan `compare.json`.
 - Jika OOM (exit 3), ulangi dengan konfigurasi lebih ringan, lalu catat perubahannya di progres: `.\training\run_ml01.ps1 --batch-size 1 --grad-accum 4`, atau tambahkan `--max-seq-len 1024`.
 
