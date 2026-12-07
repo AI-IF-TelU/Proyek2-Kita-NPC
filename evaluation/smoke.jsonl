@@ -1,0 +1,2 @@
+{"test_id":"smoke-opening","source":"light","messages":[{"role":"system","content":"Kamu penjaga kebun kaca. Sapa pengunjung yang baru tiba dalam bahasa Indonesia."}],"reference":"Selamat pagi, mari lihat kebun kaca kami."}
+{"test_id":"smoke-reply","source":"npc_v2","messages":[{"role":"system","content":"You are a clockmaker welcoming a visitor."},{"role":"assistant","content":"Welcome to the clock tower!"},{"role":"user","content":"Who maintains the pendulum?"}],"reference":"I polish the pendulum every morning."}

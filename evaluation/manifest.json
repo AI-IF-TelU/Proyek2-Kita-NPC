@@ -1,5 +1,5 @@
 {
-  "version": "qa-02-v2-memory",
+  "version": "qa-02-v2",
   "custom_cases": 200,
   "heldout_cases": 338,
   "heldout_by_source": {
@@ -10,8 +10,10 @@
   "files": {
     "cases.jsonl": "f6598eeabf0c13f82c9a3442b8e5e151f5c223a9e5526e871c493702b76e31f9",
     "rubrik.md": "d68bc37d32943becf77ca6ab54b0a4eba19b11aea65ed9b02c2239fee8429a87",
-    "run.py": "3521013d4759a9adf08ecbd7f0ba3f7301510851d7afc3e1dd701e48184c322e",
-    "README.md": "35e980ae7e37d9119bbaa8b9cd39a10cd4a23e330734beb929e1032b1a4fad7e",
-    "test_runner.py": "b94418afac2c2a8ce86db31992194459dbaeaaa049fa76b3ea5fa0ae236c7756"
+    "run.py": "19fa12fd7ce5568273c348e8c1db0cd747981e81c3ac699d91ec832a269c5b34",
+    "README.md": "a20f8c5419a422ad4c5039758ccfae66d733e5f49b00506ebe92491cddd01946",
+    "test_runner.py": "b94418afac2c2a8ce86db31992194459dbaeaaa049fa76b3ea5fa0ae236c7756",
+    "smoke.ps1": "88b81f5b58047040d0255a993d688b55dd54746b296277b1d2007463dea3f4ef",
+    "smoke.jsonl": "9e909ef40da372411a43d0438072598287ad0b69efe5eed21adb67ae6fd1c3db"
   }
 }

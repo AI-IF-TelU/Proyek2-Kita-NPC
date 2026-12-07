@@ -45,6 +45,16 @@ def target_ids(tokenizer, row, prompt):
     return tail[:stop + 1]
 
 
+def check_smoke_tokens(tokenizer, row):
+    prompt = prompt_ids(tokenizer, row)
+    rendered = tokenizer.decode(prompt, skip_special_tokens=False)
+    if not rendered.endswith("<|im_start|>assistant\n") or row["reference"] in rendered:
+        raise ValueError(f"Invalid Qwen generation prompt: {row['test_id']}")
+    target = target_ids(tokenizer, row, prompt)
+    if tokenizer.decode(target[:-1], skip_special_tokens=False) != row["reference"]:
+        raise ValueError(f"Incorrect reference tokens: {row['test_id']}")
+
+
 def summarize(nll_sum, tokens):
     mean = nll_sum / tokens if tokens else None
     return dict(nll_sum=nll_sum, target_tokens=tokens, mean_nll=mean,
@@ -53,7 +63,9 @@ def summarize(nll_sum, tokens):
 
 def main():
     parser = argparse.ArgumentParser(__doc__)
-    parser.add_argument("--heldout", type=Path, required=True)
+    inputs = parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--heldout", type=Path)
+    inputs.add_argument("--smoke", action="store_true", help="Run two synthetic GPU fixtures")
     parser.add_argument("--experiment", choices=["E0", "E3"], required=True)
     parser.add_argument("--adapter", type=Path)
     parser.add_argument("--output", type=Path, required=True)
@@ -64,11 +76,14 @@ def main():
     for name, sha in lock["files"].items():
         if digest(HERE / name) != sha:
             raise ValueError(f"Package mismatch: {name}")
-    rows = load_cases(HERE / "cases.jsonl", lock["files"]["cases.jsonl"], 200)
-    test = load_cases(args.heldout, lock["heldout_sha256"], 338)
-    if Counter(x["source"] for x in test) != {"light": 169, "npc_v2": 169}:
-        raise ValueError("Unexpected source coverage")
-    rows.extend(test)
+    if args.smoke:
+        rows = load_cases(HERE / "smoke.jsonl", lock["files"]["smoke.jsonl"], 2)
+    else:
+        rows = load_cases(HERE / "cases.jsonl", lock["files"]["cases.jsonl"], 200)
+        test = load_cases(args.heldout, lock["heldout_sha256"], 338)
+        if Counter(x["source"] for x in test) != {"light": 169, "npc_v2": 169}:
+            raise ValueError("Unexpected source coverage")
+        rows.extend(test)
     if len({r["test_id"] for r in rows}) != len(rows):
         raise ValueError("Duplicate ID")
 
@@ -78,6 +93,12 @@ def main():
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA required")
     tokenizer = AutoTokenizer.from_pretrained(BASE, revision=REV)
+    if args.smoke:
+        for row in rows:
+            check_smoke_tokens(tokenizer, row)
+    decoding = dict(DECODE)
+    if args.smoke:
+        decoding["max_new_tokens"] = 32
     dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
     quant = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
                                bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=dtype)
@@ -94,7 +115,8 @@ def main():
     args.output.mkdir(parents=True, exist_ok=False)
     run_id = args.output.name
     metadata = dict(run_id=run_id, experiment_id=args.experiment, seed=SEED, base=BASE,
-                    revision=REV, adapter=adapter_hashes, dtype=str(dtype), decoding=DECODE,
+                    revision=REV, adapter=adapter_hashes, dtype=str(dtype), decoding=decoding,
+                    mode="smoke" if args.smoke else "batch",
                     template_sha256=hashlib.sha256(tokenizer.chat_template.encode()).hexdigest(),
                     torch=torch.__version__, transformers=transformers.__version__,
                     manifest=digest(HERE / "manifest.json"), complete=False)
@@ -111,14 +133,16 @@ def main():
             try:
                 prompt = prompt_ids(tokenizer, row)
                 record["input_tokens"] = len(prompt)
-                if len(prompt) + DECODE["max_new_tokens"] > 4096:
+                if len(prompt) + decoding["max_new_tokens"] > 4096:
                     raise ValueError("Context limit")
                 ids = torch.tensor([prompt], device=model.device)
                 transformers.set_seed(SEED)
-                output = model.generate(ids, attention_mask=torch.ones_like(ids), **DECODE)
+                output = model.generate(ids, attention_mask=torch.ones_like(ids), **decoding)
                 generated = output[0, len(prompt):].tolist()
                 record.update(response=tokenizer.decode(generated, skip_special_tokens=True),
                               output_tokens=len(generated))
+                if args.smoke and not record["response"].strip():
+                    raise ValueError("Empty smoke generation")
             except (RuntimeError, ValueError) as exc:
                 record.update(status="error", error_code=type(exc).__name__)
                 failures += 1
@@ -146,7 +170,7 @@ def main():
     with (args.output / "test_loss_results.csv").open("x", newline="") as out:
         writer = None
         for source, (nll, tokens, failed) in totals.items():
-            row = dict(run_id=run_id, experiment_id=args.experiment, split="test",
+            row = dict(run_id=run_id, experiment_id=args.experiment, split="smoke" if args.smoke else "test",
                        source=source, **summarize(nll, tokens), failed_samples=failed)
             if writer is None:
                 writer = csv.DictWriter(out, fieldnames=list(row))
