@@ -3,6 +3,10 @@ param(
     [Parameter(Mandatory)][string]$Output
 )
 $ErrorActionPreference = 'Stop'
+$pythonML = Join-Path (Split-Path -Parent $PSScriptRoot) 'training\.venv\Scripts\python.exe'
+if (!(Test-Path -LiteralPath $pythonML -PathType Leaf)) {
+    throw "Interpreter ML-01 belum tersedia di $pythonML. Siapkan environment ML-01 pada checkout ini."
+}
 if (Test-Path -LiteralPath $Output) { throw "Gunakan folder hasil baru: $Output" }
 if (!(Test-Path -LiteralPath (Join-Path $Adapter 'adapter_config.json'))) {
     throw "adapter_config.json belum tersedia di $Adapter"
@@ -13,7 +17,7 @@ foreach ($experiment in 'E0', 'E3') {
     $folder = Join-Path $Output $experiment
     $options = @('--smoke', '--experiment', $experiment, '--output', $folder)
     if ($experiment -eq 'E3') { $options += @('--adapter', $Adapter) }
-    & python $runner @options
+    & $pythonML $runner @options
     if ($LASTEXITCODE -ne 0) { throw "Smoke $experiment gagal." }
     $rows = @(Get-Content (Join-Path $folder 'predictions.jsonl') -Encoding UTF8 | ForEach-Object { ConvertFrom-Json $_ })
     if (($rows.test_id -join ',') -ne 'smoke-opening,smoke-reply') { throw "Kasus smoke $experiment tidak lengkap." }
