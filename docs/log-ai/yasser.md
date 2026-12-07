@@ -19,3 +19,17 @@ Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau meng
 untuk sekarang, kerjakan QA-01 dan QA-02
 ya saya Yasser mengonfirmasi anggota yang bertugas dalam mengevaluasi model, silahkan kerjakan
 ```
+
+## 2026-12-07 — QA-01 dan QA-02 — revisi memory dan smoke GPU
+
+- Yasser, Evaluation & QA. Codex memperbarui evaluation/cases.jsonl dan test_runner.py untuk pemerataan lokasi. runner run.py, smoke.jsonl dan smoke.ps1 menjalankan pemeriksaan integrasi dua model. README.md dan manifest.json mengunci paket baru.
+- Commit `83e3e57` dan `9bba4ea`, lokal. Empat unit test lulus. Dua fixture diuji memakai tokenizer dan Jinja Qwen dari cache DATA-04. Parser PowerShell lulus. Percobaan smoke E0 lokal berhenti saat import torch, E3 belum dijalankan.
+- Prompt asli tersanitasi
+
+```text
+Yang perlu Yasser revisi:
+
+1. Variasikan lokasi di kasus memory. Sekarang pola pertanyaannya bisa membocorkan jawaban: variasi 1 selalu rak barat, variasi 2 selalu bangku timur.
+
+2. Tambahkan smoke test kecil E0/ E3 dengan tokenizer Qwen asli, termasuk kasus NPC menyapa duluan. Tiga tes lokal di commit ini lulus, tapi belum menguji runner dengan model asli di GPU.
+```

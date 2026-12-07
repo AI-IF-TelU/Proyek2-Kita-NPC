@@ -12,3 +12,9 @@ Baseline 5 Desember 2026. Susun matriks skenario EN/ID dan 10 NPC baru.
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 [Checklist Yasser](../tugas/yasser.md) · [Log AI Yasser](../log-ai/yasser.md)
+
+### 7 Desember 2026 — Revisi QA-01 dan QA-02
+
+- QA-01, `83e3e57`: kedua pertanyaan memory menggunakan sepuluh lokasi yang sama dengan frekuensi seimbang pada EN dan ID. Empat tes lokal lulus.
+- QA-02, `9bba4ea`: paket `qa-02-v2` menambahkan dua fixture sintetis dan smoke GPU E0/E3. Kedua fixture lulus pemeriksaan batas prompt dan referensi menggunakan tokenizer.json dan chat template Qwen asli pada revisi terkunci. DATA-04 tetap memakai lock yang telah diverifikasi.
+- Eksekusi model GPU masih menunggu environment ML-01 dan adapter E3 Darel. Percobaan lokal berhenti sebelum inferensi karena torch belum terpasang. Instruksi dan kriteria lulus tersedia di evaluation/README.md.
