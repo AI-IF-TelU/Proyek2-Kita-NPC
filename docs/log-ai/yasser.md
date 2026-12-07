@@ -5,3 +5,41 @@ Belum ada entri perubahan kode pada baseline inisialisasi.
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Yasser.
 
 [Checklist Yasser](../tugas/yasser.md) · [Progres Yasser](../progres/yasser.md)
+
+## 2026-12-07 — QA-01 dan QA-02
+
+- Yasser, Evaluation & QA. Agen Codex.
+- QA-01, commit `26334fa`. evaluation/cases.jsonl memuat 200 kasus bilingual untuk 10 NPC. evaluation/rubrik.md memuat kriteria dan contoh skor. evaluation/.gitattributes mengunci LF.
+- QA-02, commit `bbcc597`. evaluation/run.py menjalankan generasi dan loss token target. evaluation/manifest.json mengikat checksum, evaluation/test_runner.py menguji batas input, agregasi dan cakupan, evaluation/README.md mencatat perintah, konfigurasi dan cara penilaian buta.
+- Tiga tes lulus melalui python -B -m unittest discover -s evaluation -p test_runner.py -v. CLI --help berhasil. Verifikasi DATA-04 lingkup Yasser gagal karena tiga artefak lokal belum ada. GPU belum dijalankan. Commit lokal, belum push atau PR.
+
+### Prompt asli tersanitasi
+
+```text
+untuk sekarang, kerjakan QA-01 dan QA-02
+ya saya Yasser mengonfirmasi anggota yang bertugas dalam mengevaluasi model, silahkan kerjakan
+```
+
+## 2026-12-07 — QA-01 dan QA-02 — revisi memory dan smoke GPU
+
+- Yasser, Evaluation & QA. Codex memperbarui evaluation/cases.jsonl dan test_runner.py untuk pemerataan lokasi. runner run.py, smoke.jsonl dan smoke.ps1 menjalankan pemeriksaan integrasi dua model. README.md dan manifest.json mengunci paket baru.
+- Commit `83e3e57` dan `9bba4ea`, lokal. Empat unit test lulus. Dua fixture diuji memakai tokenizer dan Jinja Qwen dari cache DATA-04. Parser PowerShell lulus. Percobaan smoke E0 lokal berhenti saat import torch, E3 belum dijalankan.
+- Prompt asli tersanitasi
+
+```text
+Yang perlu Yasser revisi:
+
+1. Variasikan lokasi di kasus memory. Sekarang pola pertanyaannya bisa membocorkan jawaban: variasi 1 selalu rak barat, variasi 2 selalu bangku timur.
+
+2. Tambahkan smoke test kecil E0/ E3 dengan tokenizer Qwen asli, termasuk kasus NPC menyapa duluan. Tiga tes lokal di commit ini lulus, tapi belum menguji runner dengan model asli di GPU.
+```
+
+## 2026-12-07 — QA-02 — interpreter ML-01
+
+- Yasser, Evaluation & QA, Codex. evaluation/smoke.ps1 memakai interpreter relatif ke root checkout. evaluation/README.md memakai interpreter venv untuk seluruh perintah Python. evaluation/manifest.json mengunci revisi v2.1.
+- Commit kode lokal `07eed7a`. Empat unit test lulus, pemilihan interpreter teruji untuk E0/E3 dengan runner sintetis dan venv sementara. Jalur kegagalan venv hilang teruji. Inferensi GPU belum dijalankan.
+- Prompt asli tersanitasi
+
+```text
+Satu catatan kecil sebelum merge: smoke. ps1 dan panduan batch masih memanggil python biasa. Minta Yasser pakai training\.venv\Scripts\pyt hon. exe secara eksplisit, atau tulis langkah aktivasi venv. Kalau PowerShell baru masih memilih Python global, tes bisa berhenti karena Torch tidak ditemukan, padahal ML-01 sudah lulus.
+```
