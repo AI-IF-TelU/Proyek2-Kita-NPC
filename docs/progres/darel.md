@@ -35,6 +35,7 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 - **Rekonsiliasi:**
   - Perintah: `training/scripts/ml04_package.py`. Hasil: 17/17 cek lulus, dicatat di [`ML-04-batch.json`](../../training/audit/ML-04-batch.json) (checksum berkas hasil, tanpa teks data).
   - `failures.csv` kosong.
+  - Salinan `run.json` dan `test_loss_results.csv` kedua run ada di [`training/audit/ML-04/`](../../training/audit/ML-04/). `predictions.jsonl` dan salinan buta memuat turunan teks LIGHT, jadi tidak masuk Git (DATA-04 batas lisensi).
 - **Salinan penilaian buta:**
   - `training/runs/ml04-paket/blind/blind_responses.jsonl` berisi 538 baris: test_id, A, dan B. E3 berada di posisi A sebanyak 271 kali.
   - Kunci posisi ada di `key/blind_key.json`, disimpan terpisah oleh Darel sampai skor dibekukan.
