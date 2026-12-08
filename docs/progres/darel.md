@@ -7,12 +7,62 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | ML-01 | Siap ditinjau | Smoke run GPU `run-20261208-164946` di riwayat · kode di [`training/`](../../training/README.md), branch `darel/ml-01-gpu` | Menunggu tinjauan PR. Bukti VRAM dan pengulangan ada di riwayat. |
 | ML-02 | Siap ditinjau | Konfigurasi terkunci `training/configs/e3.json`, rencana CPU dan kelayakan GPU `run-20261208-164946` di riwayat | Konfigurasi dipakai ML-03. |
 | ML-03 | Siap ditinjau | Pelatihan E3 `run-20261208-170902` di riwayat, adapter terbaik langkah 508 | Unggah adapter_best ke penyimpanan tim dan catat lokasinya. |
-| ML-04 | Belum mulai | — | — |
+| ML-04 | Siap ditinjau | Batch E0/E3 seed 42 lengkap: 1.076/1.076 keluaran, 0 kegagalan; rekonsiliasi [`ML-04-batch.json`](../../training/audit/ML-04-batch.json), lihat riwayat | Serah terima ke Yasser (QA-03): [`training/audit/ML-04/README.md`](../../training/audit/ML-04/README.md). Menunggu konfirmasi bahwa paket dapat diaudit. |
 | ML-05 | Belum mulai | — | — |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-08 · ML-04 · Batch evaluasi E0/E3 dan rekonsiliasi
+
+- **Run:**
+  - `evaluation/run.py` dari paket `qa-02-v2.1` (`07eed7a`), tanpa perubahan. Pra-batch `test_runner.py`: 4/4 OK.
+  - E0 `training/runs/qa-e0-s42` dan E3 `training/runs/qa-e3-s42` (adapter `481b342b…`).
+  - Seed 42, bf16, maks 256 token baru, torch 2.14.1+cu130, transformers 5.17.0.
+- **Cakupan:**
+  - E0 dan E3 masing-masing 538/538 `ok`, tanpa test_id ganda, tanpa kegagalan generasi maupun loss. Total 1.076/1.076 keluaran.
+  - Jawaban yang mencapai batas 256 token: E0 161, E3 1.
+  - Rata-rata latensi: E0 7,2 s, E3 3,3 s.
+- **Loss test (penyebut sama untuk E0 dan E3):**
+
+  | Sumber | Token target | E0 mean NLL / PPL | E3 mean NLL / PPL |
+  | --- | --- | --- | --- |
+  | light | 3.696 | 4.882 / 131.85 | 2.584 / 13.25 |
+  | npc_v2 | 12.823 | 2.948 / 19.06 | 1.565 / 4.78 |
+  | all | 16.519 | 3.380 / 29.38 | 1.793 / 6.01 |
+
+- **Rekonsiliasi:**
+  - Perintah: `training/scripts/ml04_package.py`. Hasil: 17/17 cek lulus, dicatat di [`ML-04-batch.json`](../../training/audit/ML-04-batch.json) (checksum berkas hasil, tanpa teks data).
+  - `failures.csv` kosong.
+  - Hasil run ada di [`training/audit/ML-04/`](../../training/audit/ML-04/):
+    - `predictions.jsonl`, `run.json`, dan `test_loss_results.csv` E0/E3;
+    - `paket/` (rekonsiliasi, kegagalan, salinan buta).
+    - Berkas disimpan byte-identik (`-text`), sehingga SHA-256 cocok dengan audit. Kunci posisi `blind_key.json` **tidak** masuk Git dan disimpan Darel di luar repo.
+  - **Penyimpangan dari batas lisensi DATA-04 (keputusan Darel, 8 Desember 2026):**
+    - `predictions.jsonl` dan salinan buta memuat turunan teks LIGHT. Menurut DATA-04 (Batas lisensi), berkas seperti ini disimpan lokal atau di penyimpanan tim terbatas.
+    - Darel memutuskan memasukkannya ke repo agar mudah diakses anggota. Alasan risikonya diterima: repo private (API publik GitHub 404) dan aksesnya terbatas pada anggota.
+    - **Handoff ke Dianne:** tinjau dan perbarui batas lisensi LIGHT di `data/audit/DATA-04-serah-terima.md`. Bila tidak disetujui, berkas harus dihapus dari riwayat Git.
+
+- **Salinan penilaian buta:**
+  - `training/runs/ml04-paket/blind/blind_responses.jsonl` berisi 538 baris: test_id, A, dan B. E3 berada di posisi A sebanyak 271 kali.
+  - Kunci posisi ada di `key/blind_key.json`, disimpan terpisah oleh Darel sampai skor dibekukan.
+  - Catatan: gaya respons E0 (panjang, gaya asisten) mudah dikenali, sehingga penyamaran hanya sebagian.
+- **Langkah berikut:** unggah `qa-e0-s42/`, `qa-e3-s42/`, `ml04-paket/reconcile.json`, `failures.csv`, dan `blind/` ke penyimpanan tim untuk Yasser (QA-03), tanpa folder `key/`. ML-04 selesai setelah Yasser mengonfirmasi paket dapat diaudit.
+
+### 2026-12-08 · ML-04 · Persetujuan batch evaluasi
+
+- **Disetujui:** Yasser, 8 Desember 2026 (disampaikan kepada Darel). Batch test held-out memakai paket `qa-02-v2.1` (`07eed7a`), held-out `3647ea50…`, dan seed 42. Model: E0 = Qwen3-4B-Instruct-2507 @ `cdbee75f…` dan E3 = `adapter_best` ML-03 `run-20261208-170902` langkah 508 (`481b342b…`). Target 538 × 2 = 1.076 keluaran.
+- **Keluaran:** `training/runs/qa-e0-s42/` dan `training/runs/qa-e3-s42/` di mesin GPU. Setelah batch ini, test held-out tidak dipakai untuk keputusan pelatihan.
+
+### 2026-12-08 · ML-04 · Penerimaan paket QA-02 dan smoke GPU E0/E3
+
+- **Serah terima:** Yasser → Darel. Paket evaluasi `qa-02-v2.1` di `evaluation/` (commit terakhir `07eed7a`) diterima. SHA-256 `test_heldout.jsonl` di clone data `data-v1.0` cocok dengan manifest (`3647ea50…`). Isi paket: 200 kasus khusus dan 338 held-out (169 npc_v2, 169 light).
+- **Smoke:** `evaluation\smoke.ps1 -Adapter training\runs\run-20261208-170902\ml03\adapter_best -Output training/runs/qa-smoke-v2`, hasil **LULUS**. E0 dan E3 masing-masing menghasilkan 2/2 respons `ok`, tanpa kegagalan generasi maupun loss. Penyebut token target sama untuk kedua model (light 16, npc_v2 9, all 25).
+- **Versi:** Qwen/Qwen3-4B-Instruct-2507 @ `cdbee75f…`, bf16, torch 2.14.1+cu130, transformers 5.17.0, seed 42, template sha256 `64f85b19…`, manifest `cbf2baf4…`. Checksum adapter E3 di `run.json` sama dengan `adapter_best` ML-03 (`adapter_model.safetensors` `481b342b…`).
+- **Loss smoke (bukan hasil evaluasi):** NLL rata-rata seluruh token E0 5.038, E3 1.903.
+- **Bukti:** `training/runs/qa-smoke-v2/{E0,E3}/` (`run.json`, `predictions.jsonl`, `test_loss_results.csv`) di mesin GPU, diabaikan Git.
+- **Langkah berikut:** batch held-out E0/E3 seed 42 (target 538 × 2 = 1.076 keluaran) setelah persetujuan batch tim. `--heldout` diarahkan ke clone data `kita-npc-data-v1.0`.
 
 ### 2026-12-08 · ML-03 · Pelatihan E3 `run-20261208-170902`
 

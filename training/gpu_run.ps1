@@ -37,6 +37,8 @@ $RunId = "run-" + (Get-Date -Format "yyyyMMdd-HHmmss")
 $RunDir = Join-Path $Root "runs\$RunId"
 $Receipt = Join-Path $Root "runs\data_receipt.json"
 if (-not $DataClone) { $DataClone = Join-Path (Split-Path $Repo) "kita-npc-data-v1.0" }
+$DataClone = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($DataClone)  # absolut sebelum Set-Location
+Set-Location $Root  # cache kompilasi Unsloth ditulis ke folder kerja; training\.gitignore mengabaikannya
 # Drive tanpa data kepemilikan (exFAT/FAT) membuat git menolak clone data ("dubious ownership").
 # Izinkan hanya clone ini lewat konfigurasi sesi (diwarisi proses anak), tanpa mengubah konfigurasi global.
 $env:GIT_CONFIG_COUNT = "1"

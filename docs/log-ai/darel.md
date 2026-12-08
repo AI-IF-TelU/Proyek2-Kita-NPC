@@ -216,4 +216,99 @@ Pemilih checkpoint (https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/blob/b3b453dd
 e3_train.py (https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/blob/b08f834de215fef31c4a7801e27c12ea51ba8c73/training/scripts/e3_train.py#L224-L255) masih membaca log_history setelah trainer.train() selesai. Filter log sudah dimatikan, tapi itu belum mengecek loss mentah tiap batch atau menghentikan run saat pertama kali muncul NaN/Inf. Tambahkan cek di jalur penghitungan loss dan tes yang membuktikan batch berikutnya tidak dijalankan. Tak perlu ubah lagi seleksi checkpoint.
 ```
 
+## 2026-12-08 · ML-01, ML-03 · Perbaikan run PC GPU Windows
+
+- **Anggota aktif dan peran:** Darel, ML Engineer. Branch `darel/ml-03-gpu-run`, identitas Git `darel`.
+- **Agen atau alat:** Claude Code di ekstensi VS Code (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:**
+  - Menjalankan `gpu_run.ps1`, membaca laporan run, dan mendiagnosis kegagalan berurutan.
+  - Menulis skrip diagnosis sementara di luar repo untuk membandingkan probe loss antarjalur muat model di GPU.
+  - Memantau run dengan `nvidia-smi` dan penghitung memori GPU Windows.
+  - Mengubah kode dan membuat commit. Run GPU penuh dijalankan Darel di terminalnya.
+- **File repo yang diubah:**
+  - `training/gpu_run.ps1`:
+    - `--regenerate` tidak lagi di-splat per karakter.
+    - `safe.directory` sesi untuk clone data di drive tanpa data kepemilikan.
+    - Clone data selalu di commit rilis.
+    - Venv tidak lengkap dipasang ulang.
+    - `push -u origin HEAD`.
+  - `training/run_ml01.ps1` dan `training/gpu_run.ps1`: `python -X utf8`, karena `-I` mengabaikan `PYTHONUTF8` (`UnicodeEncodeError` cp1252).
+  - `training/scripts/smoke_qlora.py` dan `training/scripts/e3_train.py`: reload adapter lewat jalur kernel Unsloth yang sama dengan saat probe diukur.
+    - Diagnosis: base polos berulang memberi 4.977418 dua kali. Jalur `get_peft_model` B=0 memberi 4.981290, sama dengan probe awal. Bobot adapter tersimpan yang dimuat ke jalur Unsloth memberi 1.0783223, persis sama dengan probe terlatih.
+  - `training/scripts/e3_train.py`: `set_per_process_memory_fraction(vram_headroom_fraction)`.
+    - Diagnosis: VRAM penuh dan meluap ke RAM (sysmem fallback). Lajunya 48,9 s/langkah, daya GPU 36 W, PCIe 7–23 GB/s, bandwidth VRAM 1%.
+    - Setelah perbaikan, ML-03 selesai dalam 98 menit (perkiraan ML-02 106 menit).
+- **Tes dan hasil aktual:**
+  - `python -X utf8 -m unittest discover -s training/tests`: `Ran 50 tests … OK (skipped=1)`.
+  - GPU: ML-01 `run-20261208-164946` lulus, ML-02 lulus, ML-03 `run-20261208-170902` lulus 11/11 cek.
+- **Commit kode:**
+  - `f853cbf` (`fix(ml): perbaiki gpu_run dan cek reload adapter di PC GPU (ML-01)`).
+  - `0cdd413` (`fix(ml): batasi VRAM PyTorch agar tidak meluap ke RAM di Windows (ML-03)`).
+  - Author dan committer: Darel.
+
+### Prompt asli tersanitasi
+
+```text
+powershell -ExecutionPolicy Bypass -File training\gpu_run.ps1 tidak dapat dijalan
+```
+
+```text
+Perhatikan terminal pada sesi ini yang sedang dijalankan, sekarang sedang mendownload Model, bila nanti terjadi kegagalan saat proses running, diagnosis dan perbaiki lalu jalankan ulang perintah sampai training complete dan berhasil
+```
+
+```text
+[tangkapan layar progress bar 27/508, 48.85s/it] kenapa timernya seperti ngefreeze
+```
+
+## 2026-12-08 · ML-04 · Rekonsiliasi batch E0/E3 dan salinan penilaian buta
+
+- **Anggota aktif dan peran:** Darel, ML Engineer. Branch `darel/ml-04-batch`.
+- **Agen atau alat:** Claude Code di ekstensi VS Code (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:**
+  - Membaca paket QA-02 dan keluaran batch.
+  - Menulis skrip rekonsiliasi beserta tesnya, lalu menjalankannya pada hasil batch.
+  - Membuat commit.
+  - Smoke dan batch GPU dijalankan Darel memakai skrip Yasser yang tidak diubah.
+- **File repo yang diubah:**
+  - `training/scripts/ml04_package.py`, yang memeriksa:
+    - kelengkapan test_id × model × seed terhadap kasus QA-02, serta ada tidaknya duplikat;
+    - status dan daftar kegagalan;
+    - kesamaan versi, template, manifest, dan decoding;
+    - ketiadaan adapter di E0;
+    - kesamaan penyebut loss E0 dan E3.
+    - Skrip juga membuat salinan buta (posisi A/B diacak per test_id) dan kunci posisi terpisah, serta audit tanpa teks data.
+  - `training/tests/test_ml04.py`: 6 tes, termasuk kasus hilang, test_id ganda, status gagal, penyebut atau versi berbeda, E0 beradapter, dan salinan buta tanpa label model.
+- **Tes dan hasil aktual:**
+  - `python -X utf8 -m unittest discover -s training/tests`: `Ran 56 tests … OK (skipped=1)`.
+  - Rekonsiliasi batch nyata: 17/17 cek lulus, 1.076/1.076 keluaran, 0 kegagalan.
+- **Commit kode:** `9d5adbd63a52234b59eca9db9b2b44061feff247` (`feat(ml): rekonsiliasi batch E0/E3 dan salinan penilaian buta (ML-04)`). Author dan committer: Darel.
+
+### Prompt asli tersanitasi
+
+```text
+sudah kelar running ML-04, lalu apa selanjutnya?
+```
+
+## 2026-12-08 · ML-03 · gpu_run dijalankan dari folder training
+
+- **Anggota aktif dan peran:** Darel, ML Engineer. Branch `darel/ml-04-batch`.
+- **Agen atau alat:** Claude Code di ekstensi VS Code (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:**
+  - Mengubah skrip.
+  - Menghapus folder cache `unsloth_compiled_cache/` di root repo, yang tidak dilacak Git.
+  - Membuat commit.
+- **File repo yang diubah:**
+  - `training/gpu_run.ps1`: path clone data dibuat absolut, lalu `Set-Location $Root`. Dengan begitu cache kompilasi Unsloth ditulis ke `training/` dan diabaikan `training/.gitignore`, tidak lagi ke root repo.
+- **Tes dan hasil aktual:**
+  - Parser PowerShell: 0 error.
+  - Semua path relatif repo di skrip dipakai lewat `Join-Path $Repo` atau `git -C $Repo`.
+  - Run GPU belum diulang.
+- **Commit kode:** `d9d3bf5` (`fix(ml): jalankan gpu_run dari training agar cache Unsloth diabaikan Git (ML-03)`). Author dan committer: Darel.
+
+### Prompt asli tersanitasi
+
+```text
+masukkan file-file yang akan dibutuhkan anggota lain pada git juga, jadi dapat langsung dikerjakan setelah pull. Cek lagi apalagi yang perlu dilakukan saya sebelum dilanjutkan Yasser
+```
+
 [Checklist Darel](../tugas/darel.md) · [Progres Darel](../progres/darel.md)
