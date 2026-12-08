@@ -26,14 +26,14 @@ $env:PYTHONUTF8 = "1"
 $env:HF_HUB_DISABLE_SYMLINKS_WARNING = "1"
 Set-Location $Root  # cache kompilasi Unsloth ditulis ke folder kerja; training\ mengabaikannya
 
-& $VPy -I (Join-Path $Root "scripts\env_report.py") --out (Join-Path $RunDir "env.json") | Out-Null
+& $VPy -X utf8 -I (Join-Path $Root "scripts\env_report.py") --out (Join-Path $RunDir "env.json") | Out-Null
 foreach ($n in "a", "b") {
     Write-Host "== smoke run $n"
-    & $VPy -I (Join-Path $Root "scripts\smoke_qlora.py") --config $Config --out (Join-Path $RunDir $n) @SmokeArgs
+    & $VPy -X utf8 -I (Join-Path $Root "scripts\smoke_qlora.py") --config $Config --out (Join-Path $RunDir $n) @SmokeArgs
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Smoke run $n gagal (exit $LASTEXITCODE). Lihat $RunDir\$n\report.json"
         exit $LASTEXITCODE
     }
 }
-& $VPy -I (Join-Path $Root "scripts\compare_runs.py") (Join-Path $RunDir "a") (Join-Path $RunDir "b")
+& $VPy -X utf8 -I (Join-Path $Root "scripts\compare_runs.py") (Join-Path $RunDir "a") (Join-Path $RunDir "b")
 exit $LASTEXITCODE

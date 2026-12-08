@@ -4,15 +4,75 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 
 | ID tugas | Status | Bukti atau commit | Handoff atau penghambat |
 | --- | --- | --- | --- |
-| ML-01 | Berjalan | Kode smoke run dan lingkungan portabel di [`training/`](../../training/README.md), commit `fd9976d` di branch `darel/ml-01-gpu`. 20/20 tes tanpa GPU lulus. | Smoke run GPU belum dijalankan. Di PC RTX 5060 Ti 16 GB (Windows native), `training\gpu_run.ps1 -Commit -Push` menjalankan ML-01 → ML-02 → ML-03 sekaligus dan mencatat hasilnya di sini. |
-| ML-02 | Berjalan | Konfigurasi E3 terkunci [`training/configs/e3.json`](../../training/configs/e3.json) dan rencana token [`ML-02-plan.json`](../../training/audit/ML-02-plan.json) (LULUS di laptop) | Cek kelayakan VRAM di PC GPU lewat `gpu_run.ps1`. |
-| ML-03 | Belum mulai | Kode pelatihan siap (`training/scripts/e3_train.py train`) | Berjalan otomatis di `gpu_run.ps1` setelah ML-02 lulus. |
+| ML-01 | Siap ditinjau | Smoke run GPU `run-20261208-164946` di riwayat · kode di [`training/`](../../training/README.md), branch `darel/ml-01-gpu` | Menunggu tinjauan PR. Bukti VRAM dan pengulangan ada di riwayat. |
+| ML-02 | Siap ditinjau | Konfigurasi terkunci `training/configs/e3.json`, rencana CPU dan kelayakan GPU `run-20261208-164946` di riwayat | Konfigurasi dipakai ML-03. |
+| ML-03 | Siap ditinjau | Pelatihan E3 `run-20261208-170902` di riwayat, adapter terbaik langkah 508 | Unggah adapter_best ke penyimpanan tim dan catat lokasinya. |
 | ML-04 | Belum mulai | — | — |
 | ML-05 | Belum mulai | — | — |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-08 · ML-03 · Pelatihan E3 `run-20261208-170902`
+
+- **Status:** lulus semua cek.
+- **Pelatihan:** 508 langkah optimizer (perkiraan 508), micro-batch 4 × accum 4, presisi bf16, 5893.6 s, puncak VRAM 14.63 GiB reserved.
+- **Token aktual:** {'npc_v2': 1350, 'light': 2700} sampel unik, masing-masing dilihat 2×; token target {'light': 610260, 'npc_v2': 1589250}, porsi {'light': 0.2775, 'npc_v2': 0.7225}.
+- **Validasi (NLL per token target):** E0 npc_v2 3.1574, light 5.3960, macro 4.2767. E3 terbaik langkah 508: npc_v2 1.6616, light 2.6214, macro 2.1415 (dipilih dengan macro_valid_nll; langkah dengan NLL valid NaN/Inf ditolak: tidak ada; langkah dengan loss train NaN/Inf: tidak ada).
+- **Adapter terbaik:** `adapter_model.safetensors` sha256 `481b342b44d61bc5b7b80c9042cc67dfb50fe74ef8829c1945f7401759276b53`; lokasi lokal `training/runs/run-20261208-170902/ml03/adapter_best/` (diabaikan Git).
+- **Penyimpangan anggaran:** tidak ada.
+- **Bukti:** [`training/audit/ML-03-E3-run.json`](../../training/audit/ML-03-E3-run.json) (semua evaluasi validasi, konfigurasi efektif, checksum).
+- **Langkah berikut:** unggah `adapter_best/` ke penyimpanan tim dan catat lokasinya untuk ML-04/ML-05.
+
+### 2026-12-08 · ML-02 · Kelayakan konfigurasi E3 di GPU `run-20261208-164946`
+
+- **Status:** lulus.
+- **Konfigurasi:** [`training/configs/e3.json`](../../training/configs/e3.json), sha256 `377feab8ced0…`. Rencana CPU: [`ML-02-plan.json`](../../training/audit/ML-02-plan.json).
+- **Anggaran:** sampling natural, 2 epoch, 2199510 token target, porsi {'npc_v2': 0.7225, 'light': 0.2775}.
+- **VRAM (NVIDIA GeForce RTX 5060 Ti):** batas 14.63 GiB; percobaan 4×4 4.21 GiB; terpilih micro-batch × accum [4, 4].
+- **Throughput:** 961.5 token/s; perkiraan latih 106.1 menit.
+- **Bukti:** [`training/audit/ML-02-feasibility.json`](../../training/audit/ML-02-feasibility.json).
+
+### 2026-12-08 · ML-01 · Hasil smoke run GPU `run-20261208-164946`
+
+- **Status:** lulus semua cek.
+- **Mesin:** Windows-10-10.0.19045-SP0, Python 3.13.17, NVIDIA GeForce RTX 5060 Ti (16311 MiB, compute 12.0), driver 617.14, CUDA driver 13.4.
+- **Paket:** torch 2.14.1+cu130, unsloth 2026.12.3, trl 1.15.0, transformers 5.17.0, peft 0.22.0, bitsandbytes 0.50.2, triton-windows 3.9.0.post30. Daftar persis: `training/env/lock/windows-cu130.txt`.
+- **Konfigurasi efektif:** model `Qwen/Qwen3-4B-Instruct-2507` @ `cdbee75f17c01a7cc42f958dc650907174af0554`, 4-bit True, presisi bf16, max_seq_len 2048, LoRA r 16, batch 2 × accum 2, 20 langkah, seed 3407, config sha256 `d1d6197b831e…`.
+- **Argumen SFTConfig yang tidak dikenal versi TRL terpasang:** tidak ada.
+- **Run a:** status ok; loss 4.0334 → 0.7450 (20 langkah, 20.69 s, ~539.6 token/s); puncak VRAM latih 4.40 GiB allocated / 4.56 GiB reserved; uji tekanan 2×2048 ok (15.94 GiB reserved); probe base 4.9813, terlatih 1.0757, adapter dimuat ulang 1.0757; adapter `1bf514679023…`.
+- **Run b:** status ok; loss 4.0334 → 0.7451 (20 langkah, 18.66 s, ~598.3 token/s); puncak VRAM latih 4.40 GiB allocated / 4.56 GiB reserved; uji tekanan 2×2048 ok (15.94 GiB reserved); probe base 4.9813, terlatih 1.0761, adapter dimuat ulang 1.0761; adapter `8e4f5733c5ed…`.
+- **Pengulangan:** ok, selisih loss per langkah maks 0.0052 (toleransi 0.05).
+- **Penerimaan data-v1.0 (DATA-04) di mesin ini:** LULUS; clone `285f0e8b5118`, Python 3.13.17, `LULUS: versi data-v1.0 lingkup darel` (lock data-v1.0.lock.json versi data-v1.0, lingkup darel: 21 cocok, 0 tidak cocok).
+- **Bukti lengkap:** `training/runs/run-20261208-164946/` di mesin GPU (diabaikan Git).
+- **Langkah berikut:** buka PR `darel/ml-01-gpu` untuk ditinjau, lalu ML-02.
+
+### 2026-12-08 · ML-01 · Hasil smoke run GPU `run-20261208-163050`
+
+- **Status:** belum lulus.
+- **Mesin:** Windows-10-10.0.19045-SP0, Python 3.13.17, NVIDIA GeForce RTX 5060 Ti (16311 MiB, compute 12.0), driver 617.14, CUDA driver 13.4.
+- **Paket:** torch 2.14.1+cu130, unsloth 2026.12.3, trl 1.15.0, transformers 5.17.0, peft 0.22.0, bitsandbytes 0.50.2, triton-windows 3.9.0.post30. Daftar persis: `training/env/lock/windows-cu130.txt`.
+- **Konfigurasi efektif:** model `Qwen/Qwen3-4B-Instruct-2507` @ `cdbee75f17c01a7cc42f958dc650907174af0554`, 4-bit True, presisi bf16, max_seq_len 2048, LoRA r 16, batch 2 × accum 2, 20 langkah, seed 3407, config sha256 `d1d6197b831e…`.
+- **Argumen SFTConfig yang tidak dikenal versi TRL terpasang:** tidak ada.
+- **Run a:** status failed; loss 4.0334 → 0.7481 (20 langkah, 39.36 s, ~283.7 token/s); puncak VRAM latih 4.40 GiB allocated / 4.56 GiB reserved; uji tekanan 2×2048 ok (15.94 GiB reserved); probe base 4.9813, terlatih 1.0783, adapter dimuat ulang 1.0841; adapter `614b51f9cd6f…`.
+- **Penerimaan data-v1.0 (DATA-04) di mesin ini:** LULUS; clone `285f0e8b5118`, Python 3.13.17, `LULUS: versi data-v1.0 lingkup darel` (lock data-v1.0.lock.json versi data-v1.0, lingkup darel: 21 cocok, 0 tidak cocok).
+- **Masalah:** run a: status failed, cek gagal ['base_reload_matches', 'adapter_reload_matches']; run b: report.json tidak ada; compare.json tidak ada.
+- **Bukti lengkap:** `training/runs/run-20261208-163050/` di mesin GPU (diabaikan Git).
+- **Langkah berikut:** perbaiki masalah di atas (bila OOM, ulangi dengan konfigurasi lebih ringan) lalu jalankan ulang gpu_run.ps1.
+
+### 2026-12-08 · ML-01 · Hasil smoke run GPU `run-20261208-161647`
+
+- **Status:** belum lulus.
+- **Mesin:** Windows-10-10.0.19045-SP0, Python 3.13.17, NVIDIA GeForce RTX 5060 Ti (16311 MiB, compute 12.0), driver 617.14, CUDA driver 13.4.
+- **Paket:** .
+- **Konfigurasi efektif:** model `Qwen/Qwen3-4B-Instruct-2507` @ `cdbee75f17c01a7cc42f958dc650907174af0554`, 4-bit True, presisi -, max_seq_len 2048, LoRA r 16, batch 2 × accum 2, 20 langkah, seed 3407, config sha256 `d1d6197b831e…`.
+- **Argumen SFTConfig yang tidak dikenal versi TRL terpasang:** tidak ada.
+- **Run a:** status error; loss - → - (- langkah, - s, ~- token/s); puncak VRAM latih - allocated / - reserved; uji tekanan -×- - (- reserved); probe base -, terlatih -, adapter dimuat ulang -; adapter `-…`.
+- **Penerimaan data-v1.0 (DATA-04) di mesin ini:** GAGAL; clone `-`, Python -, `-` (-).
+- **Masalah:** run a: status error; run b: report.json tidak ada; compare.json tidak ada; penerimaan data-v1.0 GAGAL: CalledProcessError: Command '['git', '-C', '<path>\\kita-npc-data-v1.0', 'rev-parse', 'HEAD']' returned non-zero exit status 128..
+- **Bukti lengkap:** `training/runs/run-20261208-161647/` di mesin GPU (diabaikan Git).
+- **Langkah berikut:** perbaiki masalah di atas (bila OOM, ulangi dengan konfigurasi lebih ringan) lalu jalankan ulang gpu_run.ps1.
 
 ### 2026-12-06 · ML-03 · Pelatihan berhenti pada loss NaN/Inf pertama
 

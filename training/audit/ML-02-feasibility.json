@@ -1,0 +1,176 @@
+{
+  "task": "ML-02",
+  "mode": "feasibility",
+  "experiment_id": "E3",
+  "run_id": "run-20261208-164946",
+  "config_sha256": "377feab8ced06c6fbe5084ff0de0df0fe3924eb9bd39d65c265b6421027856a2",
+  "status": "ok",
+  "started_utc": "2026-12-08T09:52:53+00:00",
+  "checks": {
+    "model_revision_pinned": true,
+    "no_truncation": true,
+    "chat_template_and_ids_match": true,
+    "config_fits_vram": true
+  },
+  "env": {
+    "os": "Windows-10-10.0.19045-SP0",
+    "machine": "AMD64",
+    "python": "3.13.17",
+    "packages": {
+      "torch": "2.14.1+cu130",
+      "torchvision": "0.29.1+cu130",
+      "triton-windows": "3.9.0.post30",
+      "unsloth": "2026.12.3",
+      "unsloth_zoo": "2026.12.3",
+      "trl": "1.15.0",
+      "transformers": "5.17.0",
+      "peft": "0.22.0",
+      "accelerate": "1.16.0",
+      "bitsandbytes": "0.50.2",
+      "datasets": "4.8.5",
+      "tokenizers": "0.23.3",
+      "huggingface_hub": "1.33.0",
+      "xformers": "0.0.36",
+      "torchao": "0.18.0"
+    },
+    "nvidia_smi": {
+      "available": true,
+      "gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 5060 Ti",
+          "driver_version": "617.14",
+          "memory.total": "16311 MiB",
+          "compute_cap": "12.0"
+        }
+      ],
+      "driver_cuda_version": "13.4"
+    },
+    "machine_id": "6b75c4f720552326",
+    "torch": {
+      "available": true,
+      "version": "2.14.1+cu130",
+      "cuda_build": "13.0",
+      "cuda_available": true,
+      "device": "NVIDIA GeForce RTX 5060 Ti",
+      "capability": [
+        12,
+        0
+      ],
+      "vram_total_bytes": 17074421760,
+      "bf16_supported": true,
+      "cudnn": 92400,
+      "arch_list": [
+        "sm_75",
+        "sm_80",
+        "sm_86",
+        "sm_90",
+        "sm_100",
+        "sm_120"
+      ]
+    }
+  },
+  "gates": {
+    "plan": "ok",
+    "ml01": {
+      "ml01_run": "run-20261208-164946",
+      "machine_id": "6b75c4f720552326"
+    }
+  },
+  "data_files_sha256": {
+    "data/splits/npc_v2_train.jsonl": "243284e2d65470e6491383b7c4991bd27f7acfcd83fd8de856fa72a3f7266a71",
+    "data/splits/light_train.jsonl": "9ab39a87a2209303f36a5147501d11ccfdc2a1e3e781980d49ebf8e05f826915",
+    "data/splits/npc_v2_valid.jsonl": "a9e6a80ea3d58f37a8232b1e097963dadf05db9647a530a57e8f536a1c2284e0",
+    "data/splits/light_valid.jsonl": "b2a0d4b7dc21043418403c55276bbfdf6b88c56921c9afe90c3bb9e3e4d29518"
+  },
+  "model": {
+    "repo": "Qwen/Qwen3-4B-Instruct-2507",
+    "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "snapshot_dir_name": "cdbee75f17c01a7cc42f958dc650907174af0554"
+  },
+  "tokens": {
+    "train": {
+      "npc_v2": {
+        "rows": 1350,
+        "tokens_total": 1554340,
+        "target_tokens_total": 794625,
+        "max_tokens": 1700,
+        "boundary_tokens": 0,
+        "truncated_rows": 0
+      },
+      "light": {
+        "rows": 2700,
+        "tokens_total": 992136,
+        "target_tokens_total": 305130,
+        "max_tokens": 868,
+        "boundary_tokens": 0,
+        "truncated_rows": 0
+      }
+    },
+    "valid": {
+      "npc_v2": {
+        "rows": 169,
+        "tokens_total": 193545,
+        "target_tokens_total": 98355,
+        "max_tokens": 1530,
+        "boundary_tokens": 0,
+        "truncated_rows": 0
+      },
+      "light": {
+        "rows": 169,
+        "tokens_total": 63025,
+        "target_tokens_total": 19685,
+        "max_tokens": 827,
+        "boundary_tokens": 0,
+        "truncated_rows": 0
+      }
+    }
+  },
+  "ladder": {
+    "vram_total_bytes": 17074421760,
+    "limit_bytes": 15708468019,
+    "tried": [
+      {
+        "micro_batch": 4,
+        "grad_accum": 4,
+        "seq_len": 1700,
+        "peak_reserved_bytes": 4515168256,
+        "fits": true
+      }
+    ],
+    "chosen": [
+      4,
+      4
+    ]
+  },
+  "throughput": {
+    "tokens_per_second": 961.5,
+    "micro_batches_measured": 12,
+    "estimated_training_minutes": 106.1,
+    "note": "forward+backward tanpa langkah optimizer; perkiraan kasar"
+  },
+  "budget": {
+    "rule": "natural",
+    "epochs": 2,
+    "unique_samples": {
+      "npc_v2": 1350,
+      "light": 2700
+    },
+    "times_each_sample_seen": 2,
+    "target_tokens_budget": 2199510,
+    "target_tokens_by_source": {
+      "npc_v2": 1589250,
+      "light": 610260
+    },
+    "target_token_share": {
+      "npc_v2": 0.7225,
+      "light": 0.2775
+    },
+    "forward_tokens_budget": 5092952,
+    "optimizer_steps_by_ladder": {
+      "4x4": 508,
+      "2x8": 508,
+      "1x16": 508
+    }
+  },
+  "finished_utc": "2026-12-08T09:54:20+00:00"
+}
