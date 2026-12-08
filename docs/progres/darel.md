@@ -35,7 +35,15 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 - **Rekonsiliasi:**
   - Perintah: `training/scripts/ml04_package.py`. Hasil: 17/17 cek lulus, dicatat di [`ML-04-batch.json`](../../training/audit/ML-04-batch.json) (checksum berkas hasil, tanpa teks data).
   - `failures.csv` kosong.
-  - Salinan `run.json` dan `test_loss_results.csv` kedua run ada di [`training/audit/ML-04/`](../../training/audit/ML-04/). `predictions.jsonl` dan salinan buta memuat turunan teks LIGHT, jadi tidak masuk Git (DATA-04 batas lisensi).
+  - Hasil run ada di [`training/audit/ML-04/`](../../training/audit/ML-04/):
+    - `predictions.jsonl`, `run.json`, dan `test_loss_results.csv` E0/E3;
+    - `paket/` (rekonsiliasi, kegagalan, salinan buta).
+    - Berkas disimpan byte-identik (`-text`), sehingga SHA-256 cocok dengan audit. Kunci posisi `blind_key.json` **tidak** masuk Git dan disimpan Darel di luar repo.
+  - **Penyimpangan dari batas lisensi DATA-04 (keputusan Darel, 8 Desember 2026):**
+    - `predictions.jsonl` dan salinan buta memuat turunan teks LIGHT. Menurut DATA-04 (Batas lisensi), berkas seperti ini disimpan lokal atau di penyimpanan tim terbatas.
+    - Darel memutuskan memasukkannya ke repo agar mudah diakses anggota. Alasan risikonya diterima: repo private (API publik GitHub 404) dan aksesnya terbatas pada anggota.
+    - **Handoff ke Dianne:** tinjau dan perbarui batas lisensi LIGHT di `data/audit/DATA-04-serah-terima.md`. Bila tidak disetujui, berkas harus dihapus dari riwayat Git.
+
 - **Salinan penilaian buta:**
   - `training/runs/ml04-paket/blind/blind_responses.jsonl` berisi 538 baris: test_id, A, dan B. E3 berada di posisi A sebanyak 271 kali.
   - Kunci posisi ada di `key/blind_key.json`, disimpan terpisah oleh Darel sampai skor dibekukan.
