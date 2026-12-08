@@ -5,7 +5,7 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | ID tugas | Status | Bukti atau commit | Handoff atau penghambat |
 | --- | --- | --- | --- |
 | ML-01 | Siap ditinjau | Smoke run GPU `run-20261208-164946` di riwayat · kode di [`training/`](../../training/README.md), branch `darel/ml-01-gpu` | Menunggu tinjauan PR. Bukti VRAM dan pengulangan ada di riwayat. |
-| ML-02 | Berjalan | Konfigurasi E3 terkunci [`training/configs/e3.json`](../../training/configs/e3.json) dan rencana token [`ML-02-plan.json`](../../training/audit/ML-02-plan.json) (LULUS di laptop) | Cek kelayakan VRAM di PC GPU lewat `gpu_run.ps1`. |
+| ML-02 | Siap ditinjau | Konfigurasi terkunci `training/configs/e3.json`, rencana CPU dan kelayakan GPU `run-20261208-164946` di riwayat | Konfigurasi dipakai ML-03. |
 | ML-03 | Belum mulai | Kode pelatihan siap (`training/scripts/e3_train.py train`) | Berjalan otomatis di `gpu_run.ps1` setelah ML-02 lulus. |
 | ML-04 | Belum mulai | — | — |
 | ML-05 | Belum mulai | — | — |
@@ -13,6 +13,15 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-08 · ML-02 · Kelayakan konfigurasi E3 di GPU `run-20261208-164946`
+
+- **Status:** lulus.
+- **Konfigurasi:** [`training/configs/e3.json`](../../training/configs/e3.json), sha256 `377feab8ced0…`. Rencana CPU: [`ML-02-plan.json`](../../training/audit/ML-02-plan.json).
+- **Anggaran:** sampling natural, 2 epoch, 2199510 token target, porsi {'npc_v2': 0.7225, 'light': 0.2775}.
+- **VRAM (NVIDIA GeForce RTX 5060 Ti):** batas 14.63 GiB; percobaan 4×4 4.21 GiB; terpilih micro-batch × accum [4, 4].
+- **Throughput:** 961.5 token/s; perkiraan latih 106.1 menit.
+- **Bukti:** [`training/audit/ML-02-feasibility.json`](../../training/audit/ML-02-feasibility.json).
 
 ### 2026-12-08 · ML-01 · Hasil smoke run GPU `run-20261208-164946`
 
