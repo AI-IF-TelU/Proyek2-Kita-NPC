@@ -130,6 +130,20 @@ def probe_loss(model, examples: list[dict]) -> float:
     return total / count
 
 
+def load_adapter_weights(model, adapter_dir: Path) -> None:
+    """Muat bobot adapter tersimpan ke model hasil FastLanguageModel.get_peft_model.
+
+    Reload harus lewat jalur kernel yang sama dengan saat probe diukur (LoRA fused Unsloth). Base polos +
+    PeftModel standar memberi selisih bf16 ~0.005 loss walau bobotnya identik (diukur di RTX 5060 Ti).
+    """
+    from peft import set_peft_model_state_dict
+    from safetensors.torch import load_file
+
+    res = set_peft_model_state_dict(model, load_file(str(adapter_dir / "adapter_model.safetensors")))
+    if res.unexpected_keys:
+        raise RuntimeError(f"kunci adapter tidak cocok dengan model: {res.unexpected_keys[:5]}")
+
+
 def file_hashes(folder: Path) -> dict:
     return {p.name: cd.sha256_file(p) for p in sorted(folder.iterdir()) if p.is_file()}
 
@@ -249,13 +263,15 @@ def run(cfg: dict, out: Path, report: dict) -> None:
     del trainer, model, x
     gc.collect()
     torch.cuda.empty_cache()
-    from peft import PeftModel
-
     set_seed(seed)
     base, _ = FastLanguageModel.from_pretrained(model_name=str(model_dir), max_seq_length=max_len,
                                                 load_in_4bit=cfg["model"]["load_in_4bit"], dtype=None)
-    base_reloaded = probe_loss(base, probe)
-    reloaded = PeftModel.from_pretrained(base, str(adapter_dir))
+    reloaded = FastLanguageModel.get_peft_model(
+        base, r=lora["r"], lora_alpha=lora["lora_alpha"], lora_dropout=lora["lora_dropout"], bias=lora["bias"],
+        target_modules=lora["target_modules"], use_gradient_checkpointing=lora["use_gradient_checkpointing"],
+        random_state=seed)
+    base_reloaded = probe_loss(reloaded, probe)  # LoRA B = 0: base baru, jalur kernel sama dengan base_probe
+    load_adapter_weights(reloaded, adapter_dir)
     reloaded_probe = probe_loss(reloaded, probe)
     tol = cfg["checks"]["reload_abs_tol"]
     report["probe"] = {"rows": len(probe), "base": base_probe, "trained": trained_probe,

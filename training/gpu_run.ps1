@@ -37,6 +37,11 @@ $RunId = "run-" + (Get-Date -Format "yyyyMMdd-HHmmss")
 $RunDir = Join-Path $Root "runs\$RunId"
 $Receipt = Join-Path $Root "runs\data_receipt.json"
 if (-not $DataClone) { $DataClone = Join-Path (Split-Path $Repo) "kita-npc-data-v1.0" }
+# Drive tanpa data kepemilikan (exFAT/FAT) membuat git menolak clone data ("dubious ownership").
+# Izinkan hanya clone ini lewat konfigurasi sesi (diwarisi proses anak), tanpa mengubah konfigurasi global.
+$env:GIT_CONFIG_COUNT = "1"
+$env:GIT_CONFIG_KEY_0 = "safe.directory"
+$env:GIT_CONFIG_VALUE_0 = ([System.IO.Path]::GetFullPath($DataClone)) -replace "\\", "/"
 
 function Invoke-Checked([string]$Exe, [string[]]$ArgList) {
     & $Exe @ArgList
@@ -58,7 +63,7 @@ function Find-LatestRun([string]$RelFile) {
     if ($hit) { return $hit.FullName } else { return $null }
 }
 # Keluaran Python ke konsol (Out-Host), agar nilai kembali fungsi hanya kode keluar.
-function Invoke-Py([string[]]$ArgList) { & $VPy @ArgList | Out-Host; return $LASTEXITCODE }
+function Invoke-Py([string[]]$ArgList) { & $VPy -X utf8 @ArgList | Out-Host; return $LASTEXITCODE }
 
 # 0. Identitas
 if ($Commit) {
@@ -71,7 +76,13 @@ if ($Commit) {
 }
 
 # 1. Lingkungan
-if (-not (Test-Path $VPy)) { & (Join-Path $Root "setup_env.ps1") }
+# venv yang ada tapi tidak lengkap (instalasi terputus) juga dipasang ulang.
+$envOk = $false
+if (Test-Path $VPy) {
+    & $VPy -c "import sys, importlib.util as u; sys.exit(0 if all(u.find_spec(m) for m in ('pip', 'torch', 'unsloth')) else 1)"
+    $envOk = ($LASTEXITCODE -eq 0)
+}
+if (-not $envOk) { & (Join-Path $Root "setup_env.ps1") }
 $Lock = Get-ChildItem (Join-Path $Root "env\lock") -Filter "windows-*.txt" -ErrorAction SilentlyContinue |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
 $LockRel = if ($Lock) { "training/env/lock/$($Lock.Name)" } else { $null }
@@ -80,6 +91,9 @@ if ($LockRel) { Save-Commit @($LockRel) "build(ml): kunci versi paket lingkungan
 # 2. Data
 if (-not (Test-Path $DataClone)) {
     Invoke-Checked git @("clone", "--quiet", (git -C $Repo remote get-url origin), $DataClone)
+}
+# Juga untuk clone lama yang belum di commit rilis (mis. checkout sebelumnya gagal).
+if ((git -C $DataClone rev-parse HEAD) -ne $ReleaseCommit) {
     Invoke-Checked git @("-C", $DataClone, "checkout", "--quiet", "--detach", $ReleaseCommit)
 }
 $DPy = Join-Path $DataClone "data\.venv\Scripts\python.exe"
@@ -87,8 +101,9 @@ if (-not (Test-Path $DPy)) {
     Invoke-Checked $VPy @("-m", "venv", (Join-Path $DataClone "data\.venv"))
     Invoke-Checked $DPy @("-m", "pip", "install", "--quiet", "-r", (Join-Path $DataClone "data\requirements-audit.txt"))
 }
-$regen = if (Test-Path (Join-Path $DataClone "data\splits\light_train.jsonl")) { @() } else { @("--regenerate") }
-& $DPy -I (Join-Path $Root "scripts\receive_data.py") --clone $DataClone --python $DPy --out $Receipt @regen
+# @(...) di luar if: PowerShell membuka array satu elemen jadi string, dan @string di-splat per karakter.
+$regen = @(if (-not (Test-Path (Join-Path $DataClone "data\splits\light_train.jsonl"))) { "--regenerate" })
+& $DPy -X utf8 -I (Join-Path $Root "scripts\receive_data.py") --clone $DataClone --python $DPy --out $Receipt @regen
 $dataOk = ($LASTEXITCODE -eq 0)
 
 $ok = $true
@@ -139,6 +154,6 @@ if ($ok -and $Stages -contains "ML03") {
 }
 
 if ($Commit) { git -C $Repo log --format="%h %an %s" -5 }
-if ($Commit -and $Push) { Invoke-Checked git @("-C", $Repo, "push", "--quiet") }
+if ($Commit -and $Push) { Invoke-Checked git @("-C", $Repo, "push", "--quiet", "-u", "origin", "HEAD") }  # branch baru belum punya upstream
 Write-Host ($(if ($ok) { "LULUS" } else { "BELUM LULUS" }) + ": tahap $($Stages -join ', '). Bukti di $RunDir, ringkasan di docs\progres\darel.md")
 exit $(if ($ok) { 0 } else { 1 })
