@@ -1,0 +1,27 @@
+{
+  "run_id": "qa-e3-s42",
+  "experiment_id": "E3",
+  "seed": 42,
+  "base": "Qwen/Qwen3-4B-Instruct-2507",
+  "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+  "adapter": {
+    "adapter_config.json": "755253bb3b65e768850f5b99b4a93574db1873a4634538ee6df74317d4bd0c6b",
+    "adapter_model.safetensors": "481b342b44d61bc5b7b80c9042cc67dfb50fe74ef8829c1945f7401759276b53"
+  },
+  "dtype": "torch.bfloat16",
+  "decoding": {
+    "do_sample": true,
+    "temperature": 0.7,
+    "top_p": 0.9,
+    "top_k": 20,
+    "max_new_tokens": 256
+  },
+  "mode": "batch",
+  "template_sha256": "64f85b198065d0fba2a81f37e10ed68161ce2c19a754c7100e67e0ca2ee9c326",
+  "torch": "2.14.1+cu130",
+  "transformers": "5.17.0",
+  "manifest": "cbf2baf4525a6081d8ad278f4ecf3de1f11fa17a6920256e1aa8372b54202af3",
+  "complete": true,
+  "generation_failures": 0,
+  "loss_failures": 0
+}
