@@ -289,4 +289,26 @@ Perhatikan terminal pada sesi ini yang sedang dijalankan, sekarang sedang mendow
 sudah kelar running ML-04, lalu apa selanjutnya?
 ```
 
+## 2026-12-08 · ML-03 · gpu_run dijalankan dari folder training
+
+- **Anggota aktif dan peran:** Darel, ML Engineer. Branch `darel/ml-04-batch`.
+- **Agen atau alat:** Claude Code di ekstensi VS Code (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:**
+  - Mengubah skrip.
+  - Menghapus folder cache `unsloth_compiled_cache/` di root repo, yang tidak dilacak Git.
+  - Membuat commit.
+- **File repo yang diubah:**
+  - `training/gpu_run.ps1`: path clone data dibuat absolut, lalu `Set-Location $Root`. Dengan begitu cache kompilasi Unsloth ditulis ke `training/` dan diabaikan `training/.gitignore`, tidak lagi ke root repo.
+- **Tes dan hasil aktual:**
+  - Parser PowerShell: 0 error.
+  - Semua path relatif repo di skrip dipakai lewat `Join-Path $Repo` atau `git -C $Repo`.
+  - Run GPU belum diulang.
+- **Commit kode:** `d9d3bf5` (`fix(ml): jalankan gpu_run dari training agar cache Unsloth diabaikan Git (ML-03)`). Author dan committer: Darel.
+
+### Prompt asli tersanitasi
+
+```text
+masukkan file-file yang akan dibutuhkan anggota lain pada git juga, jadi dapat langsung dikerjakan setelah pull. Cek lagi apalagi yang perlu dilakukan saya sebelum dilanjutkan Yasser
+```
+
 [Checklist Darel](../tugas/darel.md) · [Progres Darel](../progres/darel.md)
