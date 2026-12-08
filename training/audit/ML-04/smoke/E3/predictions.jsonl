@@ -1,0 +1,2 @@
+{"run_id": "E3", "test_id": "smoke-opening", "experiment_id": "E3", "seed": 42, "response": "Hai! Anda baru datang, ya? Apakah Anda ingin melihat tumbuhan di kebun kaca ini?", "input_tokens": 33, "output_tokens": 28, "status": "ok", "error_code": null, "latency_ms": 3915}
+{"run_id": "E3", "test_id": "smoke-reply", "experiment_id": "E3", "seed": 42, "response": "I do! I'm just about to get it cleaned. I'm a clockmaker, you see.", "input_tokens": 39, "output_tokens": 22, "status": "ok", "error_code": null, "latency_ms": 1658}
