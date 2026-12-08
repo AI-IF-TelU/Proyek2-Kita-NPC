@@ -4,7 +4,7 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 
 | ID tugas | Status | Bukti atau commit | Handoff atau penghambat |
 | --- | --- | --- | --- |
-| ML-01 | Terhambat | Smoke run GPU `run-20261208-163050` di riwayat · kode di [`training/`](../../training/README.md), branch `darel/ml-01-gpu` | run a: status failed, cek gagal ['base_reload_matches', 'adapter_reload_matches']; run b: report.json tidak ada; compare.json tidak ada |
+| ML-01 | Siap ditinjau | Smoke run GPU `run-20261208-164946` di riwayat · kode di [`training/`](../../training/README.md), branch `darel/ml-01-gpu` | Menunggu tinjauan PR. Bukti VRAM dan pengulangan ada di riwayat. |
 | ML-02 | Berjalan | Konfigurasi E3 terkunci [`training/configs/e3.json`](../../training/configs/e3.json) dan rencana token [`ML-02-plan.json`](../../training/audit/ML-02-plan.json) (LULUS di laptop) | Cek kelayakan VRAM di PC GPU lewat `gpu_run.ps1`. |
 | ML-03 | Belum mulai | Kode pelatihan siap (`training/scripts/e3_train.py train`) | Berjalan otomatis di `gpu_run.ps1` setelah ML-02 lulus. |
 | ML-04 | Belum mulai | — | — |
@@ -13,6 +13,20 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-08 · ML-01 · Hasil smoke run GPU `run-20261208-164946`
+
+- **Status:** lulus semua cek.
+- **Mesin:** Windows-10-10.0.19045-SP0, Python 3.13.17, NVIDIA GeForce RTX 5060 Ti (16311 MiB, compute 12.0), driver 617.14, CUDA driver 13.4.
+- **Paket:** torch 2.14.1+cu130, unsloth 2026.12.3, trl 1.15.0, transformers 5.17.0, peft 0.22.0, bitsandbytes 0.50.2, triton-windows 3.9.0.post30. Daftar persis: `training/env/lock/windows-cu130.txt`.
+- **Konfigurasi efektif:** model `Qwen/Qwen3-4B-Instruct-2507` @ `cdbee75f17c01a7cc42f958dc650907174af0554`, 4-bit True, presisi bf16, max_seq_len 2048, LoRA r 16, batch 2 × accum 2, 20 langkah, seed 3407, config sha256 `d1d6197b831e…`.
+- **Argumen SFTConfig yang tidak dikenal versi TRL terpasang:** tidak ada.
+- **Run a:** status ok; loss 4.0334 → 0.7450 (20 langkah, 20.69 s, ~539.6 token/s); puncak VRAM latih 4.40 GiB allocated / 4.56 GiB reserved; uji tekanan 2×2048 ok (15.94 GiB reserved); probe base 4.9813, terlatih 1.0757, adapter dimuat ulang 1.0757; adapter `1bf514679023…`.
+- **Run b:** status ok; loss 4.0334 → 0.7451 (20 langkah, 18.66 s, ~598.3 token/s); puncak VRAM latih 4.40 GiB allocated / 4.56 GiB reserved; uji tekanan 2×2048 ok (15.94 GiB reserved); probe base 4.9813, terlatih 1.0761, adapter dimuat ulang 1.0761; adapter `8e4f5733c5ed…`.
+- **Pengulangan:** ok, selisih loss per langkah maks 0.0052 (toleransi 0.05).
+- **Penerimaan data-v1.0 (DATA-04) di mesin ini:** LULUS; clone `285f0e8b5118`, Python 3.13.17, `LULUS: versi data-v1.0 lingkup darel` (lock data-v1.0.lock.json versi data-v1.0, lingkup darel: 21 cocok, 0 tidak cocok).
+- **Bukti lengkap:** `training/runs/run-20261208-164946/` di mesin GPU (diabaikan Git).
+- **Langkah berikut:** buka PR `darel/ml-01-gpu` untuk ditinjau, lalu ML-02.
 
 ### 2026-12-08 · ML-01 · Hasil smoke run GPU `run-20261208-163050`
 
