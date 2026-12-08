@@ -4,10 +4,10 @@ Baseline 5 Desember 2026. Susun matriks skenario EN/ID dan 10 NPC baru.
 
 | ID tugas | Status | Bukti atau commit | Handoff atau penghambat |
 | --- | --- | --- | --- |
-| QA-01 | Siap ditinjau | `26334fa` kasus dan rubrik | 200 ID unik, 100 kombinasi NPC, bahasa dan kategori dengan dua kasus masing-masing. |
-| QA-02 | Siap ditinjau | `bbcc597` runner, manifest dan panduan. Tiga tes lokal lulus. | 7 Desember 2026: Yasser menerima DATA-04. Verifikasi `data-v1.0` lingkup Yasser lulus (19 cocok, 0 berbeda). Paket berisi 338 kasus, masing-masing 169 NPC-Dialogue v2 dan LIGHT. Menunggu konfirmasi penerimaan paket evaluasi oleh Darel. |
-| QA-03 | Siap ditinjau | [Audit ML-04](../../evaluation/QA-03.md), 17/17 lulus | Paket Darel diterima untuk QA-04. Daftar rerun kosong. |
-| QA-04 | Siap ditinjau | [Laporan kandidat](../../evaluation/QA-04.md) dan skor A/B, seed 42 | E3 langkah 508 direkomendasikan untuk Debby dan Darel. Menunggu tinjauan Yasser dan penerimaan tim. |
+| QA-01 | Selesai | `26334fa` kasus dan rubrik, `83e3e57` revisi memory | Checklist QA-01 terpenuhi. Sebanyak 200 kasus khusus dipakai dalam batch ML-04. |
+| QA-02 | Selesai | Paket `qa-02-v2.1` (`07eed7a`), penerimaan Darel dan smoke GPU di `b45d506` | Verifikasi DATA-04 oleh Yasser lulus. Darel menerima dan menjalankan paket untuk ML-04. |
+| QA-03 | Selesai | [Audit ML-04](../../evaluation/QA-03.md), `7dd546b` | Yasser menerima paket Darel. Pada seed 42, 17/17 pemeriksaan lulus dan 1.076/1.076 keluaran lengkap. Daftar rerun kosong. |
+| QA-04 | Siap ditinjau | [Laporan kandidat](../../evaluation/QA-04.md) dan [skor A/B](../../evaluation/QA-04-skor.csv), `4899250` | Yasser telah meninjau temuan persona. E3 langkah 508 direkomendasikan untuk uji deployment. Menunggu konfirmasi penerimaan dari Darel dan Debby. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
@@ -20,3 +20,7 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 - Eksekusi model GPU masih menunggu environment ML-01 dan adapter E3 Darel. Percobaan lokal berhenti sebelum inferensi karena torch belum terpasang. Instruksi dan kriteria lulus tersedia di evaluation/README.md.
 
 - QA-02, `07eed7a`: versi qa-02-v2.1 memilih interpreter training/.venv untuk smoke dan panduan batch. Empat unit test lulus. Uji wrapper dengan venv sementara dan runner sintetis mengonfirmasi interpreter E0/E3 saat python global diblokir. Pesan saat venv hilang juga teruji. Smoke model GPU tetap menunggu Darel.
+
+### 9 Desember 2026 — Tinjauan QA-04
+
+Yasser mengonfirmasi bahwa pada dua kasus persona, skor rata-rata E3 lebih rendah daripada E0 (2,5 vs 3,5 dari 5). Hasil tersebut menjadi catatan untuk uji deployment.
