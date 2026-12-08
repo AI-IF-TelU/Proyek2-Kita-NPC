@@ -6,13 +6,24 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | --- | --- | --- | --- |
 | ML-01 | Siap ditinjau | Smoke run GPU `run-20261208-164946` di riwayat · kode di [`training/`](../../training/README.md), branch `darel/ml-01-gpu` | Menunggu tinjauan PR. Bukti VRAM dan pengulangan ada di riwayat. |
 | ML-02 | Siap ditinjau | Konfigurasi terkunci `training/configs/e3.json`, rencana CPU dan kelayakan GPU `run-20261208-164946` di riwayat | Konfigurasi dipakai ML-03. |
-| ML-03 | Belum mulai | Kode pelatihan siap (`training/scripts/e3_train.py train`) | Berjalan otomatis di `gpu_run.ps1` setelah ML-02 lulus. |
+| ML-03 | Siap ditinjau | Pelatihan E3 `run-20261208-170902` di riwayat, adapter terbaik langkah 508 | Unggah adapter_best ke penyimpanan tim dan catat lokasinya. |
 | ML-04 | Belum mulai | — | — |
 | ML-05 | Belum mulai | — | — |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-08 · ML-03 · Pelatihan E3 `run-20261208-170902`
+
+- **Status:** lulus semua cek.
+- **Pelatihan:** 508 langkah optimizer (perkiraan 508), micro-batch 4 × accum 4, presisi bf16, 5893.6 s, puncak VRAM 14.63 GiB reserved.
+- **Token aktual:** {'npc_v2': 1350, 'light': 2700} sampel unik, masing-masing dilihat 2×; token target {'light': 610260, 'npc_v2': 1589250}, porsi {'light': 0.2775, 'npc_v2': 0.7225}.
+- **Validasi (NLL per token target):** E0 npc_v2 3.1574, light 5.3960, macro 4.2767. E3 terbaik langkah 508: npc_v2 1.6616, light 2.6214, macro 2.1415 (dipilih dengan macro_valid_nll; langkah dengan NLL valid NaN/Inf ditolak: tidak ada; langkah dengan loss train NaN/Inf: tidak ada).
+- **Adapter terbaik:** `adapter_model.safetensors` sha256 `481b342b44d61bc5b7b80c9042cc67dfb50fe74ef8829c1945f7401759276b53`; lokasi lokal `training/runs/run-20261208-170902/ml03/adapter_best/` (diabaikan Git).
+- **Penyimpangan anggaran:** tidak ada.
+- **Bukti:** [`training/audit/ML-03-E3-run.json`](../../training/audit/ML-03-E3-run.json) (semua evaluasi validasi, konfigurasi efektif, checksum).
+- **Langkah berikut:** unggah `adapter_best/` ke penyimpanan tim dan catat lokasinya untuk ML-04/ML-05.
 
 ### 2026-12-08 · ML-02 · Kelayakan konfigurasi E3 di GPU `run-20261208-164946`
 
