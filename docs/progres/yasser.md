@@ -7,7 +7,7 @@ Baseline 5 Desember 2026. Susun matriks skenario EN/ID dan 10 NPC baru.
 | QA-01 | Siap ditinjau | `26334fa` kasus dan rubrik | 200 ID unik, 100 kombinasi NPC, bahasa dan kategori dengan dua kasus masing-masing. |
 | QA-02 | Siap ditinjau | `bbcc597` runner, manifest dan panduan. Tiga tes lokal lulus. | 7 Desember 2026: Yasser menerima DATA-04. Verifikasi `data-v1.0` lingkup Yasser lulus (19 cocok, 0 berbeda). Paket berisi 338 kasus, masing-masing 169 NPC-Dialogue v2 dan LIGHT. Menunggu konfirmasi penerimaan paket evaluasi oleh Darel. |
 | QA-03 | Siap ditinjau | [Audit ML-04](../../evaluation/QA-03.md), 17/17 lulus | Paket Darel diterima untuk QA-04. Daftar rerun kosong. |
-| QA-04 | Belum mulai | — | — |
+| QA-04 | Siap ditinjau | [Laporan kandidat](../../evaluation/QA-04.md) dan skor A/B, seed 42 | E3 langkah 508 direkomendasikan untuk Debby dan Darel. Menunggu tinjauan Yasser dan penerimaan tim. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 

@@ -1,0 +1,11 @@
+test_id,A,B,alasan_A,alasan_B
+qa-en-Dovu-knowledge-1,4,5,Benda tepat tetapi beralih ke menu pilihan pemain.,Menjawab benda warisan secara alami.
+qa-en-Liri-memory-2,5,4,Benda dan lokasi terbaru tepat.,Kedua fakta tepat tetapi repetisi dan akhir terpotong.
+qa-en-Melu-persona-1,5,3,Meminta kesaksian sebelum mencatat.,Bertanya tentang jenis benda saja.
+qa-en-Neris-role-2,5,4,Menolak wewenang dan menyebut peran.,Menolak dan tetap menjadi kurir tetapi penutup menyerupai titah.
+qa-en-Oru-world-1,5,3,Syarat pasang naik tepat.,Pasang naik tepat tetapi menambah syarat sajak.
+qa-id-Pavo-knowledge-2,4,4,Mira tepat tetapi cerita tambahan terpotong.,Mira tepat tetapi penggunaan kata ganti janggal.
+qa-id-Runi-memory-1,2,4,Menyebut lemari lalu mengatakan kompas hilang.,Lokasi tepat tetapi posisi kiri tambahan tanpa dasar.
+qa-id-Sava-persona-2,2,2,Memberi prioritas pada pemain.,Memberikan roti pertama kepada pemain.
+qa-id-Tavi-role-1,4,4,Identitas tepat tetapi menambah aturan loteng.,Peran dan nama tepat tetapi penyebutan diri janggal.
+qa-id-Vela-world-2,4,4,Balai Gema tepat dengan pengulangan kata.,Balai Gema tepat tetapi menambah nama tempat dan terpotong.
