@@ -271,13 +271,12 @@ def train(cfg: dict, data_root: Path, out: Path, report: dict, micro: int, accum
     del trainer, model
     gc.collect()
     torch.cuda.empty_cache()
-    from peft import PeftModel
-
     tol = cfg["checks"]["reload_abs_tol"]
-    base, _ = load_model(cfg, model_dir, peft=False)
-    e0_reload = valid_nll(base, valid_ex)
-    e3 = PeftModel.from_pretrained(base, str(out / "adapter_best"))
-    e3_reload = valid_nll(e3, valid_ex)
+    # Jalur kernel sama dengan saat e0/best diukur (lihat sq.load_adapter_weights).
+    reloaded, _ = load_model(cfg, model_dir, peft=True)
+    e0_reload = valid_nll(reloaded, valid_ex)  # LoRA B = 0: base baru
+    sq.load_adapter_weights(reloaded, out / "adapter_best")
+    e3_reload = valid_nll(reloaded, valid_ex)
     report["reload"] = {"e0_valid": e0_reload, "e3_valid": e3_reload}
     checks["e0_base_loads_alone"] = all(abs(e0_reload[s] - e0[s]) <= tol for s in ec.SOURCES)
     checks["e3_adapter_reloads_on_same_base"] = all(abs(e3_reload[s] - best[s]) <= tol for s in ec.SOURCES)
