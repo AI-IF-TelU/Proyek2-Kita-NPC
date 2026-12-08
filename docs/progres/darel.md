@@ -7,12 +7,21 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | ML-01 | Siap ditinjau | Smoke run GPU `run-20261208-164946` di riwayat · kode di [`training/`](../../training/README.md), branch `darel/ml-01-gpu` | Menunggu tinjauan PR. Bukti VRAM dan pengulangan ada di riwayat. |
 | ML-02 | Siap ditinjau | Konfigurasi terkunci `training/configs/e3.json`, rencana CPU dan kelayakan GPU `run-20261208-164946` di riwayat | Konfigurasi dipakai ML-03. |
 | ML-03 | Siap ditinjau | Pelatihan E3 `run-20261208-170902` di riwayat, adapter terbaik langkah 508 | Unggah adapter_best ke penyimpanan tim dan catat lokasinya. |
-| ML-04 | Belum mulai | — | — |
+| ML-04 | Berjalan | Paket QA-02 `qa-02-v2.1` (`07eed7a`) diterima; smoke GPU E0/E3 `qa-smoke-v2` lulus, lihat riwayat | Batch test held-out E0/E3 menunggu persetujuan batch tim. |
 | ML-05 | Belum mulai | — | — |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-08 · ML-04 · Penerimaan paket QA-02 dan smoke GPU E0/E3
+
+- **Serah terima:** Yasser → Darel. Paket evaluasi `qa-02-v2.1` di `evaluation/` (commit terakhir `07eed7a`) diterima. SHA-256 `test_heldout.jsonl` di clone data `data-v1.0` cocok dengan manifest (`3647ea50…`). Isi paket: 200 kasus khusus dan 338 held-out (169 npc_v2, 169 light).
+- **Smoke:** `evaluation\smoke.ps1 -Adapter training\runs\run-20261208-170902\ml03\adapter_best -Output training/runs/qa-smoke-v2`, hasil **LULUS**. E0 dan E3 masing-masing menghasilkan 2/2 respons `ok`, tanpa kegagalan generasi maupun loss. Penyebut token target sama untuk kedua model (light 16, npc_v2 9, all 25).
+- **Versi:** Qwen/Qwen3-4B-Instruct-2507 @ `cdbee75f…`, bf16, torch 2.14.1+cu130, transformers 5.17.0, seed 42, template sha256 `64f85b19…`, manifest `cbf2baf4…`. Checksum adapter E3 di `run.json` sama dengan `adapter_best` ML-03 (`adapter_model.safetensors` `481b342b…`).
+- **Loss smoke (bukan hasil evaluasi):** NLL rata-rata seluruh token E0 5.038, E3 1.903.
+- **Bukti:** `training/runs/qa-smoke-v2/{E0,E3}/` (`run.json`, `predictions.jsonl`, `test_loss_results.csv`) di mesin GPU, diabaikan Git.
+- **Langkah berikut:** batch held-out E0/E3 seed 42 (target 538 × 2 = 1.076 keluaran) setelah persetujuan batch tim. `--heldout` diarahkan ke clone data `kita-npc-data-v1.0`.
 
 ### 2026-12-08 · ML-03 · Pelatihan E3 `run-20261208-170902`
 
