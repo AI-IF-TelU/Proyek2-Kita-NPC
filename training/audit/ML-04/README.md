@@ -17,6 +17,7 @@ Paket hasil batch evaluasi GPU E0/E3. Paket ini bisa diaudit langsung setelah `g
 | Berkas | Isi |
 | --- | --- |
 | `qa-e0-s42/`, `qa-e3-s42/` | `predictions.jsonl` (538 baris per model, skema dari `evaluation/README.md`), `test_loss_results.csv`, dan `run.json` |
+| `smoke/E0/`, `smoke/E3/` | bukti smoke `qa-smoke-v2` (`evaluation/smoke.ps1`, dua fixture sintetis): `run.json`, `predictions.jsonl`, dan `test_loss_results.csv` |
 | `paket/reconcile.json` | hasil 17 cek, cakupan, versi, dan SHA-256 setiap berkas run |
 | `paket/failures.csv` | daftar kegagalan (kosong) |
 | `paket/blind/blind_responses.jsonl` | salinan penilaian: `test_id`, `A`, dan `B`. Posisi E0/E3 diacak per `test_id` |
