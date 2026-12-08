@@ -4,15 +4,25 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 
 | ID tugas | Status | Bukti atau commit | Handoff atau penghambat |
 | --- | --- | --- | --- |
-| ML-01 | Siap ditinjau | Smoke run GPU `run-20261208-164946` di riwayat · kode di [`training/`](../../training/README.md), branch `darel/ml-01-gpu` | Menunggu tinjauan PR. Bukti VRAM dan pengulangan ada di riwayat. |
-| ML-02 | Siap ditinjau | Konfigurasi terkunci `training/configs/e3.json`, rencana CPU dan kelayakan GPU `run-20261208-164946` di riwayat | Konfigurasi dipakai ML-03. |
-| ML-03 | Siap ditinjau | Pelatihan E3 `run-20261208-170902` di riwayat, adapter terbaik langkah 508 | Unggah adapter_best ke penyimpanan tim dan catat lokasinya. |
-| ML-04 | Siap ditinjau | Batch E0/E3 seed 42 lengkap: 1.076/1.076 keluaran, 0 kegagalan; rekonsiliasi [`ML-04-batch.json`](../../training/audit/ML-04-batch.json), lihat riwayat | Serah terima ke Yasser (QA-03): [`training/audit/ML-04/README.md`](../../training/audit/ML-04/README.md). Menunggu konfirmasi bahwa paket dapat diaudit. |
+| ML-01 | Siap ditinjau | Smoke run GPU `run-20261208-164946` di riwayat · kode di [`training/`](../../training/README.md) · [PR #6](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/6) dan [PR #9](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/9) di-merge ke `main` | Bukti VRAM dan pengulangan ada di riwayat. Lock paket `training/env/lock/windows-cu130.txt`. |
+| ML-02 | Siap ditinjau | Konfigurasi terkunci `training/configs/e3.json`, rencana CPU dan kelayakan GPU `run-20261208-164946` di riwayat · [PR #9](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/9) | Konfigurasi dipakai ML-03. |
+| ML-03 | Siap ditinjau | Pelatihan E3 `run-20261208-170902` di riwayat, adapter terbaik langkah 508 · [PR #9](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/9) | Unggah adapter_best ke penyimpanan tim dan catat lokasinya. |
+| ML-04 | Siap ditinjau | Batch E0/E3 seed 42 lengkap: 1.076/1.076 keluaran, 0 kegagalan; rekonsiliasi [`ML-04-batch.json`](../../training/audit/ML-04-batch.json), lihat riwayat · [PR #11](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/11) di-merge ke `main` | Serah terima ke Yasser (QA-03): [`training/audit/ML-04/README.md`](../../training/audit/ML-04/README.md), tersedia di `main`. Menunggu konfirmasi bahwa paket dapat diaudit. |
 | ML-05 | Belum mulai | — | — |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-08 · ML-01–ML-04 · Merge ke `main`
+
+- [PR #9](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/9) (`darel/ml-03-gpu-run`) di-merge ke `main` dan berisi hasil ML-01 sampai ML-03.
+- [PR #10](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/10) sempat di-merge ke `darel/ml-03-gpu-run`, bukan `main`, karena base PR bertumpuk belum dipindah. Isinya dibawa ke `main` lewat [PR #11](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/11) dari `darel/ml-04-batch` tanpa force-push. Branch sisa `revert-9-darel/ml-03-gpu-run` (tanpa PR, tidak menyentuh `main`) dihapus.
+- **Verifikasi di `main` `d6b1d38`:**
+  - Isi `main` identik dengan `darel/ml-04-batch` dan `darel/ml-03-gpu-run`.
+  - Tidak ada `blind_key.json`, adapter, maupun berkas data split atau test di Git.
+  - `training/tests`: 56 tes OK (1 dilewati: tokenizer asli). `evaluation/test_runner.py`: 4/4.
+- **Langkah berikut:** konfirmasi Yasser atas paket ML-04 (QA-03), unggah adapter_best ke penyimpanan tim, lalu ML-05 setelah rekomendasi QA-04.
 
 ### 2026-12-08 · ML-04 · Batch evaluasi E0/E3 dan rekonsiliasi
 
