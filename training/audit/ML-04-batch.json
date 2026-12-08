@@ -1,0 +1,139 @@
+{
+  "task": "ML-04",
+  "expected_cases": 538,
+  "expected_outputs": 1076,
+  "actual_outputs": 1076,
+  "runs": {
+    "E0": {
+      "run_id": "qa-e0-s42",
+      "rows": 538,
+      "unique_test_ids": 538,
+      "status": {
+        "ok": 538
+      },
+      "truncated_at_max_new_tokens": 161,
+      "generation_failures": 0,
+      "loss_failures": 0,
+      "adapter": {},
+      "loss": {
+        "light": {
+          "nll_sum": "18042.533749580383",
+          "target_tokens": "3696",
+          "mean_nll": "4.881637919258762",
+          "perplexity": "131.84644094971654",
+          "failed_samples": "0"
+        },
+        "npc_v2": {
+          "nll_sum": "37797.29234290123",
+          "target_tokens": "12823",
+          "mean_nll": "2.9476169650550754",
+          "perplexity": "19.060477779749295",
+          "failed_samples": "0"
+        },
+        "all": {
+          "nll_sum": "55839.82609248161",
+          "target_tokens": "16519",
+          "mean_nll": "3.380339372388257",
+          "perplexity": "29.380740433587434",
+          "failed_samples": "0"
+        }
+      },
+      "files_sha256": {
+        "run.json": "76deed8296af16db53a63f569dc7a22db028ff09da17750d1e60ba7e2ed2c994",
+        "predictions.jsonl": "2801b4d6f4b73cd2eb162f64da77ac9703bcf4ac9759f94c0e72dbee5319046f",
+        "test_loss_results.csv": "d62bc552da84489c223f4a272583d1038bf0f8fe988c210fed89e0d64e6eb6dd"
+      }
+    },
+    "E3": {
+      "run_id": "qa-e3-s42",
+      "rows": 538,
+      "unique_test_ids": 538,
+      "status": {
+        "ok": 538
+      },
+      "truncated_at_max_new_tokens": 1,
+      "generation_failures": 0,
+      "loss_failures": 0,
+      "adapter": {
+        "adapter_config.json": "755253bb3b65e768850f5b99b4a93574db1873a4634538ee6df74317d4bd0c6b",
+        "adapter_model.safetensors": "481b342b44d61bc5b7b80c9042cc67dfb50fe74ef8829c1945f7401759276b53"
+      },
+      "loss": {
+        "light": {
+          "nll_sum": "9551.166370153427",
+          "target_tokens": "3696",
+          "mean_nll": "2.584190035214672",
+          "perplexity": "13.252550642336834",
+          "failed_samples": "0"
+        },
+        "npc_v2": {
+          "nll_sum": "20072.81812274456",
+          "target_tokens": "12823",
+          "mean_nll": "1.5653761306047385",
+          "perplexity": "4.784474184666226",
+          "failed_samples": "0"
+        },
+        "all": {
+          "nll_sum": "29623.984492897987",
+          "target_tokens": "16519",
+          "mean_nll": "1.7933279552574604",
+          "perplexity": "6.0094183004819275",
+          "failed_samples": "0"
+        }
+      },
+      "files_sha256": {
+        "run.json": "a47f5bcb8d6ebcc0d342022730761ce9931ea3cc252d655d6ca6fc9e5c49bbd5",
+        "predictions.jsonl": "f54f2c9ad4488fbdc439291cb0d17fdca808cdfd76b4af7643d8020d42a3ee6e",
+        "test_loss_results.csv": "e8135acd22066af93b268231f009151a85d14640f69df2418a1466a683d89788"
+      }
+    }
+  },
+  "same_meta": {
+    "base": "Qwen/Qwen3-4B-Instruct-2507",
+    "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "dtype": "torch.bfloat16",
+    "decoding": {
+      "do_sample": true,
+      "temperature": 0.7,
+      "top_p": 0.9,
+      "top_k": 20,
+      "max_new_tokens": 256
+    },
+    "template_sha256": "64f85b198065d0fba2a81f37e10ed68161ce2c19a754c7100e67e0ca2ee9c326",
+    "manifest": "cbf2baf4525a6081d8ad278f4ecf3de1f11fa17a6920256e1aa8372b54202af3",
+    "seed": 42,
+    "torch": "2.14.1+cu130",
+    "transformers": "5.17.0"
+  },
+  "checks": {
+    "E0_experiment_id": true,
+    "E0_complete": true,
+    "E0_no_duplicates": true,
+    "E0_covers_all_cases": true,
+    "E0_seed_consistent": true,
+    "E0_run_id_consistent": true,
+    "E3_experiment_id": true,
+    "E3_complete": true,
+    "E3_no_duplicates": true,
+    "E3_covers_all_cases": true,
+    "E3_seed_consistent": true,
+    "E3_run_id_consistent": true,
+    "same_versions": true,
+    "E0_has_no_adapter": true,
+    "E3_has_adapter": true,
+    "same_loss_sources": true,
+    "same_loss_denominators": true
+  },
+  "failures": [],
+  "status": "ok",
+  "inputs": {
+    "cases_sha256": "f6598eeabf0c13f82c9a3442b8e5e151f5c223a9e5526e871c493702b76e31f9",
+    "heldout_sha256": "3647ea5086a8c4a8900eb90a7fef1b3d8253ea0c1c7f1a6e0afb866dc0f073c6"
+  },
+  "blind": {
+    "rows": 538,
+    "A_is_E3": 271,
+    "blind_sha256": "95c246811c11be469e1ba87085793c2c43f86cccc7ac754e1334ab5327c17061",
+    "key_sha256": "42bca5b21c3794527fd84b0b6e6016567effc574b471a3fd8224e4cb5e63bd2d"
+  }
+}
