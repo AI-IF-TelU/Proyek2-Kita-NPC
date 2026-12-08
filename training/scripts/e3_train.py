@@ -60,7 +60,13 @@ def prepare(cfg: dict, data_root: Path, report: dict) -> tuple[Path, dict, dict,
 
 
 def load_model(cfg: dict, model_dir: Path, peft: bool):
+    import torch
     from unsloth import FastLanguageModel
+
+    # Driver Windows meluapkan VRAM ke RAM (sysmem fallback) alih-alih OOM, sehingga cache allocator yang
+    # terfragmentasi oleh panjang batch berbeda tidak pernah dibersihkan dan latihan melambat ~4x lewat PCIe.
+    # Dengan batas ini allocator membebaskan cache dan mencoba ulang sebelum melewati VRAM fisik.
+    torch.cuda.set_per_process_memory_fraction(cfg["feasibility"]["vram_headroom_fraction"])
 
     model, tok = FastLanguageModel.from_pretrained(model_name=str(model_dir), max_seq_length=cfg["max_seq_len"],
                                                    load_in_4bit=cfg["model"]["load_in_4bit"], dtype=None)
