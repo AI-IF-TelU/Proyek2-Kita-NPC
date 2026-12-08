@@ -7,12 +7,17 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | ML-01 | Siap ditinjau | Smoke run GPU `run-20261208-164946` di riwayat · kode di [`training/`](../../training/README.md), branch `darel/ml-01-gpu` | Menunggu tinjauan PR. Bukti VRAM dan pengulangan ada di riwayat. |
 | ML-02 | Siap ditinjau | Konfigurasi terkunci `training/configs/e3.json`, rencana CPU dan kelayakan GPU `run-20261208-164946` di riwayat | Konfigurasi dipakai ML-03. |
 | ML-03 | Siap ditinjau | Pelatihan E3 `run-20261208-170902` di riwayat, adapter terbaik langkah 508 | Unggah adapter_best ke penyimpanan tim dan catat lokasinya. |
-| ML-04 | Berjalan | Paket QA-02 `qa-02-v2.1` (`07eed7a`) diterima; smoke GPU E0/E3 `qa-smoke-v2` lulus, lihat riwayat | Batch test held-out E0/E3 menunggu persetujuan batch tim. |
+| ML-04 | Berjalan | Paket QA-02 `qa-02-v2.1` (`07eed7a`) diterima; smoke GPU E0/E3 `qa-smoke-v2` lulus; batch disetujui Yasser, lihat riwayat | Batch held-out E0/E3 seed 42 berjalan. |
 | ML-05 | Belum mulai | — | — |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-08 · ML-04 · Persetujuan batch evaluasi
+
+- **Disetujui:** Yasser, 8 Desember 2026 (disampaikan kepada Darel). Batch test held-out memakai paket `qa-02-v2.1` (`07eed7a`), held-out `3647ea50…`, dan seed 42. Model: E0 = Qwen3-4B-Instruct-2507 @ `cdbee75f…` dan E3 = `adapter_best` ML-03 `run-20261208-170902` langkah 508 (`481b342b…`). Target 538 × 2 = 1.076 keluaran.
+- **Keluaran:** `training/runs/qa-e0-s42/` dan `training/runs/qa-e3-s42/` di mesin GPU. Setelah batch ini, test held-out tidak dipakai untuk keputusan pelatihan.
 
 ### 2026-12-08 · ML-04 · Penerimaan paket QA-02 dan smoke GPU E0/E3
 
