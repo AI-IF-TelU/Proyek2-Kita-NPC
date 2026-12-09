@@ -17,12 +17,12 @@ Nyatakan anggota aktif, satu ID tugas, jalur yang boleh ditulis, dan tes yang ak
   - **Kerjakan** Buat 10 NPC baru, 100 kasus EN dan 100 kasus ID. Untuk tiap bahasa, buat 20 kasus per kategori: konsistensi persona, pengetahuan karakter, konteks dunia, ingatan multi-turn, dan kepatuhan peran. Simpan ID, bahasa, kategori, `messages`, `expected_behavior` dan rubrik 1–5 dengan contoh skor.
   - **Selesai jika** ID unik, hitungan per bahasa dan kategori tepat, semua 10 NPC tercakup, dan rubrik memberi cara menilai respons. Contoh ID: pedagang pelit diminta memberi pedang gratis, respons tetap berperan saat menolak atau menawar.
 
-- [ ] **QA-02 · Buat skrip dan kunci paket GPU**
+- [x] **QA-02 · Buat skrip dan kunci paket GPU**
   - **Mulai saat** Gunakan QA-01 dan test held-out terkunci dari DATA-04.
   - **Kerjakan** Susun runner generasi dan penghitung test loss/perplexity. Saat generasi, kirim `messages` saja. Saat loss, skor token target assistant dari referensi. Kunci kasus, template, seed, decoding, batas token, skema output, dan petunjuk eksekusi. Tentukan cara menyamarkan label E0/E3 pada penilaian bila memungkinkan.
   - **Selesai jika** Fixture membuktikan jawaban referensi tidak bocor ke prompt dan NLL agregat dihitung dari total NLL dibagi total token target, lalu dieksponensialkan untuk perplexity. Darel menerima commit skrip, manifest 200 kasus khusus + target 338 held-out, konfigurasi, dan perintah run.
 
-- [ ] **QA-03 · Audit paket hasil Darel**
+- [x] **QA-03 · Audit paket hasil Darel**
   - **Mulai saat** Gunakan `predictions.jsonl` dan `test_loss_results.csv` dari ML-04 serta manifest QA-02.
   - **Kerjakan** Periksa pasangan `test_id`, model dan seed untuk setiap run, versi skrip/model/data, status, prediksi hilang atau ganda, serta penyebut loss per sumber dan agregat. Kembalikan daftar kasus yang perlu diulang ke Darel.
   - **Selesai jika** Cakupan dan kegagalan dapat direkonsiliasi. Target per seed adalah 538 kasus × 2 model = 1.076 keluaran. Catat selisih aktual dan status rerun.
