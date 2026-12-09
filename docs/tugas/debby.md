@@ -13,8 +13,8 @@ Nyatakan anggota aktif, satu ID tugas, jalur yang boleh ditulis, dan tes yang ak
 ## Tugas dan kriteria selesai
 
 - [ ] **DEP-01 · Terima dan verifikasi kandidat**
-  - **Mulai saat** Gunakan rekomendasi QA-04 dan artefak paket ML-05.
-  - **Kerjakan** Cocokkan kandidat, revisi base, adapter bila kandidat E3, tokenizer/template, checksum, dan lisensi. Tentukan kecocokan artefak dengan mesin demo dan alat ekspor.
+  - **Mulai saat** Gunakan rekomendasi QA-07 dan artefak paket ML-05. Rekomendasi QA-04 dibatalkan oleh [keputusan ketua](../RETRAIN-V2.md).
+  - **Kerjakan** Cocokkan kandidat, revisi base, adapter bila kandidat E1 atau E3-v2, tokenizer/template, checksum, dan lisensi. Tentukan kecocokan artefak dengan mesin demo dan alat ekspor.
   - **Selesai jika** Paket dapat diakses dan versinya cocok dengan laporan. Jika tidak cocok, kirim detail ke pemilik artefak sebelum ekspor.
 
 - [ ] **DEP-02 · Ekspor GGUF dan muat di Ollama lokal**
@@ -31,6 +31,15 @@ Nyatakan anggota aktif, satu ID tugas, jalur yang boleh ditulis, dan tes yang ak
   - **Mulai saat** Gunakan hasil DEP-02 dan DEP-03.
   - **Kerjakan** Dokumentasikan kebutuhan mesin, versi, akses GGUF, cara menjalankan Ollama dan web, cara memeriksa koneksi, serta skenario demo singkat.
   - **Selesai jika** Anggota lain dapat mengikuti panduan di mesin demo dan mereproduksi alur dialog serta reset. Serahkan lokasi panduan, metadata GGUF, dan bukti uji ke tim.
+
+## Tugas v2: training ulang E3 dan eksperimen E1
+
+Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). Kandidat demo dipilih ulang dari E0, E1, dan E3-v2 di QA-07. Model harus menerima `system` dengan bentuk yang sama seperti saat dilatih.
+
+- [ ] **DEP-05 · Selaraskan template persona simulator dengan kartu persona v2**
+  - **Mulai saat** Gunakan contoh kartu persona dari DATA-05 dan [arahan data v2](../ARAHAN-DATA-V2.md) bagian 1.
+  - **Kerjakan** Susun persona demo di simulator dalam bentuk kartu kanonik: nama, peran, persona, aturan, pengetahuan, dunia, lawan bicara, instruksi bahasa, dan gaya. Tambahkan pilihan bahasa EN/ID yang mengganti instruksi bahasa di kartu. Persona demo tidak boleh memakai NPC dari `evaluation/cases.jsonl`. Pastikan Modelfile tidak menimpa `system` dari simulator.
+  - **Selesai jika** Kartu yang dikirim simulator lolos validator kartu v2 dari Dianne. Dianne mengonfirmasi bentuknya cocok. Contoh persona demo tercatat di jalur Debby.
 
 [rancangan teknis](../RANCANGAN.md) · [kontrak dan format handoff](../KONTRAK.md) · [progres Debby](../progres/debby.md) · [log AI Debby](../log-ai/debby.md)
 
