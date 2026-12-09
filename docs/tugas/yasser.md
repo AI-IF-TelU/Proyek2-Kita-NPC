@@ -39,13 +39,13 @@ Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). Rekomendas
 - [ ] **QA-05 · Paket evaluasi tiga model, dev set perilaku, dan kriteria lulus**
   - **Mulai saat** Gunakan QA-02 dan contoh kartu persona v2 dari DATA-05. Penguncian test held-out menunggu DATA-09.
   - **Kerjakan**
-    - **Dev set perilaku.** Susun sekitar 40 prompt dengan NPC baru, di luar `cases.jsonl`, dalam bentuk kartu v2. Isinya EN dan ID seimbang, mencakup pancingan melanggar aturan, permintaan keluar peran, dan pertanyaan biasa. Serahkan lebih awal ke Darel (probe ML-05, pilot ML-06) dan ke Dianne (audit K7). Dev set ini tidak dikunci.
+    - **Dev set perilaku.** Susun sekitar 40 prompt dengan NPC baru, di luar `cases.jsonl`, dalam bentuk kartu v2. Semuanya berbahasa Inggris, mencakup pancingan melanggar aturan, permintaan keluar peran, dan pertanyaan biasa. Serahkan lebih awal ke Darel (probe ML-05, pilot ML-06) dan ke Dianne (audit K7). Dev set ini tidak dikunci.
     - **Penilaian otomatis tanpa manusia:**
       - Kategori knowledge, world, memory, dan role dinilai dengan pencocokan `expected_behavior` (normalisasi huruf dan tanda baca, ditambah daftar sinonim yang dikunci).
       - Kategori persona dinilai oleh penilai AI dengan prompt dan model yang dikunci, hasilnya OK / Tidak OK, tanpa label model. Penilainya **bukan keluarga Qwen3**: model terbuka sekitar 7–9B dari keluarga lain (misalnya Gemma 2 9B atau Llama 3.1 8B, Q4) yang dijalankan lokal lewat Ollama, dengan digest yang dikunci.
-      - Ditambah cek otomatis: bahasa jawaban, frasa keluar peran, panjang, dan jawaban yang terpotong di batas token.
-    - Perluas runner dan manifest untuk E0, E1, dan E3-v2, dan gunakan test held-out v2 untuk loss. Tambahkan seed kedua untuk 200 kasus khusus.
-    - Sebelum batch dijalankan, kunci kriteria lulus kandidat dan ambang go/no-go pilot. Contohnya: rasio OK tidak lebih rendah daripada E0, tidak ada penurunan pada kasus ID, dan rasio jawaban terpotong rendah.
+      - Ditambah cek otomatis: jawaban berbahasa Inggris, frasa keluar peran, panjang, dan jawaban yang terpotong di batas token.
+    - Perluas runner dan manifest untuk E0, E1, dan E3-v2, dan gunakan test held-out v2 untuk loss. Pakai hanya 100 kasus khusus EN (kasus ID dikeluarkan lewat filter bahasa di manifest, tanpa mengubah `cases.jsonl`), dan tambahkan seed kedua untuk kasus tersebut.
+    - Sebelum batch dijalankan, kunci kriteria lulus kandidat dan ambang go/no-go pilot. Contohnya: rasio OK tidak lebih rendah daripada E0, tidak ada kategori yang turun tajam, dan rasio jawaban terpotong rendah.
   - **Selesai jika**
     - Darel menerima commit, manifest, konfigurasi, dev set, dan perintah run.
     - Penilai otomatis teruji dengan fixture.
@@ -54,19 +54,19 @@ Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). Rekomendas
 - [ ] **QA-06 · Audit paket hasil ML-07**
   - **Mulai saat** Gunakan paket ML-07 dan manifest QA-05.
   - **Kerjakan** Lakukan pemeriksaan QA-03 untuk tiga model: pasangan kasus, model, dan seed; versi; status; prediksi hilang atau ganda; serta penyebut loss per sumber.
-  - **Selesai jika** Cakupan 538 × 3 + 200 × 3 = 2.214 keluaran atau angka aktual dapat direkonsiliasi, dan daftar rerun dikembalikan ke Darel.
+  - **Selesai jika** Cakupan 438 × 3 + 100 × 3 = 1.614 keluaran atau angka aktual dapat direkonsiliasi, dan daftar rerun dikembalikan ke Darel.
 
 - [ ] **QA-07 · Penilaian otomatis dan rekomendasi kandidat**
   - **Mulai saat** Gunakan hasil yang lulus QA-06.
   - **Kerjakan**
-    - Jalankan penilaian otomatis QA-05 pada **semua** 200 kasus khusus untuk ketiga model dan kedua seed. Tidak ada penilaian manusia.
+    - Jalankan penilaian otomatis QA-05 pada **semua** 100 kasus khusus EN untuk ketiga model dan kedua seed. Tidak ada penilaian manusia.
     - Uji beda berpasangan sederhana (misalnya uji McNemar pada OK / Tidak OK) untuk E1 dan E3-v2 terhadap E0.
-    - Lengkapi dengan metrik QA-04: PPL held-out v2, ROUGE-L, Distinct, panjang jawaban, dan kepatuhan bahasa.
+    - Lengkapi dengan metrik QA-04: PPL held-out v2, ROUGE-L, Distinct, panjang jawaban, dan jawaban berbahasa Inggris.
   - **Selesai jika** Laporan memuat:
-    - hasil E0, E1, dan E3-v2 per kategori dan bahasa;
+    - hasil E0, E1, dan E3-v2 per kategori;
     - kontribusi LIGHT dan data kepatuhan aturan (E3-v2 dibanding E1);
-    - keterbatasan penilai otomatis, dan deviasi dari rancangan awal (penilaian manusia buta diganti penilaian otomatis);
-    - grafik perbandingan per kategori dan bahasa;
+    - keterbatasan penilai otomatis, dan deviasi dari rancangan awal (penilaian manusia buta diganti penilaian otomatis, dan bahasa Indonesia di luar lingkup v2);
+    - grafik perbandingan per kategori;
     - alasan kandidat terpilih menurut kriteria QA-05.
 
     Rekomendasi diserahkan ke Darel (ML-08) dan Debby.

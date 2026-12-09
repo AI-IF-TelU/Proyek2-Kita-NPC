@@ -38,24 +38,16 @@ Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). Bentuk dat
 
 - [ ] **DATA-05 · Kartu persona kanonik dan normalisasi v2**
   - **Mulai saat** Gunakan keluaran DATA-02 v1.0, `Generated_info.jsonl` NPC v2, dan arahan data v2 bagian 1–2.
-  - **Kerjakan** Render kedua sumber ke kartu persona kanonik dengan 3 varian per bahasa. Buang boilerplate NPC v2, tambahkan field `language` dan penanda `loss`, seragamkan aksi ke `*…*`, lalu perbarui validator ke skema v2. Kirim kartu final sebagai contoh JSON ke Debby dan Yasser untuk disepakati.
-  - **Selesai jika** Validator v2 menerima semua baris dan menolak `loss` pada role selain assistant, baris tanpa target `loss: true`, dan kartu yang bahasanya tidak cocok dengan `language`. Render ulang menghasilkan berkas yang byte-identik. Debby dan Yasser mengonfirmasi bentuk kartu.
+  - **Kerjakan** Render kedua sumber ke kartu persona kanonik bahasa Inggris dengan 3 varian. Buang boilerplate NPC v2, tambahkan field `language` dan penanda `loss`, seragamkan aksi ke `*…*`, lalu perbarui validator ke skema v2. Kirim kartu final sebagai contoh JSON ke Debby dan Yasser untuk disepakati.
+  - **Selesai jika** Validator v2 menerima semua baris dan menolak `loss` pada role selain assistant, baris tanpa target `loss: true`, dan `language` selain `en`. Render ulang menghasilkan berkas yang byte-identik. Debby dan Yasser mengonfirmasi bentuk kartu.
 
 - [ ] **DATA-06 · Seleksi mutu LIGHT dan penanda target**
   - **Mulai saat** Gunakan keluaran DATA-05.
   - **Kerjakan** Tandai giliran LIGHT yang tidak layak menjadi target sesuai arahan bagian 2–3. Hitung skor grounding per dialog dan urutkan train LIGHT. Terapkan aturan penanda yang sama pada valid dan test LIGHT tanpa mengubah keanggotaannya.
   - **Selesai jika** Peringkat lengkap dan statistik porsi LIGHT per giliran dan token untuk setiap potongan diserahkan ke Darel. Jumlah giliran `loss: false` tercatat per alasan.
 
-- [ ] **DATA-07 · Augmentasi bahasa Indonesia NPC v2**
-  - **Mulai saat** Gunakan keluaran DATA-05.
-  - **Kerjakan**
-    - Terjemahkan 35–40% percakapan train NPC dan porsi valid NPC yang sama, termasuk kartunya, dengan `Helsinki-NLP/opus-mt-en-id` di CPU laptop sesuai arahan bagian 4.
-    - Revisi model terjemahan di-pin.
-    - Jangan menerjemahkan test. LIGHT terseleksi boleh diterjemahkan (opsional, hanya untuk E3-v2) sesuai arahan bagian 4.
-  - **Selesai jika**
-    - Cek otomatis arahan bagian 4 lulus untuk minimal 90% percakapan terpilih. Yang gagal dibuang dan dicatat per alasan, tanpa perbaikan manual.
-    - Baris `:id` berada di split yang sama dengan aslinya.
-    - Model, revisi, dan lisensi terjemahan tercatat.
+- [x] **DATA-07 · Dibatalkan**
+  - Proyek v2 difokuskan pada bahasa Inggris ([keputusan](../RETRAIN-V2.md) nomor 7), sehingga terjemahan ke bahasa Indonesia tidak dikerjakan. ID tugas ini tetap dipakai agar rujukan lama tidak bergeser.
 
 - [ ] **DATA-08 · Data kepatuhan aturan (untuk E3-v2)**
   - **Mulai saat** Gunakan keluaran DATA-05 dan dev set perilaku QA-05 untuk audit K7.
@@ -64,20 +56,20 @@ Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). Bentuk dat
     - Darel menjalankan skrip itu di PC GPU, lalu mengembalikan keluaran mentahnya.
     - Terapkan filter otomatis dan render hasilnya ke kartu kanonik.
   - **Selesai jika**
-    - Jumlahnya paling banyak 15% giliran `loss: true` train E3-v2, dan EN/ID seimbang.
+    - Jumlahnya paling banyak 15% giliran `loss: true` train E3-v2, dan semuanya berbahasa Inggris.
     - Filter otomatis tercatat per alasan.
     - Audit K7 terhadap `evaluation/cases.jsonl` dan dev set bernilai 0.
     - Generator, revisi, prompt, dan seed tercatat.
 
 - [ ] **DATA-09 · Split v2, audit kebocoran, dan kunci `data-v2.0`**
-  - **Mulai saat** Gunakan DATA-06, DATA-07, dan DATA-08.
+  - **Mulai saat** Gunakan DATA-06 dan DATA-08.
   - **Kerjakan**
     - Pertahankan `conversation_id` valid dan test v1.0.
     - Jalankan K1–K6 dan K7 untuk semua sumber.
     - Bekukan manifest, checksum, dan statistik wajib arahan bagian 7.
-    - Siapkan paket E1 (NPC v2 EN + ID saja), paket E3-v2, test held-out v2, dan contoh kartu.
-    - Buat **grafik analisis data** (PNG): distribusi panjang giliran per sumber, porsi sumber dan bahasa, serta jumlah data yang dibuang per alasan di DATA-06, DATA-07, dan DATA-08.
-    - Simpan paket, terjemahan, dan keluaran DATA-08 di penyimpanan tim dengan checksum.
+    - Siapkan paket E1 (NPC v2 saja), paket E3-v2, test held-out v2, dan contoh kartu.
+    - Buat **grafik analisis data** (PNG): distribusi panjang giliran per sumber, porsi sumber, serta jumlah data yang dibuang per alasan di DATA-06 dan DATA-08.
+    - Simpan paket dan keluaran DATA-08 di penyimpanan tim dengan checksum.
   - **Selesai jika** K1–K7 bernilai 0 antarsplit dan kriteria penerimaan arahan terpenuhi. Darel menerima train/valid E1 dan E3-v2, Yasser menerima test v2, dan Debby menerima contoh kartu. Penerimaan dicatat di progres masing-masing.
 
 - [ ] **DATA-10 · Bagian tutorial data**
@@ -87,7 +79,6 @@ Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). Bentuk dat
     - skema dan kartu persona;
     - langkah normalisasi;
     - seleksi LIGHT;
-    - terjemahan opus-mt;
     - DATA-08;
     - split dan audit kebocoran;
     - grafik DATA-09;

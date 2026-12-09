@@ -41,13 +41,13 @@ Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). E3 v1 (ML-
   - **Kerjakan**
     - Buat sumber data dapat dikonfigurasi agar E1 berjalan dengan satu sumber.
     - Hormati penanda `loss` per giliran pada masking.
-    - Hitung NLL valid per sumber dan per bahasa.
-    - Tambahkan probe perilaku otomatis untuk setiap evaluasi checkpoint, memakai dev set QA-05 (bukan test dan bukan kasus QA-01): panjang jawaban, kesesuaian bahasa, frasa keluar peran, dan kata kunci aturan.
+    - Hitung NLL valid per sumber.
+    - Tambahkan probe perilaku otomatis untuk setiap evaluasi checkpoint, memakai dev set QA-05 (bukan test dan bukan kasus QA-01): panjang jawaban, jawaban berbahasa Inggris, frasa keluar peran, dan kata kunci aturan.
     - Siapkan konfigurasi `e1.json` dan `e3v2.json`.
   - **Selesai jika** Tes tanpa GPU membuktikan:
     - giliran `loss: false` tidak ikut loss;
     - E1 menolak data LIGHT dan `synthetic`;
-    - metrik per bahasa terhitung;
+    - metrik per sumber terhitung;
     - test tetap ditolak.
 
     Konfigurasi E3 v1 juga tetap dapat dijalankan ulang.
@@ -59,18 +59,18 @@ Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). E3 v1 (ML-
     - Jalankan **pilot E1 sekitar 150 langkah** dengan dua kandidat hiperparameter, misalnya lr 1e-4 dan 2e-4. Nilai keduanya otomatis pada dev set dan pilih salah satu.
     - Kunci anggaran token, seed, dan hiperparameter sebelum training penuh.
     - Latih E1 dan E3-v2 di PC GPU yang sama.
-    - Pilih checkpoint dari NLL valid. Tolak checkpoint yang median panjang jawaban probe-nya di bawah setengah median referensi valid, atau yang bahasanya tidak sesuai.
+    - Pilih checkpoint dari NLL valid. Tolak checkpoint yang median panjang jawaban probe-nya di bawah setengah median referensi valid, atau yang jawabannya tidak berbahasa Inggris.
   - **Selesai jika**
     - Pilot lulus ambang go/no-go QA-05. Jika tidak lulus, data atau hiperparameter diperbaiki dulu sebelum training penuh.
     - Kedua adapter tersimpan dengan checksum dan dapat dimuat bersama base yang sama.
-    - Laporan memuat token per sumber dan bahasa, NLL valid, hasil probe dan pilot, alasan pemilihan checkpoint, dan penyimpangan anggaran.
-    - **Kurva loss** train dan valid (per sumber dan bahasa) untuk E1, E3-v2, dan pilot disimpan sebagai PNG dari `log_history`, ditambah kurva E3-v1 sebagai studi kasus kegagalan.
+    - Laporan memuat token per sumber, NLL valid, hasil probe dan pilot, alasan pemilihan checkpoint, dan penyimpangan anggaran.
+    - **Kurva loss** train dan valid (per sumber) untuk E1, E3-v2, dan pilot disimpan sebagai PNG dari `log_history`, ditambah kurva E3-v1 sebagai studi kasus kegagalan.
     - Artefak tersimpan di penyimpanan tim dengan checksum. Screenshot run GPU dan potongan log disimpan untuk tutorial.
 
 - [ ] **ML-07 · Batch evaluasi GPU E0/E1/E3-v2**
   - **Mulai saat** Gunakan adapter ML-06 dan paket evaluasi terkunci QA-05.
-  - **Kerjakan** Jalankan smoke, lalu batch untuk ketiga model dengan pengaturan yang sama: seed 42 untuk 538 unit, dan seed kedua untuk 200 kasus khusus. Buat paket rekonsiliasi.
-  - **Selesai jika** Targetnya 538 × 3 + 200 × 3 = 2.214 keluaran, atau angka aktual dari QA-05. Kegagalan tercatat, dan Yasser mengonfirmasi paket dapat diaudit.
+  - **Kerjakan** Jalankan smoke, lalu batch untuk ketiga model dengan pengaturan yang sama: seed 42 untuk 438 unit EN (100 kasus khusus + 338 held-out), dan seed kedua untuk 100 kasus khusus EN. Buat paket rekonsiliasi.
+  - **Selesai jika** Targetnya 438 × 3 + 100 × 3 = 1.614 keluaran, atau angka aktual dari QA-05. Kegagalan tercatat, dan Yasser mengonfirmasi paket dapat diaudit.
 
 - [ ] **ML-08 · Serahkan artefak kandidat demo**
   - **Mulai saat** Gunakan rekomendasi QA-07. Rekomendasi QA-04 dibatalkan.
