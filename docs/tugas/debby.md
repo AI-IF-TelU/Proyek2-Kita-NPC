@@ -22,12 +22,12 @@ Nyatakan anggota aktif, satu ID tugas, jalur yang boleh ditulis, dan tes yang ak
   - **Kerjakan** Ekspor kandidat ke GGUF sesuai perlakuannya, catat kuantisasi, versi alat, ukuran dan checksum, lalu buat Modelfile yang menjaga template yang benar. Coba pemuatan dan prompt singkat di Ollama lokal.
     - Buat GGUF untuk **E0 dan adapter terbaik** (dari model merged ML-08).
     - **Validasi setelah kuantisasi:** jalankan dev set perilaku QA-05 lewat Ollama (Q4_K_M) dengan penilai otomatis QA-05, lalu bandingkan skornya dengan hasil GPU. Penurunan besar dilaporkan ke Darel dan Yasser sebelum demo.
-  - **Selesai jika** GGUF dapat dimuat dan merespons prompt EN/ID. Artefak dan Modelfile cocok dengan revisi kandidat. Catat perintah, versi, dan bukti smoke test.
+  - **Selesai jika** GGUF dapat dimuat dan merespons prompt berbahasa Inggris. Artefak dan Modelfile cocok dengan revisi kandidat. Catat perintah, versi, dan bukti smoke test.
 
 - [ ] **DEP-03 · Bangun simulator web**
   - **Mulai saat** Gunakan model lokal yang lulus DEP-02 dan contoh persona yang ditetapkan untuk demo.
   - **Kerjakan** Hubungkan web ke Ollama lokal. Buat pilihan/persona NPC, input pemain, tampilan respons/riwayat, reset sesi, dan pesan galat saat Ollama berhenti. Pastikan reset membuat riwayat baru. Tampilkan **respons E0 dan adapter terbaik berdampingan** untuk pesan yang sama (sebelum dan sesudah fine-tuning). Model default mengikuti rekomendasi QA-07.
-  - **Selesai jika** Lulus smoke test dialog EN, dialog ID, persona, multi-turn, reset, dan penanganan Ollama berhenti. Catat pengujian pada mesin demo.
+  - **Selesai jika** Lulus smoke test dialog berbahasa Inggris, persona, multi-turn, reset, dan penanganan Ollama berhenti. Catat pengujian pada mesin demo.
 
 - [ ] **DEP-04 · Siapkan serah terima demo**
   - **Mulai saat** Gunakan hasil DEP-02 dan DEP-03.
@@ -40,7 +40,7 @@ Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). Kandidat d
 
 - [ ] **DEP-05 · Selaraskan template persona simulator dengan kartu persona v2**
   - **Mulai saat** Gunakan contoh kartu persona dari DATA-05 dan [arahan data v2](../ARAHAN-DATA-V2.md) bagian 1.
-  - **Kerjakan** Susun persona demo di simulator dalam bentuk kartu kanonik: nama, peran, persona, aturan, pengetahuan, dunia, lawan bicara, instruksi bahasa, dan gaya. Tambahkan pilihan bahasa EN/ID yang mengganti instruksi bahasa di kartu. Persona demo tidak boleh memakai NPC dari `evaluation/cases.jsonl`. Pastikan Modelfile tidak menimpa `system` dari simulator.
+  - **Kerjakan** Susun persona demo di simulator dalam bentuk kartu kanonik: nama, peran, persona, aturan, pengetahuan, dunia, lawan bicara, instruksi bahasa (Inggris), dan gaya. Simulator v2 hanya berbahasa Inggris. Persona demo tidak boleh memakai NPC dari `evaluation/cases.jsonl`. Pastikan Modelfile tidak menimpa `system` dari simulator.
   - **Selesai jika** Kartu yang dikirim simulator lolos validator kartu v2 dari Dianne. Dianne mengonfirmasi bentuknya cocok. Contoh persona demo tercatat di jalur Debby.
 
 - [ ] **DEP-06 · Bagian tutorial deployment**
