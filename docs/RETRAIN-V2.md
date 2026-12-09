@@ -19,7 +19,10 @@ Tanggal 9 Desember 2026. Diputuskan oleh Darel sebagai ketua. Dokumen ini adalah
    - model dasar `Qwen/Qwen3-4B-Instruct-2507` @ `cdbee75f…`;
    - QLoRA 4-bit di PC GPU yang sama;
    - test tidak dipakai untuk tuning;
-   - LIGHT hanya diolah lokal (keputusan DATA-01).
+   - teks dataset tetap tidak masuk Git (aturan AGENTS.md).
+9. **LIGHT diperlakukan sebagai data publik yang boleh dipakai**, karena tersedia terbuka di Hugging Face. Keputusan ini menggantikan batas "LIGHT hanya diolah lokal" dari DATA-01.
+   - Data turunan LIGHT boleh disimpan di penyimpanan tim, diterjemahkan, dan dipakai di mesin mana pun, termasuk Colab atau Kaggle.
+   - Sitasi LIGHT (Urbanek et al., 2019) tetap dicantumkan di laporan.
 
 ## Diagnosis E3 v1
 
