@@ -23,6 +23,11 @@ Tanggal 9 Desember 2026. Diputuskan oleh Darel sebagai ketua. Dokumen ini adalah
 9. **LIGHT diperlakukan sebagai data publik yang boleh dipakai**, karena tersedia terbuka di Hugging Face. Keputusan ini menggantikan batas "LIGHT hanya diolah lokal" dari DATA-01.
    - Data turunan LIGHT boleh disimpan di penyimpanan tim, diterjemahkan, dan dipakai di mesin mana pun, termasuk Colab atau Kaggle.
    - Sitasi LIGHT (Urbanek et al., 2019) tetap dicantumkan di laporan.
+10. **Demo selalu menampilkan sebelum dan sesudah fine-tuning.** Simulator memuat E0 dan adapter terbaik (E1 atau E3-v2) berdampingan, sesuai kriteria demo di panduan tugas. Rekomendasi QA-07 hanya menentukan model default. Jika rencana cadangan E0 berlaku, adapter terbaik tetap ditampilkan sebagai pembanding, dan kegagalannya ditunjukkan apa adanya.
+11. **Artefak yang tidak bisa dibuat ulang secara identik disimpan di penyimpanan tim** beserta checksum, tidak di-regenerate per mesin. Ini mencakup terjemahan DATA-07, keluaran DATA-08, paket `data-v2.0`, adapter, model merged, dan GGUF.
+12. **Penilai AI untuk kategori persona bukan dari keluarga Qwen3.** Ketiga kandidat dibangun dari Qwen3-4B, jadi penilai dari keluarga yang sama berisiko bias. Penilainya berupa model terbuka dari keluarga lain berukuran sekitar 7–9B (misalnya Gemma 2 9B atau Llama 3.1 8B, Q4), yang dijalankan lokal lewat Ollama dengan versi dan digest yang dikunci di QA-05.
+13. **Dua seed untuk 200 kasus khusus.** Seed 42 dipakai untuk semua 538 unit, ditambah seed kedua untuk 200 kasus khusus, sehingga targetnya 538 × 3 + 200 × 3 = 2.214 keluaran. Penilaian otomatis cukup murah untuk menanggung seed kedua.
+14. **Bukti dan tutorial dikumpulkan selama bekerja, bukan di akhir.** Panduan tugas memberi bobot 25% untuk dokumen tutorial yang bisa direplikasi, lengkap dengan screenshot dan penanganan error. Setiap tugas v2 menyimpan screenshot dan potongan log penting, lalu setiap anggota menulis bagian tutorial untuk tahapnya (lihat bagian berikut).
 
 ## Diagnosis E3 v1
 
@@ -55,6 +60,27 @@ Angka berikut diukur dari train `data-v1.0` dan prediksi batch ML-04. Test tidak
 - **Pilot sebelum training penuh (ML-06).** E1 dilatih sekitar 150 langkah dengan dua kandidat hiperparameter, lalu dinilai otomatis pada dev set. Training penuh hanya berjalan jika pilot lulus ambang go/no-go.
 - **Rencana cadangan.** Jika sampai tanggal batas yang ditetapkan ketua tidak ada adapter yang lulus kriteria QA-05 melawan E0, demo memakai **E0 dengan kartu persona v2**. Hasil ini tetap dilaporkan apa adanya.
 
+## Tutorial dan bukti
+
+Mandat ini juga mencakup jalur bersama `docs/tutorial/**`:
+- `docs/tutorial/01-data.md` (Dianne), `02-training.md` (Darel), `03-evaluasi.md` (Yasser), dan `04-deployment.md` (Debby). Setiap bagian ditulis oleh pemiliknya.
+- `docs/tutorial/README.md`, berupa pengantar, arsitektur, dan daftar isi, ditulis Yasser sebagai penyatu.
+- Gambar disimpan di `docs/tutorial/img/<anggota>/` dalam format PNG kecil.
+
+Isi setiap bagian:
+- langkah dari instalasi sampai hasil;
+- perintah persis yang dijalankan;
+- screenshot;
+- grafik bagian tersebut;
+- error yang pernah muncul beserta cara mengatasinya.
+
+Screenshot tidak boleh memuat rahasia, token, email, atau isi dataset dalam jumlah besar. Cuplikan beberapa baris sebagai ilustrasi boleh.
+
+Laporan juga mencatat deviasi dari rancangan awal secara jujur:
+- penilaian manusia buta diganti penilaian otomatis;
+- E3-v1 gagal dan dilatih ulang;
+- LIGHT diperlakukan sebagai data publik.
+
 ## Urutan tugas
 
 | Tahap | Tugas | Pemilik | Mulai setelah |
@@ -73,14 +99,18 @@ Angka berikut diukur dari train `data-v1.0` dan prediksi batch ML-04. Test tidak
 | 7 | QA-07 Penilaian otomatis dan rekomendasi kandidat | Yasser | QA-06 |
 | 8 | ML-08 Serahkan artefak kandidat demo | Darel | QA-07 |
 | 9 | DEP-01 sampai DEP-04 | Debby | ML-08 |
+| 10 | DATA-10, ML-09, QA-08 (bagian evaluasi), DEP-06 Bagian tutorial per anggota | Semua | Tugas masing-masing. Draf boleh mulai sejak tahap 1. |
+| 11 | QA-08 Satukan tutorial dan uji replikasi | Yasser | Semua bagian tutorial |
 
-Jalur kritisnya: DATA-05 → DATA-07/08 → DATA-09 → ML-06 → ML-07 → QA-06 → QA-07 → ML-08 → DEP-01. ML-05, QA-05, dan DEP-05 berjalan paralel sejak awal, sehingga tidak ada yang menunggu.
+Jalur kritisnya: DATA-05 → DATA-07/08 → DATA-09 → ML-06 → ML-07 → QA-06 → QA-07 → ML-08 → DEP-01 → QA-08. ML-05, QA-05, dan DEP-05 berjalan paralel sejak awal, sehingga tidak ada yang menunggu.
 
-**Jadwal PC GPU** (satu-satunya bottleneck): generasi DATA-08 → pilot ML-06 → training E1 dan E3-v2 → batch ML-07 → ekspor GGUF. Terjemahan DATA-07 berjalan di CPU laptop Dianne dan tidak memakai slot GPU.
+**Jadwal PC GPU** (satu-satunya bottleneck): generasi DATA-08 → pilot ML-06 → training E1 dan E3-v2 → batch ML-07 → penilai persona QA-07 → merge adapter ML-08. Terjemahan DATA-07 berjalan di CPU laptop Dianne dan tidak memakai slot GPU.
 
 Rincian kriteria ada di checklist masing-masing anggota: [Dianne](tugas/dianne.md), [Darel](tugas/darel.md), [Yasser](tugas/yasser.md), [Debby](tugas/debby.md).
 
 ## Keputusan terbuka (ketua)
 
 - **Tanggal batas rencana cadangan E0.**
+- **Deadline resmi pengumpulan dan presentasi.** Belum tercantum di panduan tugas. Jadwal dan tanggal cadangan baru bisa dikunci setelah deadline ini diketahui.
+- **Lokasi penyimpanan tim** untuk artefak keputusan 11 (misalnya folder Drive tim dengan akses terbatas).
 - **Porsi LIGHT di E3-v2.** Ditetapkan di ML-06 dari statistik DATA-06, dengan batas atas pada arahan data.
