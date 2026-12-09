@@ -77,6 +77,7 @@ Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). E3 v1 (ML-
   - **Kerjakan**
     - Serahkan kepada Debby: revisi model dasar, template/tokenizer, contoh kartu persona v2, konfigurasi inferensi, checksum, dan lokasi akses tim.
     - Sertakan adapter terbaik (E1 atau E3-v2) **dan model merged 16-bit-nya**. Merge dikerjakan di PC GPU karena butuh memori besar, supaya Debby cukup mengurus kuantisasi dan Ollama.
+    - Sertakan juga **base 16-bit revisi `cdbee75f…`** untuk GGUF E0, beserta checksum. Debby tidak perlu mengunduh model dari luar, sehingga E0 dan adapter dipastikan berasal dari base yang sama.
     - Paket tetap disertakan walaupun rencana cadangan E0 berlaku, karena demo selalu menampilkan E0 dan adapter berdampingan. E3-v1 tidak pernah diserahkan.
   - **Selesai jika** Debby mengonfirmasi paket bisa diakses dan versinya cocok dengan rekomendasi.
 
