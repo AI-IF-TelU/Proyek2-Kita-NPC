@@ -64,16 +64,34 @@ Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). E3 v1 (ML-
     - Pilot lulus ambang go/no-go QA-05. Jika tidak lulus, data atau hiperparameter diperbaiki dulu sebelum training penuh.
     - Kedua adapter tersimpan dengan checksum dan dapat dimuat bersama base yang sama.
     - Laporan memuat token per sumber dan bahasa, NLL valid, hasil probe dan pilot, alasan pemilihan checkpoint, dan penyimpangan anggaran.
+    - **Kurva loss** train dan valid (per sumber dan bahasa) untuk E1, E3-v2, dan pilot disimpan sebagai PNG dari `log_history`, ditambah kurva E3-v1 sebagai studi kasus kegagalan.
+    - Artefak tersimpan di penyimpanan tim dengan checksum. Screenshot run GPU dan potongan log disimpan untuk tutorial.
 
 - [ ] **ML-07 · Batch evaluasi GPU E0/E1/E3-v2**
   - **Mulai saat** Gunakan adapter ML-06 dan paket evaluasi terkunci QA-05.
-  - **Kerjakan** Jalankan smoke, lalu batch untuk ketiga model dengan pengaturan yang sama. Buat paket rekonsiliasi.
-  - **Selesai jika** Target satu seed adalah 538 kasus × 3 model = 1.614 keluaran, atau angka aktual dari QA-05. Kegagalan tercatat, dan Yasser mengonfirmasi paket dapat diaudit.
+  - **Kerjakan** Jalankan smoke, lalu batch untuk ketiga model dengan pengaturan yang sama: seed 42 untuk 538 unit, dan seed kedua untuk 200 kasus khusus. Buat paket rekonsiliasi.
+  - **Selesai jika** Targetnya 538 × 3 + 200 × 3 = 2.214 keluaran, atau angka aktual dari QA-05. Kegagalan tercatat, dan Yasser mengonfirmasi paket dapat diaudit.
 
 - [ ] **ML-08 · Serahkan artefak kandidat demo**
   - **Mulai saat** Gunakan rekomendasi QA-07. Rekomendasi QA-04 dibatalkan.
-  - **Kerjakan** Serahkan kepada Debby: revisi model dasar, template/tokenizer, contoh kartu persona v2, konfigurasi inferensi, checksum, dan lokasi akses tim. Adapter hanya disertakan bila kandidatnya E1 atau E3-v2. Bila E0 terpilih, paketnya tanpa adapter. E3-v1 tidak pernah diserahkan.
+  - **Kerjakan**
+    - Serahkan kepada Debby: revisi model dasar, template/tokenizer, contoh kartu persona v2, konfigurasi inferensi, checksum, dan lokasi akses tim.
+    - Sertakan adapter terbaik (E1 atau E3-v2) **dan model merged 16-bit-nya**. Merge dikerjakan di PC GPU karena butuh memori besar, supaya Debby cukup mengurus kuantisasi dan Ollama.
+    - Paket tetap disertakan walaupun rencana cadangan E0 berlaku, karena demo selalu menampilkan E0 dan adapter berdampingan. E3-v1 tidak pernah diserahkan.
   - **Selesai jika** Debby mengonfirmasi paket bisa diakses dan versinya cocok dengan rekomendasi.
+
+- [ ] **ML-09 · Bagian tutorial training**
+  - **Mulai saat** Draf boleh mulai sejak ML-05. Selesaikan setelah ML-08.
+  - **Kerjakan** Tulis `docs/tutorial/02-training.md` sesuai [keputusan](../RETRAIN-V2.md) bagian "Tutorial dan bukti". Isinya:
+    - lingkungan GPU, instalasi, dan unduhan model;
+    - konfigurasi QLoRA (rank, alpha, lr) beserta alasannya;
+    - perintah training;
+    - kurva loss;
+    - pilot dan pemilihan checkpoint;
+    - studi kasus kegagalan E3-v1;
+    - merge adapter;
+    - error yang pernah muncul dan cara mengatasinya.
+  - **Selesai jika** Anggota lain bisa menjalankan ulang training dari bagian ini tanpa bertanya, dan Yasser menerimanya di QA-08.
 
 [rancangan teknis](../RANCANGAN.md) · [kontrak dan format handoff](../KONTRAK.md) · [progres Darel](../progres/darel.md) · [log AI Darel](../log-ai/darel.md)
 

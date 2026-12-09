@@ -76,7 +76,23 @@ Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). Bentuk dat
     - Jalankan K1–K6 dan K7 untuk semua sumber.
     - Bekukan manifest, checksum, dan statistik wajib arahan bagian 7.
     - Siapkan paket E1 (NPC v2 EN + ID saja), paket E3-v2, test held-out v2, dan contoh kartu.
+    - Buat **grafik analisis data** (PNG): distribusi panjang giliran per sumber, porsi sumber dan bahasa, serta jumlah data yang dibuang per alasan di DATA-06, DATA-07, dan DATA-08.
+    - Simpan paket, terjemahan, dan keluaran DATA-08 di penyimpanan tim dengan checksum.
   - **Selesai jika** K1–K7 bernilai 0 antarsplit dan kriteria penerimaan arahan terpenuhi. Darel menerima train/valid E1 dan E3-v2, Yasser menerima test v2, dan Debby menerima contoh kartu. Penerimaan dicatat di progres masing-masing.
+
+- [ ] **DATA-10 · Bagian tutorial data**
+  - **Mulai saat** Draf boleh mulai sejak DATA-05. Selesaikan setelah DATA-09.
+  - **Kerjakan** Tulis `docs/tutorial/01-data.md` sesuai [keputusan](../RETRAIN-V2.md) bagian "Tutorial dan bukti". Isinya:
+    - sumber data dan sitasinya;
+    - skema dan kartu persona;
+    - langkah normalisasi;
+    - seleksi LIGHT;
+    - terjemahan opus-mt;
+    - DATA-08;
+    - split dan audit kebocoran;
+    - grafik DATA-09;
+    - error yang pernah muncul dan cara mengatasinya.
+  - **Selesai jika** Anggota lain bisa membangun ulang `data-v2.0` dari bagian ini, checksum-nya cocok (kecuali keluaran model yang diambil dari penyimpanan tim), dan Yasser menerimanya di QA-08.
 
 [rancangan teknis](../RANCANGAN.md) · [kontrak dan format handoff](../KONTRAK.md) · [progres Dianne](../progres/dianne.md) · [log AI Dianne](../log-ai/dianne.md)
 

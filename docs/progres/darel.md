@@ -11,7 +11,8 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | ML-05 | Belum mulai | — | Dukungan `data-v2.0`, E1, masking per giliran, dan probe perilaku. Bisa dimulai dengan fixture. |
 | ML-06 | Belum mulai | — | Menunggu DATA-09 (`data-v2.0`), ML-05, dan dev set QA-05. Termasuk pilot sebelum training penuh. |
 | ML-07 | Belum mulai | — | Menunggu ML-06 dan paket QA-05 terkunci. |
-| ML-08 | Belum mulai | — | Serah terima kandidat ke Debby setelah rekomendasi QA-07 (QA-04 dibatalkan, lihat [keputusan training ulang](../RETRAIN-V2.md)). |
+| ML-08 | Belum mulai | — | Serah terima kandidat ke Debby setelah rekomendasi QA-07 (QA-04 dibatalkan, lihat [keputusan training ulang](../RETRAIN-V2.md)). Termasuk model merged 16-bit. |
+| ML-09 | Belum mulai | — | Bagian tutorial training. Draf boleh mulai sejak ML-05. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
@@ -25,7 +26,7 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
   - Format `system` saat latih berbeda dari kartu yang dipakai saat evaluasi dan deploy.
   - Tidak ada contoh kepatuhan aturan dan tidak ada data berbahasa Indonesia.
   - Rinciannya ada di [keputusan training ulang](../RETRAIN-V2.md).
-- **Arahan dan tugas:** [arahan data v2](../ARAHAN-DATA-V2.md) untuk Dianne. Tugas baru: DATA-05–09, ML-05–08, QA-05–07, dan DEP-05. Training ulang dikerjakan lebih dulu (ML-05–07), dan serah terima kandidat dipindah ke ML-08 setelah QA-07. Penilaian sepenuhnya otomatis, tanpa penilaian manusia. Alatnya ringan: opus-mt-en-id untuk terjemahan dan Qwen3-4B base untuk DATA-08.
+- **Arahan dan tugas:** [arahan data v2](../ARAHAN-DATA-V2.md) untuk Dianne. Tugas baru: DATA-05–09, ML-05–08, QA-05–07, dan DEP-05. Training ulang dikerjakan lebih dulu (ML-05–07), dan serah terima kandidat dipindah ke ML-08 setelah QA-07. Penilaian sepenuhnya otomatis, tanpa penilaian manusia. Alatnya ringan: opus-mt-en-id untuk terjemahan dan Qwen3-4B base untuk DATA-08. Tambahan sesuai rubrik tugas: tutorial per anggota (DATA-10, ML-09, QA-08, DEP-06), kurva loss, grafik data, demo E0 dan adapter berdampingan, validasi setelah kuantisasi, penilai persona non-Qwen, dan seed kedua.
 - **Langkah berikut:** pemilik checklist meninjau PR keputusan. Setelah itu, ML-05 dimulai dengan fixture sintetis.
 
 ### 2026-12-08 · ML-01–ML-04 · Merge ke `main`
