@@ -20,7 +20,7 @@ Nyatakan anggota aktif, satu ID tugas, jalur yang boleh ditulis, dan tes yang ak
 - [ ] **DEP-02 · Ekspor GGUF dan muat di Ollama lokal**
   - **Mulai saat** Gunakan paket yang lulus DEP-01.
   - **Kerjakan** Ekspor kandidat ke GGUF sesuai perlakuannya, catat kuantisasi, versi alat, ukuran dan checksum, lalu buat Modelfile yang menjaga template yang benar. Coba pemuatan dan prompt singkat di Ollama lokal.
-    - Buat GGUF untuk **E0 dan adapter terbaik** (dari model merged ML-08).
+    - Buat GGUF untuk **E0 (dari base 16-bit ML-08) dan adapter terbaik (dari model merged ML-08)**. Jangan memakai `ollama pull` atau unduhan Hugging Face untuk E0, karena revisinya belum tentu `cdbee75f…`. Catat checksum sumber dan GGUF.
     - **Validasi setelah kuantisasi:** jalankan dev set perilaku QA-05 lewat Ollama (Q4_K_M) dengan penilai otomatis QA-05, lalu bandingkan skornya dengan hasil GPU. Penurunan besar dilaporkan ke Darel dan Yasser sebelum demo.
   - **Selesai jika** GGUF dapat dimuat dan merespons prompt berbahasa Inggris. Artefak dan Modelfile cocok dengan revisi kandidat. Catat perintah, versi, dan bukti smoke test.
 
