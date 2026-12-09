@@ -37,7 +37,7 @@ Nyatakan anggota aktif, satu ID tugas, jalur yang boleh ditulis, dan tes yang ak
 Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). E3 v1 (ML-03, `481b342b…`) diarsipkan sebagai **E3-v1** dan tidak diserahkan untuk deploy. Training ulang dikerjakan lebih dulu. Serah terima kandidat dipindah ke ML-08, setelah evaluasi ulang selesai. Darel juga menjalankan skrip generasi DATA-08 milik Dianne di PC GPU sebagai bagian dari DATA-08, karena PC itulah yang memegang GPU tim.
 
 - [ ] **ML-05 · Dukungan `data-v2.0`, E1, masking per giliran, dan probe perilaku**
-  - **Mulai saat** Gunakan arahan data v2. Kerjakan dengan fixture sintetis sampai DATA-09 tersedia.
+  - **Mulai saat** Gunakan `data-v2.0` yang sudah dikunci di DATA-09. Alurnya DATA dulu, baru ML ([alur pengerjaan](../RETRAIN-V2.md)). Tes tetap memakai fixture sintetis.
   - **Kerjakan**
     - Buat sumber data dapat dikonfigurasi agar E1 berjalan dengan satu sumber.
     - Hormati penanda `loss` per giliran pada masking.

@@ -86,55 +86,79 @@ Laporan juga mencatat deviasi dari rancangan awal secara jujur:
 
 ## Alur pengerjaan
 
+Alurnya berurutan: **DATA diselesaikan dulu, baru ML**, lalu evaluasi, deploy, dan tutorial. Tugas yang ditandai "bersamaan" tidak menghambat jalur utama.
+
 ```mermaid
 flowchart TD
-    M([PR keputusan di-merge]) --> D5[DATA-05 Kartu persona v2]
-    M --> ML5[ML-05 Dukungan v2 + probe]
-    M --> Q5[QA-05 Dev set, penilai otomatis, kriteria lulus]
-    D5 --> DP5[DEP-05 Template simulator v2]
-    D5 --> D6[DATA-06 Seleksi LIGHT]
-    D5 --> D8[DATA-08 Skrip data kepatuhan aturan]
-    D8 -->|dijalankan di PC GPU| D8R[Generasi DATA-08 oleh Darel]
-    D6 --> D9[DATA-09 Split, audit, kunci data-v2.0]
-    D8R --> D9
-    D9 --> ML6[ML-06 Pilot lalu training E1 dan E3-v2]
-    ML5 --> ML6
-    Q5 --> ML6
-    ML6 --> ML7[ML-07 Batch E0/E1/E3-v2]
-    ML7 --> Q6[QA-06 Audit paket]
-    Q6 --> Q7[QA-07 Penilaian otomatis + rekomendasi]
-    Q7 --> ML8[ML-08 Serahkan adapter + model merged]
-    ML8 --> DEP[DEP-01..04 GGUF, validasi kuantisasi, simulator, demo]
-    DP5 --> DEP
-    DEP --> T[DATA-10, ML-09, DEP-06 Bagian tutorial]
-    T --> Q8[QA-08 Satukan tutorial + uji replikasi]
-    Q8 --> F([Pengumpulan dan presentasi])
+    P0[0 · Persiapan: merge PR, deadline, penyimpanan tim, tanggal cadangan E0]
+    subgraph F1[Fase 1 · DATA]
+        D5[1 · DATA-05 Kartu persona v2] --> D6[3 · DATA-06 Seleksi LIGHT]
+        D6 --> D8[4 · DATA-08 Data kepatuhan aturan]
+        D8 --> D9[5 · DATA-09 Kunci data-v2.0]
+    end
+    Q5[2 · QA-05 Dev set, penilai, kriteria · bersamaan]
+    DP5[DEP-05 Template simulator · bersamaan]
+    subgraph F2[Fase 2 · ML]
+        M5[6 · ML-05 Dukungan v2 + probe] --> M6[7 · ML-06 Pilot + training E1, E3-v2]
+        M6 --> M7[8 · ML-07 Batch 1.614 keluaran]
+    end
+    subgraph F3[Fase 3 · Evaluasi]
+        Q6[9 · QA-06 Audit] --> Q7[10 · QA-07 Penilaian + rekomendasi]
+    end
+    subgraph F4[Fase 4 · Deploy]
+        M8[11 · ML-08 Serah adapter + merged] --> DP1[12 · DEP-01 Verifikasi]
+        DP1 --> DP2[13 · DEP-02 GGUF + validasi kuantisasi]
+        DP2 --> DP3[14 · DEP-03 Simulator E0 vs adapter]
+        DP3 --> DP4[15 · DEP-04 Demo]
+    end
+    subgraph F5[Fase 5 · Tutorial]
+        T[16 · DATA-10, ML-09, DEP-06 Bagian tutorial] --> Q8[17 · QA-08 Satukan + uji replikasi]
+    end
+    P0 --> D5
+    D5 --> Q5
+    D5 --> DP5
+    Q5 -->|dev set untuk K7| D8
+    D9 -->|test v2 dikunci| Q5
+    D9 --> M5
+    Q5 -->|terkunci| M6
+    M7 --> Q6
+    Q7 --> M8
+    DP5 --> DP3
+    DP4 --> T
+    Q8 --> END([18 · Pengumpulan dan presentasi])
 ```
 
-| Fase | Tugas | Pemilik | Mulai setelah | Hasil |
+| No | Tugas | Pemilik | Butuh (harus selesai dulu) | Hasil untuk langkah berikut |
 | --- | --- | --- | --- | --- |
-| 0 · Persiapan | Merge PR keputusan. Tetapkan deadline, lokasi penyimpanan tim, dan tanggal cadangan E0. | Ketua dan semua anggota | — | Semua checklist v2 disetujui pemiliknya |
-| 1 · Fondasi (paralel) | DATA-05 Kartu persona kanonik dan normalisasi v2 | Dianne | Fase 0 | Kartu v2 dan validator |
-| | ML-05 Dukungan `data-v2.0`, E1, masking per giliran, dan probe | Darel | Fase 0. Memakai fixture lebih dulu. | Kode training v2 teruji tanpa GPU |
-| | QA-05 Dev set perilaku, penilai otomatis, manifest EN, kriteria lulus | Yasser | Fase 0. Penguncian test menunggu DATA-09. | Dev set diserahkan lebih awal, kriteria dikunci |
-| | DEP-05 Template simulator dengan kartu v2 | Debby | Spesifikasi kartu DATA-05 | Simulator mengirim kartu v2 |
-| 2 · Data | DATA-06 Seleksi mutu LIGHT dan penanda target | Dianne | DATA-05 | Peringkat grounding LIGHT |
-| | DATA-08 Data kepatuhan aturan (Qwen3-4B base) | Dianne menulis skrip, Darel menjalankannya di PC GPU | DATA-05, dev set QA-05 | 300–400 dialog tersaring |
-| | DATA-09 Split v2, audit kebocoran, kunci `data-v2.0`, grafik data | Dianne | DATA-06, DATA-08 | Paket E1, E3-v2, test v2 |
-| 3 · Training | ML-06 Rencana token, pilot, lalu training E1 dan E3-v2, kurva loss | Darel | DATA-09, ML-05, dev set QA-05 | Dua adapter dan laporan training |
-| 4 · Evaluasi | ML-07 Batch GPU (1.614 keluaran) | Darel | ML-06, QA-05 terkunci | Paket hasil batch |
-| | QA-06 Audit paket | Yasser | ML-07 | Daftar rerun bila ada |
-| | QA-07 Penilaian otomatis dan rekomendasi | Yasser | QA-06 | Rekomendasi kandidat |
-| 5 · Deploy | ML-08 Serahkan adapter dan model merged | Darel | QA-07 | Paket serah terima |
-| | DEP-01–04 Verifikasi, GGUF dan validasi kuantisasi, simulator E0 vs adapter, demo | Debby | ML-08 | Demo lokal siap |
-| 6 · Tutorial | DATA-10, ML-09, DEP-06, dan bagian evaluasi QA-08 | Semua | Tugas masing-masing. Draf boleh mulai sejak fase 1. | Bagian tutorial per anggota |
-| | QA-08 Satukan tutorial dan uji replikasi | Yasser | Semua bagian tutorial | Tutorial final |
+| 0 | Persiapan: merge PR ini, tetapkan deadline, lokasi penyimpanan tim, dan tanggal cadangan E0 | Ketua dan semua | — | Checklist v2 disetujui |
+| **Fase 1 · DATA** | | | | |
+| 1 | DATA-05 Kartu persona kanonik dan normalisasi v2 | Dianne | 0 | Kartu v2 dan validator |
+| 2 | QA-05 Dev set perilaku, penilai otomatis, kriteria lulus *(bersamaan dengan 3–5)* | Yasser | 1 (bentuk kartu) | Dev set untuk 4, lalu paket terkunci setelah 5 |
+| – | DEP-05 Template simulator dengan kartu v2 *(bersamaan, tidak menghambat)* | Debby | 1 | Simulator siap kartu v2, dipakai di 14 |
+| 3 | DATA-06 Seleksi mutu LIGHT | Dianne | 1 | Peringkat grounding LIGHT |
+| 4 | DATA-08 Data kepatuhan aturan: Dianne menulis skrip, Darel menjalankannya di PC GPU | Dianne dan Darel | 1, dev set dari 2 | 300–400 dialog tersaring |
+| 5 | DATA-09 Split, audit K1–K7, kunci `data-v2.0`, grafik data | Dianne | 3, 4, dev set dari 2 | Paket E1, E3-v2, dan test v2. Setelah ini QA-05 mengunci test v2. |
+| **Fase 2 · ML** | | | | |
+| 6 | ML-05 Dukungan `data-v2.0`, E1, masking, probe | Darel | 5 | Kode training v2 teruji |
+| 7 | ML-06 Pilot, lalu training E1 dan E3-v2, kurva loss | Darel | 6, 5, QA-05 terkunci | Dua adapter |
+| 8 | ML-07 Batch E0/E1/E3-v2 (1.614 keluaran) | Darel | 7, QA-05 terkunci | Paket hasil batch |
+| **Fase 3 · Evaluasi** | | | | |
+| 9 | QA-06 Audit paket | Yasser | 8 | Paket lolos audit, atau daftar rerun ke 8 |
+| 10 | QA-07 Penilaian otomatis dan rekomendasi | Yasser | 9 | Kandidat default dan laporan |
+| **Fase 4 · Deploy** | | | | |
+| 11 | ML-08 Serahkan adapter dan model merged | Darel | 10 | Paket serah terima |
+| 12 | DEP-01 Verifikasi kandidat | Debby | 11 | Paket terverifikasi |
+| 13 | DEP-02 GGUF E0 dan adapter, validasi kuantisasi | Debby | 12, dev set QA-05 | GGUF dan Modelfile |
+| 14 | DEP-03 Simulator E0 dan adapter berdampingan | Debby | 13, DEP-05 | Simulator jalan |
+| 15 | DEP-04 Panduan demo, latensi, perangkat cadangan | Debby | 14 | Demo siap |
+| **Fase 5 · Tutorial** | | | | |
+| 16 | DATA-10, ML-09, DEP-06 Bagian tutorial | Dianne, Darel, Debby | Tugas masing-masing (5, 11, 15). Draf boleh dicicil sejak tugasnya berjalan. | Bagian tutorial |
+| 17 | QA-08 Satukan tutorial dan uji replikasi | Yasser | 16 dan bagian evaluasi dari 10 | Tutorial final |
+| 18 | Pengumpulan dan presentasi | Semua | 17, 15 | — |
 
-Jalur kritisnya: DATA-05 → DATA-08 → DATA-09 → ML-06 → ML-07 → QA-06 → QA-07 → ML-08 → DEP-01..04 → QA-08. ML-05, QA-05, DEP-05, DATA-06, dan draf tutorial berjalan paralel, sehingga tidak ada anggota yang menganggur.
+**Jadwal PC GPU:** generasi DATA-08 (langkah 4) → pilot dan training (7) → batch (8) → penilai persona (10) → merge adapter (11).
 
-**Jadwal PC GPU** (satu-satunya bottleneck): generasi DATA-08 → pilot ML-06 → training E1 dan E3-v2 → batch ML-07 → penilai persona QA-07 → merge adapter ML-08.
-
-Di setiap fase, simpan screenshot dan log untuk tutorial, lalu catat status di progres masing-masing.
+Di setiap langkah, simpan screenshot dan log untuk tutorial, lalu catat status di progres masing-masing.
 
 Rincian kriteria ada di checklist masing-masing anggota: [Dianne](tugas/dianne.md), [Darel](tugas/darel.md), [Yasser](tugas/yasser.md), [Debby](tugas/debby.md).
 
