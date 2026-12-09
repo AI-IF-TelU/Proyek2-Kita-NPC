@@ -25,7 +25,7 @@ Darel menjalankan versi terkunci skrip `evaluation/**` yang diserahkan Yasser, d
 
 ## Cara kerja dan Git
 
-- Terapkan prinsip Ponytail dan Karpathy dari [panduan skill](docs/SKILL-AGEN.md). Gunakan perubahan minimum yang menyelesaikan tugas, gunakan ulang pola yang ada, nyatakan asumsi, verifikasi hasil, dan pertahankan perubahan pengguna.
+- Terapkan prinsip Ponytail dan Karpathy dari [panduan skill](docs/SKILL-AGEN.md). Keduanya terpasang sebagai skill di `.agents/skills/` dan `.claude/skills/`. Jika agenmu tidak memuatnya otomatis, baca `.agents/skills/*/SKILL.md`. Gunakan perubahan minimum yang menyelesaikan tugas, gunakan ulang pola yang ada, nyatakan asumsi, verifikasi hasil, dan pertahankan perubahan pengguna.
 - Setelah inisialisasi, buat branch tugas dari cabang acuan yang disepakati, misalnya `darel/ml-01-gpu`. Gunakan PR dan tinjauan pemilik terkait untuk bergabung ke cabang utama. Hindari force-push dan commit langsung ke cabang utama dalam pekerjaan rutin.
 - Gunakan satu commit terpisah untuk setiap unit tugas yang dapat diverifikasi. Gunakan Conventional Commits, misalnya `feat(ml): siapkan konfigurasi pelatihan (ML-02)`. Stage hanya jalur yang termasuk tugas, periksa `git diff --cached`, jalankan tes relevan, dan catat hasilnya. Jangan mengubah identitas Git global, menimpa author, memakai akun AI, atau menambahkan jejak atribusi AI sebagai author maupun co-author.
 - Simpan bukti kerja pada progres anggota. Isi [log interaksi AI](docs/log-ai/README.md) hanya untuk interaksi yang benar-benar menambah atau mengubah kode. Sanitasi prompt sebelum disimpan. Jangan masukkan rahasia, kredensial, data pribadi, dataset mentah, atau model/checkpoint besar ke Git. Gunakan manifest dan akses artefak terbatas sesuai lisensi.

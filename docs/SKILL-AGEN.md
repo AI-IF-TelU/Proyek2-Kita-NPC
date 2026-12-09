@@ -2,13 +2,30 @@
 
 Aturan proyek tetap berasal dari [AGENTS.md](../AGENTS.md). Pedoman di bawah dipakai langsung dari repo, termasuk saat agen tidak mendukung mekanisme skill. Ketersediaan skill terpasang harus diperiksa di sesi agen masing-masing.
 
-## Sumber yang diperiksa pada 5 Desember 2026
+## Skill yang terpasang di repo (9 Desember 2026)
 
 | Pedoman | Sumber yang dibaca | Ketersediaan |
 | --- | --- | --- |
-| Ponytail | [Panduan asli Dietrich Gebert](https://github.com/DietrichGebert/ponytail/blob/main/AGENTS.md) | Sumber upstream diperiksa. Instalasi aktif belum terverifikasi. |
-| Karpathy Guidelines | [Skill upstream Multica, awalnya diterbitkan oleh forrestchang](https://github.com/multica-ai/andrej-karpathy-skills/blob/main/skills/karpathy-guidelines/SKILL.md) | Sumber upstream diperiksa. Instalasi aktif belum terverifikasi. |
+| Ponytail | [Skill upstream Dietrich Gebert](https://github.com/DietrichGebert/ponytail/blob/ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10/skills/ponytail/SKILL.md), revisi `ebd8654`, MIT | **Terpasang** di `.agents/skills/ponytail/` dan `.claude/skills/ponytail/`. |
+| Karpathy Guidelines | [Skill upstream Multica, awalnya diterbitkan oleh forrestchang](https://github.com/multica-ai/andrej-karpathy-skills/blob/2c606141936f1eeef17fa3043a72095b4765b9c2/skills/karpathy-guidelines/SKILL.md), revisi `2c60614`, MIT | **Terpasang** di `.agents/skills/karpathy-guidelines/` dan `.claude/skills/karpathy-guidelines/`. |
 | Pedoman kerja sesuai peran | [Kriteria data, ML, QA, dan deployment](RANCANGAN.md) | Tersedia sebagai aturan tertulis di repo. Gunakan checklist anggota dan dokumentasi resmi alat terkait. |
+
+### Cara agen memuatnya
+
+| Agen | Folder yang dibaca | Cara memakai |
+| --- | --- | --- |
+| Claude Code | `.claude/skills/` | Otomatis saat sesi dibuka di root repo, atau panggil `/ponytail` dan `/karpathy-guidelines`. |
+| Codex CLI | `.agents/skills/` | Otomatis dari root repo. |
+| Gemini CLI | `.agents/skills/` (alias `.gemini/skills/`) | Otomatis dari root repo. |
+| Agen lain | — | Minta agen membaca `.agents/skills/*/SKILL.md` secara langsung. |
+
+Setiap folder skill berisi `SKILL.md` (isi upstream ditambah bagian "Penyesuaian Proyek2-Kita-NPC"), `SOURCE.md` (repo, revisi, dan lisensi), serta `LICENSE` bila upstream menyediakannya. Kedua salinan harus identik. Periksa dengan perintah berikut, yang tidak boleh menghasilkan keluaran apa pun:
+
+```bash
+git diff --no-index .agents/skills .claude/skills
+```
+
+Untuk memperbarui skill: ambil revisi baru dari upstream, tinjau isinya, perbarui kedua salinan dan `SOURCE.md`, lalu ajukan lewat PR. Hanya `SKILL.md` yang dipasang. Plugin, hook, dan skrip upstream tidak dipasang.
 
 ## Penerapan yang portabel
 
