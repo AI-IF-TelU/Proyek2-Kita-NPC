@@ -21,7 +21,11 @@ Gunakan model dasar `Qwen/Qwen3-4B-Instruct-2507` pada satu GPU 16 GB. E3 memaka
 | ID | Perlakuan | Masukan pelatihan |
 | --- | --- | --- |
 | E0 | Model dasar | Tanpa pelatihan |
-| E3 | Adapter gabungan | Train NPC-Dialogue v2 dan LIGHT |
+| E1 | Adapter NPC saja | Train NPC-Dialogue v2 `data-v2.0` |
+| E3-v2 | Adapter gabungan | Train NPC-Dialogue v2 dan LIGHT terseleksi `data-v2.0` |
+| E3-v1 | Arsip, bukan kandidat | Train NPC-Dialogue v2 dan LIGHT `data-v1.0` (ML-03) |
+
+**Revisi 9 Desember 2026.** Ketua memutuskan training ulang E3 dan menambah E1, karena E3-v1 dinilai lebih buruk daripada E0. Diagnosis, urutan tugas, dan keputusan terbuka ada di [keputusan training ulang](RETRAIN-V2.md). Bentuk data v2 ada di [arahan data v2](ARAHAN-DATA-V2.md). Evaluasi akhir membandingkan E0, E1, dan E3-v2 dengan target 438 unit EN × 3 model, ditambah seed kedua untuk 100 kasus khusus EN, sehingga totalnya 1.614 keluaran. **Proyek v2 hanya berbahasa Inggris**: kasus ID QA-01 tetap tersimpan tetapi tidak dipakai di batch v2, dan bahasa Indonesia dicatat sebagai di luar lingkup. Penilaian v2 sepenuhnya otomatis, tanpa penilai manusia: pencocokan jawaban dan penilai AI dengan prompt terkunci, sesuai QA-05. Demo selalu menampilkan E0 dan adapter terbaik berdampingan. Tutorial ditulis per anggota di `docs/tutorial/`. Ketentuan di bawah tetap berlaku untuk E1 dan E3-v2.
 
 Target 4.050 percakapan mendefinisikan pool gabungan pelatihan E3. Tetapkan dan catat anggaran **token assistant non-padding yang ikut loss** setelah tokenizer, chat template, masking, dan truncation. Gunakan aturan sampling deterministik dan laporkan sampel unik, pengulangan bila ada, langkah optimizer, token aktual serta proporsi token per sumber. Gunakan validasi dengan hasil terpisah per sumber saat memilih checkpoint. E0 memiliki nol token pelatihan dan menjadi pembanding untuk mengukur perubahan setelah SFT pada data gabungan. Estimasi pengaruh masing-masing sumber memerlukan eksperimen tersendiri. Jangan gunakan test untuk memilih konfigurasi atau checkpoint.
 

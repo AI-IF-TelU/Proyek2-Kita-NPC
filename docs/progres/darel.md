@@ -8,11 +8,26 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | ML-02 | Siap ditinjau | Konfigurasi terkunci `training/configs/e3.json`, rencana CPU dan kelayakan GPU `run-20261208-164946` di riwayat · [PR #9](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/9) | Konfigurasi dipakai ML-03. |
 | ML-03 | Siap ditinjau | Pelatihan E3 `run-20261208-170902` di riwayat, adapter terbaik langkah 508 · [PR #9](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/9) | Unggah adapter_best ke penyimpanan tim dan catat lokasinya. |
 | ML-04 | Siap ditinjau | Batch E0/E3 seed 42 lengkap: 1.076/1.076 keluaran, 0 kegagalan; rekonsiliasi [`ML-04-batch.json`](../../training/audit/ML-04-batch.json), lihat riwayat · [PR #11](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/11) di-merge ke `main` | Serah terima ke Yasser (QA-03): [`training/audit/ML-04/README.md`](../../training/audit/ML-04/README.md), tersedia di `main`. Menunggu konfirmasi bahwa paket dapat diaudit. |
-| ML-05 | Belum mulai | — | — |
+| ML-05 | Belum mulai | — | Dukungan `data-v2.0`, E1, masking per giliran, dan probe perilaku. Menunggu DATA-09 (alur DATA dulu, baru ML). |
+| ML-06 | Belum mulai | — | Menunggu DATA-09 (`data-v2.0`), ML-05, dan dev set QA-05. Termasuk pilot sebelum training penuh. |
+| ML-07 | Belum mulai | — | Menunggu ML-06 dan paket QA-05 terkunci. |
+| ML-08 | Belum mulai | — | Serah terima kandidat ke Debby setelah rekomendasi QA-07 (QA-04 dibatalkan, lihat [keputusan training ulang](../RETRAIN-V2.md)). Termasuk model merged 16-bit. |
+| ML-09 | Belum mulai | — | Bagian tutorial training. Draf boleh mulai sejak ML-05. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-09 · Keputusan ketua · Training ulang E3 dan eksperimen E1
+
+- **Keputusan (Darel sebagai ketua):** E3 v1 (`run-20261208-170902` langkah 508, `481b342b…`) tidak lulus banyak kasus khusus dan dinilai lebih buruk daripada E0. Adapter ini diarsipkan sebagai E3-v1, dan rekomendasi QA-04 dibatalkan. Data dinormalisasi ulang menjadi `data-v2.0`, lalu E1 (NPC saja) dan E3-v2 dilatih dan dibandingkan dengan E0.
+- **Diagnosis:**
+  - LIGHT menyumbang 58,7% giliran target walaupun porsi tokennya hanya 27,75%, dengan median 13 kata per giliran. Akibatnya median jawaban E3 hanya 26 token pada kasus khusus.
+  - Format `system` saat latih berbeda dari kartu yang dipakai saat evaluasi dan deploy.
+  - Tidak ada contoh kepatuhan aturan dan tidak ada data berbahasa Indonesia.
+  - Rinciannya ada di [keputusan training ulang](../RETRAIN-V2.md).
+- **Arahan dan tugas:** [arahan data v2](../ARAHAN-DATA-V2.md) untuk Dianne. Tugas baru: DATA-05–09 (DATA-07 dibatalkan), ML-05–08, QA-05–07, dan DEP-05. Training ulang dikerjakan lebih dulu (ML-05–07), dan serah terima kandidat dipindah ke ML-08 setelah QA-07. Penilaian sepenuhnya otomatis, tanpa penilaian manusia. Proyek v2 hanya berbahasa Inggris, sehingga DATA-07 (terjemahan) dibatalkan. DATA-08 memakai Qwen3-4B base. Tambahan sesuai rubrik tugas: tutorial per anggota (DATA-10, ML-09, QA-08, DEP-06), kurva loss, grafik data, demo E0 dan adapter berdampingan, validasi setelah kuantisasi, penilai persona non-Qwen, dan seed kedua.
+- **Langkah berikut:** pemilik checklist meninjau PR keputusan. Setelah itu, fase DATA berjalan lebih dulu. ML-05 dimulai setelah DATA-09.
 
 ### 2026-12-08 · ML-01–ML-04 · Merge ke `main`
 
