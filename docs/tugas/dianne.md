@@ -38,8 +38,8 @@ Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). Bentuk dat
 
 - [ ] **DATA-05 · Kartu persona kanonik dan normalisasi v2**
   - **Mulai saat** Gunakan keluaran DATA-02 v1.0, `Generated_info.jsonl` NPC v2, dan arahan data v2 bagian 1–2.
-  - **Kerjakan** Render kedua sumber ke kartu persona kanonik bahasa Inggris dengan 3 varian. Buang boilerplate NPC v2, tambahkan field `language` dan penanda `loss`, seragamkan aksi ke `*…*`, lalu perbarui validator ke skema v2. Kirim kartu final sebagai contoh JSON ke Debby dan Yasser untuk disepakati.
-  - **Selesai jika** Validator v2 menerima semua baris dan menolak `loss` pada role selain assistant, baris tanpa target `loss: true`, dan `language` selain `en`. Render ulang menghasilkan berkas yang byte-identik. Debby dan Yasser mengonfirmasi bentuk kartu.
+  - **Kerjakan** Render kedua sumber ke kartu persona kanonik bahasa Inggris dengan 3 varian. Buang boilerplate NPC v2, tambahkan field `language` dan penanda `loss`, seragamkan aksi ke `*…*`, lalu perbarui validator ke skema v2. Kirim kartu final sebagai contoh JSON ke Yasser untuk QA-05. Debby menerimanya nanti dalam paket DATA-09.
+  - **Selesai jika** Validator v2 menerima semua baris dan menolak `loss` pada role selain assistant, baris tanpa target `loss: true`, dan `language` selain `en`. Render ulang menghasilkan berkas yang byte-identik. Yasser mengonfirmasi bentuk kartu.
 
 - [ ] **DATA-06 · Seleksi mutu LIGHT dan penanda target**
   - **Mulai saat** Gunakan keluaran DATA-05.
@@ -70,7 +70,7 @@ Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). Bentuk dat
     - Siapkan paket E1 (NPC v2 saja), paket E3-v2, test held-out v2, dan contoh kartu.
     - Buat **grafik analisis data** (PNG): distribusi panjang giliran per sumber, porsi sumber, serta jumlah data yang dibuang per alasan di DATA-06 dan DATA-08.
     - Simpan paket dan keluaran DATA-08 di penyimpanan tim dengan checksum.
-  - **Selesai jika** K1–K7 bernilai 0 antarsplit dan kriteria penerimaan arahan terpenuhi. Darel menerima train/valid E1 dan E3-v2, Yasser menerima test v2, dan Debby menerima contoh kartu. Penerimaan dicatat di progres masing-masing.
+  - **Selesai jika** K1–K7 bernilai 0 antarsplit dan kriteria penerimaan arahan terpenuhi. Darel menerima train/valid E1 dan E3-v2, Yasser menerima test v2, dan contoh kartu beserta validator v2 disimpan di paket untuk DEP-05. Penerimaan dicatat di progres masing-masing.
 
 - [ ] **DATA-10 · Bagian tutorial data**
   - **Mulai saat** Draf boleh mulai sejak DATA-05. Selesaikan setelah DATA-09.
