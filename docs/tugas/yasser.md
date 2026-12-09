@@ -44,11 +44,20 @@ Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). Rekomendas
       - Kategori knowledge, world, memory, dan role dinilai dengan pencocokan `expected_behavior` (normalisasi huruf dan tanda baca, ditambah daftar sinonim yang dikunci).
       - Kategori persona dinilai oleh penilai AI dengan prompt dan model yang dikunci, hasilnya OK / Tidak OK, tanpa label model. Penilainya **bukan keluarga Qwen3**: model terbuka sekitar 7–9B dari keluarga lain (misalnya Gemma 2 9B atau Llama 3.1 8B, Q4) yang dijalankan lokal lewat Ollama, dengan digest yang dikunci.
       - Ditambah cek otomatis: jawaban berbahasa Inggris, frasa keluar peran, panjang, dan jawaban yang terpotong di batas token.
+    - **Render kasus EN ke kartu v2.** Petakan `system` setiap kasus EN ke kartu persona v2 dari DATA-05 secara deterministik:
+      - nama dan peran → `You are {name}, {role}.`;
+      - kebiasaan → `Rules you always follow`;
+      - barang warisan dan fakta karakter → `Knowledge`;
+      - syarat masuk dan fakta dunia → `World`;
+      - instruksi bahasa → `Reply in English. …`.
+
+      Gunakan varian 1 untuk semua kasus. Simpan hasil render di manifest beserta checksum, tanpa mengubah `cases.jsonl`. Isi `messages` pemain, `expected_behavior`, dan rubrik tidak berubah. Uji pemetaannya dengan validator kartu v2 dari DATA-05.
     - Perluas runner dan manifest untuk E0, E1, dan E3-v2, dan gunakan test held-out v2 untuk loss. Pakai hanya 100 kasus khusus EN (kasus ID dikeluarkan lewat filter bahasa di manifest, tanpa mengubah `cases.jsonl`), dan tambahkan seed kedua untuk kasus tersebut.
     - Sebelum batch dijalankan, kunci kriteria lulus kandidat dan ambang go/no-go pilot. Contohnya: rasio OK tidak lebih rendah daripada E0, tidak ada kategori yang turun tajam, dan rasio jawaban terpotong rendah.
   - **Selesai jika**
     - Darel menerima commit, manifest, konfigurasi, dev set, dan perintah run.
     - Penilai otomatis teruji dengan fixture.
+    - Semua 100 kasus EN yang sudah dirender lolos validator kartu v2, dan isinya bisa dilacak balik ke kasus aslinya.
     - Kriteria lulus tercatat dengan tanggal sebelum keluaran ML-07 ada.
 
 - [ ] **QA-06 · Audit paket hasil ML-07**
