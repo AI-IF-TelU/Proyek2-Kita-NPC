@@ -32,7 +32,7 @@ Proyek v2 **hanya berbahasa Inggris** (keputusan ketua). Tidak ada kartu atau da
 - **Varian.** Siapkan 3 varian frasa (urutan field dan kalimat pengantar berbeda, isinya sama). Pilih secara deterministik dari hash `example_id`, lalu catat di `provenance.template_variant`. Tujuannya agar model tidak bergantung pada satu susunan kalimat.
 - **Panjang.** Targetnya 60–180 kata. Bio NPC v2 yang panjang diringkas secara ekstraktif tanpa mengarang fakta. Catat jumlah baris yang diringkas.
 - **Boilerplate dibuang.** Hapus `Enter roleplay mode` dan `Roleplaying Instructions: …` dari NPC v2, karena perannya sudah digantikan baris instruksi kartu.
-- **Kartu final disepakati tim** (DATA-05) dan diserahkan sebagai contoh JSON ke Debby (DEP-05) serta Yasser (QA-05).
+- **Kartu final disepakati** dengan Yasser di DATA-05 untuk QA-05. Debby menerima contoh kartu dan validator v2 dalam paket DATA-09 untuk DEP-05.
 
 ### Pemetaan sumber
 
@@ -107,7 +107,7 @@ Data ini hanya dipakai di E3-v2. E1 tetap murni NPC-Dialogue.
 | Train/valid E1 | Darel | NPC v2 saja |
 | Train/valid E3-v2 | Darel | NPC v2, LIGHT terseleksi beserta peringkat grounding, dan `synthetic` dari DATA-08 |
 | Test held-out v2 | Yasser | 338 baris (169 NPC + 169 LIGHT) render kartu v2, beserta referensi |
-| Contoh kartu persona | Debby, Yasser | JSON kartu kanonik dan 3 variannya |
+| Contoh kartu persona | Debby, Yasser | JSON kartu kanonik, 3 variannya, dan validator v2 |
 
 ## 7. Statistik wajib
 

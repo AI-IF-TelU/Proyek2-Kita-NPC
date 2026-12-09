@@ -39,9 +39,9 @@ Nyatakan anggota aktif, satu ID tugas, jalur yang boleh ditulis, dan tes yang ak
 Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). Kandidat demo dipilih ulang dari E0, E1, dan E3-v2 di QA-07. Model harus menerima `system` dengan bentuk yang sama seperti saat dilatih.
 
 - [ ] **DEP-05 · Selaraskan template persona simulator dengan kartu persona v2**
-  - **Mulai saat** Gunakan contoh kartu persona dari DATA-05 dan [arahan data v2](../ARAHAN-DATA-V2.md) bagian 1.
+  - **Mulai saat** Dikerjakan dalam blok Debby, setelah DEP-02 dan sebelum DEP-03 (langkah 14 di [alur pengerjaan](../RETRAIN-V2.md)). Gunakan contoh kartu dan validator v2 dari paket DATA-09, serta [arahan data v2](../ARAHAN-DATA-V2.md) bagian 1.
   - **Kerjakan** Susun persona demo di simulator dalam bentuk kartu kanonik: nama, peran, persona, aturan, pengetahuan, dunia, lawan bicara, instruksi bahasa (Inggris), dan gaya. Simulator v2 hanya berbahasa Inggris. Persona demo tidak boleh memakai NPC dari `evaluation/cases.jsonl`. Pastikan Modelfile tidak menimpa `system` dari simulator.
-  - **Selesai jika** Kartu yang dikirim simulator lolos validator kartu v2 dari Dianne. Dianne mengonfirmasi bentuknya cocok. Contoh persona demo tercatat di jalur Debby.
+  - **Selesai jika** Kartu yang dikirim simulator lolos validator kartu v2 dari paket DATA-09, tanpa perlu konfirmasi terpisah dari Dianne. Contoh persona demo tercatat di jalur Debby.
 
 - [ ] **DEP-06 · Bagian tutorial deployment**
   - **Mulai saat** Draf boleh mulai sejak DEP-05. Selesaikan setelah DEP-04.

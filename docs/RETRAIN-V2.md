@@ -86,7 +86,7 @@ Laporan juga mencatat deviasi dari rancangan awal secara jujur:
 
 ## Alur pengerjaan
 
-Alurnya berurutan: **DATA diselesaikan dulu, baru ML**, lalu evaluasi, deploy, dan tutorial. Tugas yang ditandai "bersamaan" tidak menghambat jalur utama.
+Alurnya berurutan: **DATA diselesaikan dulu, baru ML**, lalu evaluasi, deploy, dan tutorial. Setiap anggota mengerjakan tugasnya dalam satu blok berurutan agar serah terima antaranggota sesedikit mungkin. Satu-satunya tugas yang berjalan bersamaan adalah QA-05, karena dev set-nya dibutuhkan DATA-08 dan DATA-09.
 
 ```mermaid
 flowchart TD
@@ -97,7 +97,6 @@ flowchart TD
         D8 --> D9[5 · DATA-09 Kunci data-v2.0]
     end
     Q5[2 · QA-05 Dev set, penilai, kriteria · bersamaan]
-    DP5[DEP-05 Template simulator · bersamaan]
     subgraph F2[Fase 2 · ML]
         M5[6 · ML-05 Dukungan v2 + probe] --> M6[7 · ML-06 Pilot + training E1, E3-v2]
         M6 --> M7[8 · ML-07 Batch 1.614 keluaran]
@@ -108,24 +107,23 @@ flowchart TD
     subgraph F4[Fase 4 · Deploy]
         M8[11 · ML-08 Serah adapter + merged] --> DP1[12 · DEP-01 Verifikasi]
         DP1 --> DP2[13 · DEP-02 GGUF + validasi kuantisasi]
-        DP2 --> DP3[14 · DEP-03 Simulator E0 vs adapter]
-        DP3 --> DP4[15 · DEP-04 Demo]
+        DP2 --> DP5[14 · DEP-05 Template kartu v2 di simulator]
+        DP5 --> DP3[15 · DEP-03 Simulator E0 vs adapter]
+        DP3 --> DP4[16 · DEP-04 Demo]
     end
     subgraph F5[Fase 5 · Tutorial]
-        T[16 · DATA-10, ML-09, DEP-06 Bagian tutorial] --> Q8[17 · QA-08 Satukan + uji replikasi]
+        T[17 · DATA-10, ML-09, DEP-06 Bagian tutorial] --> Q8[18 · QA-08 Satukan + uji replikasi]
     end
     P0 --> D5
     D5 --> Q5
-    D5 --> DP5
     Q5 -->|dev set untuk K7| D8
     D9 -->|test v2 dikunci| Q5
     D9 --> M5
     Q5 -->|terkunci| M6
     M7 --> Q6
     Q7 --> M8
-    DP5 --> DP3
     DP4 --> T
-    Q8 --> END([18 · Pengumpulan dan presentasi])
+    Q8 --> END([19 · Pengumpulan dan presentasi])
 ```
 
 | No | Tugas | Pemilik | Butuh (harus selesai dulu) | Hasil untuk langkah berikut |
@@ -134,7 +132,6 @@ flowchart TD
 | **Fase 1 · DATA** | | | | |
 | 1 | DATA-05 Kartu persona kanonik dan normalisasi v2 | Dianne | 0 | Kartu v2 dan validator |
 | 2 | QA-05 Dev set perilaku, penilai otomatis, kriteria lulus *(bersamaan dengan 3–5)* | Yasser | 1 (bentuk kartu) | Dev set untuk 4, lalu paket terkunci setelah 5 |
-| – | DEP-05 Template simulator dengan kartu v2 *(bersamaan, tidak menghambat)* | Debby | 1 | Simulator siap kartu v2, dipakai di 14 |
 | 3 | DATA-06 Seleksi mutu LIGHT | Dianne | 1 | Peringkat grounding LIGHT |
 | 4 | DATA-08 Data kepatuhan aturan: Dianne menulis skrip, Darel menjalankannya di PC GPU | Dianne dan Darel | 1, dev set dari 2 | 300–400 dialog tersaring |
 | 5 | DATA-09 Split, audit K1–K7, kunci `data-v2.0`, grafik data | Dianne | 3, 4, dev set dari 2 | Paket E1, E3-v2, dan test v2. Setelah ini QA-05 mengunci test v2. |
@@ -149,12 +146,13 @@ flowchart TD
 | 11 | ML-08 Serahkan adapter dan model merged | Darel | 10 | Paket serah terima |
 | 12 | DEP-01 Verifikasi kandidat | Debby | 11 | Paket terverifikasi |
 | 13 | DEP-02 GGUF E0 dan adapter, validasi kuantisasi | Debby | 12, dev set QA-05 | GGUF dan Modelfile |
-| 14 | DEP-03 Simulator E0 dan adapter berdampingan | Debby | 13, DEP-05 | Simulator jalan |
-| 15 | DEP-04 Panduan demo, latensi, perangkat cadangan | Debby | 14 | Demo siap |
+| 14 | DEP-05 Template kartu persona v2 di simulator | Debby | 13, contoh kartu dan validator dari paket 5 | Persona demo berformat kartu v2 |
+| 15 | DEP-03 Simulator E0 dan adapter berdampingan | Debby | 14 | Simulator jalan |
+| 16 | DEP-04 Panduan demo, latensi, perangkat cadangan | Debby | 15 | Demo siap |
 | **Fase 5 · Tutorial** | | | | |
-| 16 | DATA-10, ML-09, DEP-06 Bagian tutorial | Dianne, Darel, Debby | Tugas masing-masing (5, 11, 15). Draf boleh dicicil sejak tugasnya berjalan. | Bagian tutorial |
-| 17 | QA-08 Satukan tutorial dan uji replikasi | Yasser | 16 dan bagian evaluasi dari 10 | Tutorial final |
-| 18 | Pengumpulan dan presentasi | Semua | 17, 15 | — |
+| 17 | DATA-10, ML-09, DEP-06 Bagian tutorial | Dianne, Darel, Debby | Tugas masing-masing (5, 11, 16). Draf boleh dicicil sejak tugasnya berjalan. | Bagian tutorial |
+| 18 | QA-08 Satukan tutorial dan uji replikasi | Yasser | 17 dan bagian evaluasi dari 10 | Tutorial final |
+| 19 | Pengumpulan dan presentasi | Semua | 18, 16 | — |
 
 **Jadwal PC GPU:** generasi DATA-08 (langkah 4) → pilot dan training (7) → batch (8) → penilai persona (10) → merge adapter (11).
 
