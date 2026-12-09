@@ -51,7 +51,7 @@ Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). Bentuk dat
   - **Kerjakan**
     - Terjemahkan 35–40% percakapan train NPC dan porsi valid NPC yang sama, termasuk kartunya, dengan `Helsinki-NLP/opus-mt-en-id` di CPU laptop sesuai arahan bagian 4.
     - Revisi model terjemahan di-pin.
-    - Jangan menerjemahkan LIGHT atau test.
+    - Jangan menerjemahkan test. LIGHT terseleksi boleh diterjemahkan (opsional, hanya untuk E3-v2) sesuai arahan bagian 4.
   - **Selesai jika**
     - Cek otomatis arahan bagian 4 lulus untuk minimal 90% percakapan terpilih. Yang gagal dibuang dan dicatat per alasan, tanpa perbaikan manual.
     - Baris `:id` berada di split yang sama dengan aslinya.

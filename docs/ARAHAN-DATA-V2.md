@@ -68,7 +68,7 @@ Versi Indonesia memakai label yang sama dalam bahasa Indonesia (`Kamu adalah …
 ## 4. Bahasa Indonesia (DATA-07)
 
 - **Yang diterjemahkan:** subset NPC v2, termasuk kartu dan semua giliran. Targetnya **35–40% percakapan train NPC**, ditambah porsi valid NPC yang sama, agar ada NLL valid ID. Test held-out tetap berbahasa Inggris.
-- **Yang tidak diterjemahkan:** LIGHT, karena lisensinya tidak jelas dan datanya hanya boleh diolah lokal.
+- **LIGHT boleh diterjemahkan** (keputusan ketua: LIGHT diperlakukan sebagai data publik). Ini opsional dan hanya untuk dialog LIGHT terseleksi DATA-06, dengan aturan dan cek otomatis yang sama. Baris terjemahan LIGHT hanya masuk paket E3-v2 dan tetap dihitung dalam batas porsi LIGHT 30%.
 - **Baris terjemahan** memakai `conversation_id` asal ditambah sufiks `:id`. Baris ini selalu berada di split yang sama dengan aslinya, dan aslinya tetap disimpan.
 - **Alat (keputusan ketua):** `Helsinki-NLP/opus-mt-en-id`, model MarianMT berlisensi Apache-2.0 dengan ukuran sekitar 290 MB.
   - Revisinya di-pin dan diunduh hanya dari repo resmi tersebut, karena berkas bobotnya berformat pickle.
@@ -144,4 +144,4 @@ Untuk E3-v2, laporkan juga porsi LIGHT per giliran dan per token, untuk setiap k
 - Median kata per giliran target **≥ 25 kata**, gabungan untuk E3-v2 maupun E1, setelah penanda `loss` diterapkan.
 - Setiap baris punya kartu dengan instruksi bahasa yang cocok dengan `language`.
 - K1–K7 bernilai 0 antarsplit, dan anggota valid serta test sama dengan v1.0.
-- Tidak ada teks LIGHT di berkas yang di-commit.
+- Tidak ada teks dataset (NPC, LIGHT, terjemahan, atau sintetis) di berkas yang di-commit. Data dibagikan lewat penyimpanan tim beserta checksum.
