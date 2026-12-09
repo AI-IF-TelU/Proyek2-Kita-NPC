@@ -47,18 +47,35 @@ Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). Bentuk dat
   - **Selesai jika** Peringkat lengkap dan statistik porsi LIGHT per giliran dan token untuk setiap potongan diserahkan ke Darel. Jumlah giliran `loss: false` tercatat per alasan.
 
 - [ ] **DATA-07 · Augmentasi bahasa Indonesia NPC v2**
-  - **Mulai saat** Gunakan keluaran DATA-05 dan persetujuan ketua atas alat terjemahan yang diusulkan.
-  - **Kerjakan** Terjemahkan 35–40% percakapan train NPC dan porsi valid NPC yang sama, termasuk kartunya, sesuai arahan bagian 4. Jangan terjemahkan LIGHT atau test.
-  - **Selesai jika** Cek manual 50 percakapan acak dengan seed menunjukkan minimal 90% tanpa kesalahan makna atau nama. Baris `:id` berada di split yang sama dengan aslinya. Alat, versi, dan lisensi tercatat.
+  - **Mulai saat** Gunakan keluaran DATA-05.
+  - **Kerjakan**
+    - Terjemahkan 35–40% percakapan train NPC dan porsi valid NPC yang sama, termasuk kartunya, dengan `Helsinki-NLP/opus-mt-en-id` di CPU laptop sesuai arahan bagian 4.
+    - Revisi model terjemahan di-pin.
+    - Jangan menerjemahkan LIGHT atau test.
+  - **Selesai jika**
+    - Cek otomatis arahan bagian 4 lulus untuk minimal 90% percakapan terpilih. Yang gagal dibuang dan dicatat per alasan, tanpa perbaikan manual.
+    - Baris `:id` berada di split yang sama dengan aslinya.
+    - Model, revisi, dan lisensi terjemahan tercatat.
 
-- [ ] **DATA-08 · Data kepatuhan aturan (opsional)**
-  - **Mulai saat** Ketua menyetujui generator, lisensi keluaran, dan jumlah maksimum.
-  - **Kerjakan** Susun dialog sumber `synthetic`, EN dan ID seimbang, sesuai arahan bagian 5. Sertakan dialog tanpa pancingan agar model tidak menolak semua permintaan.
-  - **Selesai jika** Jumlahnya paling banyak 15% giliran `loss: true` train. Audit K7 terhadap `evaluation/cases.jsonl` bernilai 0. Generator dan prompt-nya tercatat.
+- [ ] **DATA-08 · Data kepatuhan aturan (untuk E3-v2)**
+  - **Mulai saat** Gunakan keluaran DATA-05 dan dev set perilaku QA-05 untuk audit K7.
+  - **Kerjakan**
+    - Tulis skrip dan prompt generator di `data/**` sesuai arahan bagian 5, dengan generator Qwen3-4B-Instruct-2507 @ `cdbee75f…`.
+    - Darel menjalankan skrip itu di PC GPU, lalu mengembalikan keluaran mentahnya.
+    - Terapkan filter otomatis dan render hasilnya ke kartu kanonik.
+  - **Selesai jika**
+    - Jumlahnya paling banyak 15% giliran `loss: true` train E3-v2, dan EN/ID seimbang.
+    - Filter otomatis tercatat per alasan.
+    - Audit K7 terhadap `evaluation/cases.jsonl` dan dev set bernilai 0.
+    - Generator, revisi, prompt, dan seed tercatat.
 
 - [ ] **DATA-09 · Split v2, audit kebocoran, dan kunci `data-v2.0`**
-  - **Mulai saat** Gunakan DATA-06, DATA-07, dan DATA-08 bila disetujui.
-  - **Kerjakan** Pertahankan `conversation_id` valid dan test v1.0. Jalankan K1–K6 dan K7 untuk semua sumber. Bekukan manifest, checksum, dan statistik wajib arahan bagian 7. Siapkan paket E1, E3-v2, test held-out v2, dan contoh kartu.
+  - **Mulai saat** Gunakan DATA-06, DATA-07, dan DATA-08.
+  - **Kerjakan**
+    - Pertahankan `conversation_id` valid dan test v1.0.
+    - Jalankan K1–K6 dan K7 untuk semua sumber.
+    - Bekukan manifest, checksum, dan statistik wajib arahan bagian 7.
+    - Siapkan paket E1 (NPC v2 EN + ID saja), paket E3-v2, test held-out v2, dan contoh kartu.
   - **Selesai jika** K1–K7 bernilai 0 antarsplit dan kriteria penerimaan arahan terpenuhi. Darel menerima train/valid E1 dan E3-v2, Yasser menerima test v2, dan Debby menerima contoh kartu. Penerimaan dicatat di progres masing-masing.
 
 [rancangan teknis](../RANCANGAN.md) · [kontrak dan format handoff](../KONTRAK.md) · [progres Dianne](../progres/dianne.md) · [log AI Dianne](../log-ai/dianne.md)
