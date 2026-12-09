@@ -33,9 +33,28 @@ Nyatakan anggota aktif, satu ID tugas, jalur yang boleh ditulis, dan tes yang ak
   - **Selesai jika** Pasangan kasus, model, dan seed dapat direkonsiliasi. Target satu seed adalah 1.076 keluaran untuk 538 kasus. Catat hasil gagal dan penyebabnya. Yasser mengonfirmasi paket dapat diaudit.
 
 - [ ] **ML-05 · Serahkan artefak kandidat demo**
-  - **Mulai saat** Gunakan rekomendasi QA-04.
-  - **Kerjakan** Serahkan revisi model dasar, adapter bila kandidatnya E3, template/tokenizer yang dipakai, konfigurasi, checksum, dan lokasi akses tim kepada Debby.
+  - **Mulai saat** Gunakan rekomendasi QA-07. Rekomendasi QA-04 dibatalkan oleh [keputusan ketua](../RETRAIN-V2.md).
+  - **Kerjakan** Serahkan revisi model dasar, adapter bila kandidatnya E1 atau E3-v2, template/tokenizer yang dipakai, contoh kartu persona v2, konfigurasi, checksum, dan lokasi akses tim kepada Debby.
   - **Selesai jika** Debby mengonfirmasi paket bisa diakses dan versi cocok dengan rekomendasi.
+
+## Tugas v2: training ulang E3 dan eksperimen E1
+
+Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). E3 v1 (ML-03, `481b342b…`) diarsipkan sebagai **E3-v1** dan tidak lagi menjadi kandidat.
+
+- [ ] **ML-06 · Dukungan `data-v2.0`, E1, dan masking per giliran**
+  - **Mulai saat** Gunakan arahan data v2. Kerjakan dengan fixture sintetis sampai DATA-09 tersedia.
+  - **Kerjakan** Buat sumber data dapat dikonfigurasi agar E1 berjalan dengan satu sumber. Hormati penanda `loss` per giliran pada masking. Hitung NLL valid per sumber dan per bahasa. Tambahkan probe perilaku pada prompt valid (bukan test dan bukan kasus QA-01): panjang jawaban, kesesuaian bahasa, dan aksi `*…*` di setiap evaluasi checkpoint. Siapkan konfigurasi `e1.json` dan `e3v2.json`.
+  - **Selesai jika** Tes tanpa GPU membuktikan giliran `loss: false` tidak ikut loss, E1 menolak data LIGHT, metrik per bahasa terhitung, dan test tetap ditolak. Konfigurasi E3 v1 tetap dapat dijalankan ulang.
+
+- [ ] **ML-07 · Rencana token, kelayakan, dan pelatihan E1 serta E3-v2**
+  - **Mulai saat** Gunakan `data-v2.0` yang lulus DATA-09 dan kode ML-06.
+  - **Kerjakan** Tetapkan potongan LIGHT dari peringkat DATA-06 dengan batas maksimal 30% giliran dan 30% token target. Kunci anggaran token, seed, dan hiperparameter untuk kedua eksperimen sebelum melihat hasil. Latih E1 dan E3-v2 di PC GPU yang sama. Pilih checkpoint dari NLL valid, lalu tolak checkpoint yang median panjang jawaban probe-nya di bawah setengah median referensi valid atau yang bahasanya tidak sesuai.
+  - **Selesai jika** Kedua adapter tersimpan dengan checksum dan dapat dimuat bersama base yang sama. Laporan memuat token per sumber dan bahasa, NLL valid, hasil probe, dan alasan pemilihan checkpoint. Penyimpangan anggaran tercatat.
+
+- [ ] **ML-08 · Batch evaluasi GPU E0/E1/E3-v2**
+  - **Mulai saat** Gunakan adapter ML-07 dan paket evaluasi terkunci QA-05.
+  - **Kerjakan** Jalankan smoke lalu batch untuk ketiga model dengan pengaturan yang sama. Buat paket rekonsiliasi dan salinan buta tiga model. Simpan kunci di luar Git.
+  - **Selesai jika** Target satu seed adalah 538 kasus × 3 model = 1.614 keluaran, atau angka aktual dari QA-05. Kegagalan tercatat, dan Yasser mengonfirmasi paket dapat diaudit.
 
 [rancangan teknis](../RANCANGAN.md) · [kontrak dan format handoff](../KONTRAK.md) · [progres Darel](../progres/darel.md) · [log AI Darel](../log-ai/darel.md)
 

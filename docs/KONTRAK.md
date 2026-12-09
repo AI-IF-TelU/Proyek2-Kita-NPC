@@ -7,7 +7,7 @@ Kontrak ini mencatat ruang lingkup, serah terima, dan kewajiban anggota. Kepemil
 | Anggota | Tanggung jawab | Batas koordinasi | Persetujuan |
 | --- | --- | --- | --- |
 | Dianne | Menyiapkan data, lisensi, format dialog, split, dan manifest | Serahkan train/validasi kepada Darel dan split test terkunci kepada Yasser. | Menunggu konfirmasi Dianne |
-| Darel | Melatih E3 dengan data gabungan, menyiapkan E0, menjalankan skrip batch GPU untuk E0 dan E3, dan menyediakan artefak model | Jalankan skrip yang diserahkan Yasser. Catat kegagalan dan minta Yasser memperbaiki skrip evaluasi bila perlu. | Menunggu konfirmasi Darel |
+| Darel | Melatih E1 (NPC saja) dan E3-v2 (data gabungan), menyiapkan E0, menjalankan skrip batch GPU untuk E0, E1, dan E3-v2, dan menyediakan artefak model ([revisi 9 Desember 2026](RETRAIN-V2.md)) | Jalankan skrip yang diserahkan Yasser. Catat kegagalan dan minta Yasser memperbaiki skrip evaluasi bila perlu. | Menunggu konfirmasi Darel |
 | Yasser | Menyusun kasus, skrip inferensi, skrip loss/perplexity, rubrik, analisis, dan QA | Serahkan paket uji terkunci kepada Darel untuk eksekusi GPU. Nilai hasil di laptop dan rekomendasikan kandidat deploy. | Menunggu konfirmasi Yasser |
 | Debby | Mengekspor model terpilih ke GGUF, menyiapkan Ollama lokal, dan mengembangkan simulator web | Gunakan keputusan evaluasi dari Yasser dan artefak model dari Darel. Tangani QA deployment pada jalur miliknya. | Menunggu konfirmasi Debby |
 

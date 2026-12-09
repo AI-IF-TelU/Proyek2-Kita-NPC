@@ -32,6 +32,25 @@ Nyatakan anggota aktif, satu ID tugas, jalur yang boleh ditulis, dan tes yang ak
   - **Kerjakan** Nilai contoh dengan rubrik dan ringkas hasil per kategori dan bahasa. Gunakan metrik relevan dari rancangan, seperti kepatuhan bahasa, ketepatan fakta dan ingatan, Distinct-1/2, serta ROUGE-L/BERTScore jika ada referensi dan sumber daya memadai. Kaitkan tabel loss/perplexity ke run yang sesuai.
   - **Selesai jika** Laporan menyertakan cakupan, kegagalan, keterbatasan, hasil E0 dan E3, dan alasan kandidat terpilih. Serahkan rekomendasi ke Debby dan Darel.
 
+## Tugas v2: training ulang E3 dan eksperimen E1
+
+Ditambahkan atas [keputusan ketua 9 Desember 2026](../RETRAIN-V2.md). Rekomendasi QA-04 dibatalkan karena E3 v1 tidak lulus banyak kasus dan dinilai lebih buruk daripada E0. Kasus khusus QA-01 tetap dikunci tanpa perubahan agar hasil v1 dan v2 sebanding.
+
+- [ ] **QA-05 · Paket evaluasi tiga model dan kriteria lulus**
+  - **Mulai saat** Gunakan QA-02, contoh kartu persona v2 dari DATA-05, dan test held-out v2 dari DATA-09 untuk penguncian.
+  - **Kerjakan** Perluas runner dan manifest untuk E0, E1, dan E3-v2. Gunakan test held-out v2 untuk loss. Siapkan salinan buta tiga model dengan kunci di luar Git. Sebelum batch dijalankan, kunci kriteria lulus kandidat, misalnya kepatuhan aturan oleh penilai manusia tidak lebih rendah daripada E0, tidak ada penurunan pada kasus ID, dan rasio jawaban terpotong di batas token.
+  - **Selesai jika** Darel menerima commit, manifest, konfigurasi, dan perintah run. Kriteria lulus tercatat dengan tanggal sebelum keluaran ML-08 ada.
+
+- [ ] **QA-06 · Audit paket hasil ML-08**
+  - **Mulai saat** Gunakan paket ML-08 dan manifest QA-05.
+  - **Kerjakan** Lakukan pemeriksaan QA-03 untuk tiga model: pasangan kasus, model, dan seed; versi; status; prediksi hilang atau ganda; serta penyebut loss per sumber.
+  - **Selesai jika** Cakupan 538 × 3 keluaran atau angka aktual dapat direkonsiliasi, dan daftar rerun dikembalikan ke Darel.
+
+- [ ] **QA-07 · Penilaian manusia dan rekomendasi kandidat**
+  - **Mulai saat** Gunakan hasil yang lulus QA-06.
+  - **Kerjakan** Jalankan penilaian A/B buta oleh manusia dengan kriteria yang ditetapkan sebelum melihat jawaban. Cakupannya minimal 40 kasus persona dan 40 kasus kepatuhan peran per pasangan model, dengan dua penilai atau satu penilai ditambah cek silang 10 kasus. Lengkapi dengan metrik QA-04: PPL, ROUGE-L, Distinct, panjang jawaban, dan kepatuhan bahasa.
+  - **Selesai jika** Laporan memuat hasil E0, E1, dan E3-v2 per kategori dan bahasa, kontribusi LIGHT (E3-v2 dibanding E1), keterbatasan, dan alasan kandidat terpilih menurut kriteria QA-05. Rekomendasi diserahkan ke Darel dan Debby.
+
 [rancangan teknis](../RANCANGAN.md) · [kontrak dan format handoff](../KONTRAK.md) · [progres Yasser](../progres/yasser.md) · [log AI Yasser](../log-ai/yasser.md)
 
 Catat status dan bukti di progres. Isi log AI jika AI benar-benar menambah atau mengubah kode.
