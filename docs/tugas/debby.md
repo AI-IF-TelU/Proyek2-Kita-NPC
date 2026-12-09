@@ -13,7 +13,7 @@ Nyatakan anggota aktif, satu ID tugas, jalur yang boleh ditulis, dan tes yang ak
 ## Tugas dan kriteria selesai
 
 - [ ] **DEP-01 · Terima dan verifikasi kandidat**
-  - **Mulai saat** Gunakan rekomendasi QA-07 dan artefak paket ML-05. Rekomendasi QA-04 dibatalkan oleh [keputusan ketua](../RETRAIN-V2.md).
+  - **Mulai saat** Gunakan rekomendasi QA-07 dan artefak paket ML-08. Rekomendasi QA-04 dibatalkan oleh [keputusan ketua](../RETRAIN-V2.md).
   - **Kerjakan** Cocokkan kandidat, revisi base, adapter bila kandidat E1 atau E3-v2, tokenizer/template, checksum, dan lisensi. Tentukan kecocokan artefak dengan mesin demo dan alat ekspor.
   - **Selesai jika** Paket dapat diakses dan versinya cocok dengan laporan. Jika tidak cocok, kirim detail ke pemilik artefak sebelum ekspor.
 

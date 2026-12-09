@@ -8,10 +8,10 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | ML-02 | Siap ditinjau | Konfigurasi terkunci `training/configs/e3.json`, rencana CPU dan kelayakan GPU `run-20261208-164946` di riwayat · [PR #9](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/9) | Konfigurasi dipakai ML-03. |
 | ML-03 | Siap ditinjau | Pelatihan E3 `run-20261208-170902` di riwayat, adapter terbaik langkah 508 · [PR #9](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/9) | Unggah adapter_best ke penyimpanan tim dan catat lokasinya. |
 | ML-04 | Siap ditinjau | Batch E0/E3 seed 42 lengkap: 1.076/1.076 keluaran, 0 kegagalan; rekonsiliasi [`ML-04-batch.json`](../../training/audit/ML-04-batch.json), lihat riwayat · [PR #11](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/11) di-merge ke `main` | Serah terima ke Yasser (QA-03): [`training/audit/ML-04/README.md`](../../training/audit/ML-04/README.md), tersedia di `main`. Menunggu konfirmasi bahwa paket dapat diaudit. |
-| ML-05 | Belum mulai | — | Menunggu rekomendasi QA-07 (QA-04 dibatalkan, lihat [keputusan training ulang](../RETRAIN-V2.md)). |
-| ML-06 | Belum mulai | — | Dukungan `data-v2.0`, E1, dan masking per giliran. Bisa dimulai dengan fixture. |
-| ML-07 | Belum mulai | — | Menunggu DATA-09 (`data-v2.0`) dan ML-06. |
-| ML-08 | Belum mulai | — | Menunggu ML-07 dan paket QA-05. |
+| ML-05 | Belum mulai | — | Dukungan `data-v2.0`, E1, masking per giliran, dan probe perilaku. Bisa dimulai dengan fixture. |
+| ML-06 | Belum mulai | — | Menunggu DATA-09 (`data-v2.0`), ML-05, dan dev set QA-05. Termasuk pilot sebelum training penuh. |
+| ML-07 | Belum mulai | — | Menunggu ML-06 dan paket QA-05 terkunci. |
+| ML-08 | Belum mulai | — | Serah terima kandidat ke Debby setelah rekomendasi QA-07 (QA-04 dibatalkan, lihat [keputusan training ulang](../RETRAIN-V2.md)). |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
@@ -25,8 +25,8 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
   - Format `system` saat latih berbeda dari kartu yang dipakai saat evaluasi dan deploy.
   - Tidak ada contoh kepatuhan aturan dan tidak ada data berbahasa Indonesia.
   - Rinciannya ada di [keputusan training ulang](../RETRAIN-V2.md).
-- **Arahan dan tugas:** [arahan data v2](../ARAHAN-DATA-V2.md) untuk Dianne. Tugas baru: DATA-05–09, ML-06–08, QA-05–07, dan DEP-05. ML-05 dan DEP-01 kini menunggu QA-07.
-- **Langkah berikut:** pemilik checklist meninjau PR keputusan. Setelah itu, ML-06 dimulai dengan fixture sintetis.
+- **Arahan dan tugas:** [arahan data v2](../ARAHAN-DATA-V2.md) untuk Dianne. Tugas baru: DATA-05–09, ML-05–08, QA-05–07, dan DEP-05. Training ulang dikerjakan lebih dulu (ML-05–07), dan serah terima kandidat dipindah ke ML-08 setelah QA-07. Penilaian sepenuhnya otomatis, tanpa penilaian manusia. Alatnya ringan: opus-mt-en-id untuk terjemahan dan Qwen3-4B base untuk DATA-08.
+- **Langkah berikut:** pemilik checklist meninjau PR keputusan. Setelah itu, ML-05 dimulai dengan fixture sintetis.
 
 ### 2026-12-08 · ML-01–ML-04 · Merge ke `main`
 

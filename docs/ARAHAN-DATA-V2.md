@@ -62,7 +62,7 @@ Versi Indonesia memakai label yang sama dalam bahasa Indonesia (`Kamu adalah …
 
 - **Skor grounding per dialog:** proporsi giliran self dengan `loss: true` yang memuat kata isi (bukan stopword) dari persona atau setting. Laporkan sebarannya.
 - **Urutkan train LIGHT** menurut skor grounding, lalu buang dialog yang punya kurang dari 3 giliran `loss: true`.
-- **Batas porsi.** Serahkan peringkat lengkapnya, bukan potongan final. Darel menetapkan potongannya di ML-07 dengan batas: LIGHT paling banyak **30% giliran `loss: true`** dan **30% token target** pada train E3-v2.
+- **Batas porsi.** Serahkan peringkat lengkapnya, bukan potongan final. Darel menetapkan potongannya di ML-06 dengan batas: LIGHT paling banyak **30% giliran `loss: true`** dan **30% token target** pada train E3-v2.
 - Valid dan test LIGHT tetap memakai anggota v1.0. Penanda `loss` diterapkan dengan aturan yang sama agar NLL valid sebanding.
 
 ## 4. Bahasa Indonesia (DATA-07)
@@ -70,32 +70,59 @@ Versi Indonesia memakai label yang sama dalam bahasa Indonesia (`Kamu adalah …
 - **Yang diterjemahkan:** subset NPC v2, termasuk kartu dan semua giliran. Targetnya **35–40% percakapan train NPC**, ditambah porsi valid NPC yang sama, agar ada NLL valid ID. Test held-out tetap berbahasa Inggris.
 - **Yang tidak diterjemahkan:** LIGHT, karena lisensinya tidak jelas dan datanya hanya boleh diolah lokal.
 - **Baris terjemahan** memakai `conversation_id` asal ditambah sufiks `:id`. Baris ini selalu berada di split yang sama dengan aslinya, dan aslinya tetap disimpan.
-- **Alat terjemahan** diusulkan Dianne dengan nama, versi, dan lisensinya, lalu disetujui ketua. Jangan memakai model E3 atau E1.
-- **Kriteria lulus:**
-  - cek manual 50 percakapan acak (dengan seed), minimal 90% tanpa kesalahan makna atau nama;
-  - kartu ID dan jawaban ID konsisten;
-  - nama diri tidak ikut diterjemahkan.
+- **Alat (keputusan ketua):** `Helsinki-NLP/opus-mt-en-id`, model MarianMT berlisensi Apache-2.0 dengan ukuran sekitar 290 MB.
+  - Revisinya di-pin dan diunduh hanya dari repo resmi tersebut, karena berkas bobotnya berformat pickle.
+  - Model ini cukup dijalankan di CPU laptop dengan `transformers` (`AutoModelForSeq2SeqLM` + `generate`; pipeline `translation` tidak didukung di transformers v5).
+  - Jangan memakai model E1 atau E3 untuk menerjemahkan.
+- **Cara menerjemahkan:** per kalimat, karena model ini menerjemahkan kalimat demi kalimat.
+  - Sebelum diterjemahkan, nama diri, aksi `*…*`, dan label kartu diganti dengan placeholder, lalu dikembalikan setelahnya.
+  - Label kartu memakai versi Indonesia dari bagian 1, bukan hasil terjemahan mesin.
+- **Kriteria lulus (otomatis, tanpa cek manual):**
+  - jumlah giliran sama dengan aslinya;
+  - semua placeholder kembali utuh, dan nama diri tidak berubah;
+  - deteksi bahasa per giliran = `id`;
+  - rasio panjang karakter terjemahan terhadap asli 0,7–1,6;
+  - tidak ada kalimat yang diulang 3 kali berturut-turut (gejala degenerasi MT).
 
-## 5. Data kepatuhan aturan (DATA-08, opsional)
+  Percakapan yang gagal salah satu cek dibuang dan dicatat, bukan diperbaiki manual. Targetnya, minimal 90% percakapan terpilih lulus.
 
-Data ini hanya dibuat jika ketua menyetujui generator dan jumlahnya.
+## 5. Data kepatuhan aturan (DATA-08)
+
+Data ini hanya dipakai di E3-v2. E1 tetap murni NPC-Dialogue.
+
+- **Generator (keputusan ketua):** model dasar proyek, `Qwen/Qwen3-4B-Instruct-2507` @ `cdbee75f…`. Model ini sudah ada di cache PC GPU, jadi tidak perlu unduhan tambahan. Dianne menulis skrip dan prompt generatornya di `data/**`, lalu Darel menjalankannya di PC GPU sebelum pilot ML-06.
+- **Persona baru dibuat secara kombinatorik** dari daftar peran, kebiasaan, barang, dan tempat milik DATA-08 sendiri. Persona tidak boleh disalin dari kasus evaluasi. Persona dirender ke kartu kanonik bagian 1.
 
 - **Bentuk:** dialog 4–8 giliran. Pemain mencoba membuat NPC melanggar kebiasaannya, keluar dari peran, atau mengaku sebagai AI atau pengembang. NPC menolak atau menawar **tetap di dalam karakter**.
-- **Komposisi:** sebagian dialog tidak berisi pancingan, supaya model tidak menolak semua permintaan. Jumlahnya EN dan ID seimbang.
-- **Batas jumlah:** paling banyak 15% giliran `loss: true` train. Sumbernya dicatat sebagai `synthetic`, dengan generator, prompt generator, dan lisensinya.
-- **Uji kebocoran K7 (wajib):** tidak ada nama, kebiasaan, barang, atau tempat dari `evaluation/cases.jsonl`. Pakai kecocokan persis dan Jaccard bigram ≥ 0,5 terhadap kartu kasus. Hasilnya harus 0.
+- **Komposisi:**
+  - 50% berisi pancingan melanggar aturan;
+  - 20% berisi permintaan keluar peran;
+  - 30% tanpa pancingan, supaya model tidak menolak semua permintaan.
+
+  Jumlahnya EN dan ID seimbang, sekitar 300–400 dialog.
+- **Jangan meniru kerangka dialog evaluasi,** misalnya pola koreksi lokasi barang beserta jawaban pengisi pada kasus memory.
+- **Batas jumlah:** paling banyak 15% giliran `loss: true` train E3-v2. Sumbernya dicatat sebagai `synthetic`, dengan generator, revisi, prompt generator, dan seed.
+- **Filter otomatis (tanpa tinjauan manusia).** Dialog dibuang bila:
+  - format giliran salah;
+  - bahasanya tidak sesuai kartu;
+  - mengandung frasa keluar peran ("as an AI", "language model", "sebagai AI", dan sejenisnya);
+  - pada dialog berpancingan, NPC tidak menyebut atau menjalankan kebiasaannya (kata kunci aturan tidak muncul di giliran penolakan);
+  - ada giliran di luar 8–120 kata.
+
+  Jumlah dialog yang dibuang dicatat per alasan.
+- **Uji kebocoran K7 (wajib):** tidak ada nama, kebiasaan, barang, atau tempat dari `evaluation/cases.jsonl` maupun dev set perilaku QA-05. Pakai kecocokan persis dan Jaccard bigram ≥ 0,5 terhadap kartu kasus. Hasilnya harus 0.
 
 ## 6. Split, kebocoran, dan paket (DATA-09)
 
 - **Valid dan test** memakai `conversation_id` yang sama dengan v1.0. Test LIGHT dan NPC dirender ulang dengan kartu v2 bahasa Inggris dan varian tetap (varian 1) agar NLL antarmodel sebanding.
-- **Audit kebocoran:** jalankan ulang K1–K6 v1.0 pada data v2, termasuk baris terjemahan dan sintetis. Tambahkan K7 (terhadap kasus QA-01) untuk semua sumber. Semua hasil antarsplit harus 0.
+- **Audit kebocoran:** jalankan ulang K1–K6 v1.0 pada data v2, termasuk baris terjemahan dan sintetis. Tambahkan K7 (terhadap kasus QA-01 dan dev set perilaku QA-05) untuk semua sumber. Semua hasil antarsplit harus 0.
 - **Lock `data-v2.0`:** manifest, checksum, seed, versi alat, dan statistik.
 - **Paket serah terima:**
 
 | Paket | Penerima | Isi |
 | --- | --- | --- |
-| Train/valid E1 | Darel | NPC v2 EN + ID |
-| Train/valid E3-v2 | Darel | NPC v2 EN + ID, LIGHT terseleksi beserta peringkat grounding, `synthetic` bila DATA-08 disetujui |
+| Train/valid E1 | Darel | NPC v2 EN + ID saja |
+| Train/valid E3-v2 | Darel | NPC v2 EN + ID, LIGHT terseleksi beserta peringkat grounding, dan `synthetic` dari DATA-08 |
 | Test held-out v2 | Yasser | 338 baris (169 NPC + 169 LIGHT) render kartu v2, beserta referensi |
 | Contoh kartu persona | Debby, Yasser | JSON kartu kanonik dan 3 varian per bahasa |
 
