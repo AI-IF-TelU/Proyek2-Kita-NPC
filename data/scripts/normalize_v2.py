@@ -75,6 +75,7 @@ def words(text: str) -> int:
 
 
 # ---------- rules: hanya kebiasaan/larangan yang jelas dan berlaku sekarang ----------
+# Dipakai untuk persona LIGHT saja; rules NPC v2 dikosongkan (lihat npc_parts).
 # Syarat: subjek tepat sebelum kata kunci adalah karakter (I/he/she atau bagian namanya), boleh
 # diselingi modal, lalu kata kerja bentuk sekarang. Kasus ragu tetap di persona: subjek lain ("her
 # courage never fades"), kata sifat/partisip ("always ready", "never resting"), bentuk lampau
@@ -93,11 +94,9 @@ NOT_VERB = {
     "wanted", "loved", "liked", "known", "seems", "seem", "fails", "ceases", "stops",
     # keadaan atau keyakinan, bukan kebiasaan: "I will never know rest", "always feel calm"
     "know", "knows", "feel", "feels", "emerge", "emerges",
+    # klaim hasil, bukan perilaku: "I always win at cards" (cek Dianne DATA-05)
+    "win", "wins", "succeed", "succeeds", "prevail", "prevails",
 }
-
-
-def name_tokens(name: str) -> set[str]:
-    return {t for t in re.findall(r"[A-Za-z]+", name) if t[:1].isupper() and len(t) > 2}
 
 
 def is_rule(sentence: str, names: set[str] = frozenset()) -> bool:
@@ -207,7 +206,9 @@ def npc_parts(name: str, info: dict) -> tuple[dict, dict]:
     ext = parse_extracted(info.get("Extracted Info", ""))
     bio = sentences(ext["bio"])
     role = npc_role(name, bio[0]) if bio else None
-    persona, rules = split_rules(sentences(info.get("Character Bio", "")), name_tokens(name))
+    # Rules NPC v2 dikosongkan (cek Dianne DATA-05): kalimat bio yang lolos is_rule ternyata deskripsi
+    # panjang ("Though/While/Despite …"), bukan aturan eksplisit. Semua kalimat tetap di persona.
+    persona, rules = sentences(info.get("Character Bio", "")), []
     flags = {"role": role is not None, "mood": False}
     if ext["emotion"] and words(ext["emotion"]) <= 8:
         persona.append(f"Current mood: {ext['emotion']}.")

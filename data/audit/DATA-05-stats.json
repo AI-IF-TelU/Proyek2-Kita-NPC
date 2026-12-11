@@ -45,7 +45,7 @@
     "loss_true_turns": 110315,
     "output": {
       "path": "data/processed_v2/light.jsonl",
-      "sha256": "df43fc451bc369e9530ab192058bd6897e540747a75c5ae97efc867e5d60c524"
+      "sha256": "00bf7209d1a94950f9ece5a13f08186e18fcf4e68638a304df2b37b270ab67eb"
     },
     "rows": 19278,
     "rows_dropped_no_target": 15,
@@ -71,8 +71,8 @@
     "rows_over_2048_ids": [],
     "rows_summarized": 413,
     "rows_with_knowledge": 0,
-    "rows_with_rules": 286,
-    "rules_total": 286,
+    "rows_with_rules": 266,
+    "rules_total": 266,
     "splits": {
       "test": 1965,
       "train": 16338,
@@ -133,7 +133,7 @@
     "mood_kept_after_summary": 23,
     "output": {
       "path": "data/processed_v2/npc_v2.jsonl",
-      "sha256": "e95a4739bc3c19d09785210171183181b40a4fec6e332014c1ccfb0365044ac3"
+      "sha256": "cb483adf79e40db333af60faee4efaad8e00a385e9de767b06991ffc6daf726d"
     },
     "role_found": 1461,
     "rows": 1689,
@@ -144,8 +144,8 @@
     "rows_over_2048_ids": [],
     "rows_summarized": 1687,
     "rows_with_knowledge": 1354,
-    "rows_with_rules": 14,
-    "rules_total": 15,
+    "rows_with_rules": 0,
+    "rules_total": 0,
     "splits": {
       "unassigned": 1689
     },
@@ -165,21 +165,21 @@
   },
   "rules_sample": {
     "example_ids": [
+      "light:test:00104",
+      "light:test:00118",
+      "light:test:00130",
       "light:test:00145",
+      "light:test:00167",
       "light:test:00405",
       "light:test:00602",
+      "light:test:00831",
+      "light:test:01024",
       "light:test:01072",
-      "light:test:01106",
       "light:train:00082",
-      "light:train:03877",
-      "npc_v2:00433",
-      "npc_v2:00581",
-      "npc_v2:00642",
-      "npc_v2:00697",
-      "npc_v2:00721",
-      "npc_v2:00816",
-      "npc_v2:01185",
-      "npc_v2:01224"
+      "light:train:00231",
+      "light:train:00239",
+      "light:train:02396",
+      "light:train:03877"
     ],
     "path": "data/samples/DATA-05-rules-sample.md (diabaikan Git)",
     "seed": 20261211

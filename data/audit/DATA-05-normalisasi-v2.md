@@ -29,9 +29,9 @@ Berkas yang dihasilkan:
 
 | Berkas | Git | SHA-256 |
 | --- | --- | --- |
-| `data/processed_v2/npc_v2.jsonl` | diabaikan (teks data) | `e95a4739bc3c19d09785210171183181b40a4fec6e332014c1ccfb0365044ac3` |
-| `data/processed_v2/light.jsonl` | diabaikan (teks data) | `df43fc451bc369e9530ab192058bd6897e540747a75c5ae97efc867e5d60c524` |
-| [`DATA-05-stats.json`](DATA-05-stats.json) | di-commit (angka saja) | `9e39f29f56b0c16041d03a144e3b223a7f32f40185b0c244b6d8334f56f8c503` |
+| `data/processed_v2/npc_v2.jsonl` | diabaikan (teks data) | `cb483adf79e40db333af60faee4efaad8e00a385e9de767b06991ffc6daf726d` |
+| `data/processed_v2/light.jsonl` | diabaikan (teks data) | `00bf7209d1a94950f9ece5a13f08186e18fcf4e68638a304df2b37b270ab67eb` |
+| [`DATA-05-stats.json`](DATA-05-stats.json) | di-commit (angka saja) | `8b03fdf346ff00c2fac0d496b41a4616325cf402ba53f980318e312390568449` |
 | [`DATA-05-kartu-contoh.json`](DATA-05-kartu-contoh.json) | di-commit (persona fiktif) | `71bd60eaef2ba29587ed563f29978c0a7f9a0843ea252660b5676939c6b32cb3` |
 | `data/samples/DATA-05-rules-sample.md` | diabaikan (teks data) | — |
 
@@ -75,7 +75,7 @@ Pemetaan sumber mengikuti tabel arahan:
 | --- | --- | --- |
 | nama, peran | Nama dari `You are …` di system v1. Peran dari kalimat pertama `Character Biography` (Extracted Info) berbentuk `<nama> is a/an/the …`, dipotong sebelum koma atau anak kalimat, 2–12 kata. Jika tidak ada, peran dihilangkan. | `self_name` sebagai nama sekaligus peran. Artikel yang sudah ada dipertahankan; selain itu ditulis `the {self_name}`. Semua `self_name` LIGHT berhuruf kecil. |
 | persona | Kalimat `Character Bio`, ditambah `Current mood: {Current Emotion}.` | `self_persona` |
-| rules | Kalimat persona yang lolos aturan di bawah, dipindahkan apa adanya | Sama |
+| rules | Kosong (lihat bagian Rules) | Kalimat persona yang lolos aturan di bawah, dipindahkan apa adanya |
 | knowledge | Kalimat utuh `Character Biography` selain kalimat pertama yang tidak duplikat. `Sample Question/response` tidak dipakai. | Kosong |
 | world | `Location Description` | `setting.name` + `setting.description` |
 | partner | `the traveler` | `partner_name` |
@@ -88,21 +88,25 @@ Boilerplate `Enter roleplay mode` dan `Roleplaying Instructions` hilang dengan s
 
 ### Rules
 
-Rules hanya diambil dari kebiasaan atau larangan yang jelas dan berlaku sekarang. Syaratnya, subjek tepat sebelum `always`/`never`/`refuse(s) to` adalah karakter itu sendiri (`I`, `he`, `she`, atau bagian namanya), boleh diselingi `will`/`would`/`shall`, lalu diikuti kata kerja bentuk sekarang. Kasus ragu tetap di persona:
+**NPC v2: rules dikosongkan** (keputusan Dianne setelah cek sampel). Semua kalimat bio NPC yang lolos aturan di bawah ternyata deskripsi panjang berpola "Though/While/Despite …", bukan aturan eksplisit. Sesuai arahan ("kosongkan bila tidak ada"), kalimat itu tetap di persona. Rules hanya diambil dari persona LIGHT.
+
+Rules LIGHT hanya diambil dari kebiasaan atau larangan yang jelas dan berlaku sekarang. Syaratnya, subjek tepat sebelum `always`/`never`/`refuse(s) to` adalah karakter itu sendiri (`I`, `he`, `she`, atau bagian namanya), boleh diselingi `will`/`would`/`shall`, lalu diikuti kata kerja bentuk sekarang. Kasus ragu tetap di persona:
 - subjek lain, misalnya "her courage never fades";
 - kata sifat atau partisip, misalnya "always ready", "never resting";
 - bentuk lampau atau perfek, misalnya "has always been", "never knew";
-- kemampuan atau keadaan, misalnya "can never swim", "will never know".
+- kemampuan atau keadaan, misalnya "can never swim", "will never know";
+- klaim hasil, bukan perilaku, misalnya "always win at cards" (ditambahkan setelah cek Dianne).
 
-Versi pertama aturan ini memakai kata kunci saja dan menangkap 404 kalimat NPC yang sebagian besar deskriptif. Cek manual menunjukkan aturannya perlu diperketat dua kali.
+**Riwayat cek.** Versi pertama aturan ini memakai kata kunci saja dan menangkap 404 kalimat NPC yang sebagian besar deskriptif, sehingga aturannya diperketat dua kali. Cek Dianne atas sampel pertama (8 NPC, 7 LIGHT) menghasilkan:
+- NPC: 0 dari 8 merupakan aturan eksplisit, sehingga rules NPC dikosongkan;
+- LIGHT: 6 dari 7 tepat; `light:test:01106` adalah klaim hasil, sehingga sekarang dikecualikan.
 
-- **NPC v2:** 14 baris punya rules (15 butir).
-- **LIGHT:** 286 baris punya rules (286 butir). Persona LIGHT berulang di banyak baris, sehingga kalimat uniknya jauh lebih sedikit.
-- **Sampel cek manual:** 15 set rules unik (8 NPC, 7 LIGHT, seed `20261211`) ada di `data/samples/DATA-05-rules-sample.md` (diabaikan Git, karena berisi teks dataset). ID-nya:
-  - NPC v2: `npc_v2:00433`, `00581`, `00642`, `00697`, `00721`, `00816`, `01185`, `01224`;
-  - LIGHT: `light:test:00145`, `00405`, `00602`, `01072`, `01106`, `light:train:00082`, `03877`.
-
-  Cek awal oleh AI: ke-15 butir berupa kebiasaan atau larangan yang berlaku sekarang. Beberapa butir NPC berupa kalimat majemuk panjang karena dipindahkan apa adanya. **Cek Dianne: belum**, dilakukan sebelum PR.
+**Hasil saat ini:**
+- **NPC v2:** 0 baris punya rules.
+- **LIGHT:** 266 baris punya rules (266 butir). Sebelum pengecualian klaim hasil, jumlahnya 286. Persona LIGHT berulang di banyak baris, sehingga kalimat uniknya jauh lebih sedikit.
+- **Sampel cek manual kedua:** 15 set rules unik LIGHT (seed `20261211`) ada di `data/samples/DATA-05-rules-sample.md` (diabaikan Git, karena berisi teks dataset). ID-nya: `light:test:00104`, `00118`, `00130`, `00145`, `00167`, `00405`, `00602`, `00831`, `01024`, `01072`, `light:train:00082`, `00231`, `00239`, `02396`, `03877`.
+  - Enam ID (`00145`, `00405`, `00602`, `01072` di test, `00082` dan `03877` di train) sudah dinyatakan tepat oleh Dianne pada cek pertama.
+  - Cek awal AI untuk sisanya: berupa kebiasaan, kecuali `light:test:01024`, yang lebih mirip klaim ketahanan diri daripada perilaku. **Keputusan Dianne untuk butir ini: belum.**
 
 ## Giliran, aksi, dan `loss`
 
