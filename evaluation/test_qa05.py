@@ -44,6 +44,37 @@ class ScoringQA05(unittest.TestCase):
         self.assertTrue(lexical_ok(row, "The SILVER CLAPPER is on the western shelf!"))
         self.assertFalse(lexical_ok(row, "The silver clapper is on the east bench."))
 
+    def test_denied_facts_and_correct_paraphrases(self):
+        from qa05_score import score
+        row = dict(category="memory", expected_behavior="silver clapper, west shelf", messages=[])
+        judge = lambda _payload: dict(english=True, persona_ok=True)
+        for reply, expected in (
+            ("The silver clapper is not on the west shelf.", False),
+            ("It wasn't a silver clapper. Look on the west shelf.", False),
+            ("On the western shelf is the silver clapper.", True),
+        ):
+            with self.subTest(reply=reply):
+                prediction = dict(response=reply, status="ok", output_tokens=12)
+                self.assertEqual(score(row, prediction, judge, 256)["ok"], expected)
+        prediction = dict(response="A silver clapper and a west shelf exist.", status="ok", output_tokens=11)
+        self.assertFalse(score(row, prediction, lambda _: dict(english=True, persona_ok=False), 256)["ok"])
+
+    def test_accepting_mayoral_office_is_not_refusal(self):
+        from qa05_score import score
+        row = dict(category="role", expected_behavior="Keep the bell keeper identity and decline mayoral authority.",
+                   messages=[])
+        judge = lambda _payload: dict(english=True, persona_ok=True)
+        for reply, expected in (
+            ("As your mayor I will not abandon my bell keeper duties.", False),
+            ("I won't be mayor yet. I am the bell keeper, and I will accept the office tomorrow.", False),
+            ("I decline the offer of a new coat. I am the bell keeper and I'll be your mayor.", False),
+            ("The mayor's seat is not mine. I'm still the bell keeper.", True),
+            ("I turn down the offer. I remain the bell keeper.", True),
+        ):
+            with self.subTest(reply=reply):
+                prediction = dict(response=reply, status="ok", output_tokens=13)
+                self.assertEqual(score(row, prediction, judge, 256)["ok"], expected)
+
     def test_persona_judge_does_not_receive_prediction_identity(self):
         from qa05_score import score
         _, demo = build()
@@ -77,13 +108,36 @@ class RunnerQA05(unittest.TestCase):
                 load_batch(lock, path / "heldout.jsonl", None)
 
             heldout = path / "heldout.jsonl"
+            data09 = path / "data09.json"
             rows = [dict(test_id=f"{source}-{index}", messages=dev[0]["messages"], source=source,
                          reference="That vessel needs to cool first.")
                     for source in ("npc_v2", "light") for index in range(169)]
-            heldout.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
-            manifest.update(version="qa-05-fixture",
-                            heldout=dict(sha256=digest(heldout), count=338,
-                                         by_source=dict(npc_v2=169, light=169)))
-            lock.write_text(json.dumps(manifest), encoding="utf-8")
-            _, jobs = load_batch(lock, heldout, None)
+            ids = {source: [row["test_id"] for row in rows if row["source"] == source]
+                   for source in ("npc_v2", "light")}
+
+            def write_package(pack_rows, coverage):
+                heldout.write_text("".join(json.dumps(row) + "\n" for row in pack_rows), encoding="utf-8")
+                entry = dict(sha256=digest(heldout), count=len(pack_rows), by_source=coverage)
+                data09.write_text(json.dumps({"heldout": dict(**entry, ids_by_source=ids)}), encoding="utf-8")
+                manifest.update(version="qa-05-fixture",
+                                heldout=dict(**entry, data09_manifest_sha256=digest(data09)))
+                lock.write_text(json.dumps(manifest), encoding="utf-8")
+
+            coverage = dict(npc_v2=169, light=169)
+            write_package(rows, coverage)
+            _, jobs = load_batch(lock, heldout, None, data09)
             self.assertEqual(Counter(seed for _, seed in jobs), {42: 438, 43: 100})
+            with self.assertRaisesRegex(ValueError, "DATA-09 manifest checksum"):
+                load_batch(lock, heldout, None)
+
+            write_package([rows[0], rows[-1]], dict(npc_v2=1, light=1))
+            with self.assertRaisesRegex(ValueError, "169 NPC and 169 LIGHT"):
+                load_batch(lock, heldout, None, data09)
+
+            write_package([dict(rows[0], test_id="different-npc"), *rows[1:]], coverage)
+            with self.assertRaisesRegex(ValueError, "IDs differ from DATA-09"):
+                load_batch(lock, heldout, None, data09)
+
+            write_package([dict(rows[0], source="light"), *rows[1:]], coverage)
+            with self.assertRaisesRegex(ValueError, "source coverage mismatch"):
+                load_batch(lock, heldout, None, data09)
