@@ -8,6 +8,7 @@ Baseline 5 Desember 2026. Susun matriks skenario EN/ID dan 10 NPC baru.
 | QA-02 | Selesai | Paket `qa-02-v2.1` (`07eed7a`), penerimaan Darel dan smoke GPU di `b45d506` | Verifikasi DATA-04 oleh Yasser lulus. Darel menerima dan menjalankan paket untuk ML-04. |
 | QA-03 | Selesai | [Audit ML-04](../../evaluation/QA-03.md), `7dd546b` | Yasser menerima paket Darel. Pada seed 42, 17/17 pemeriksaan lulus dan 1.076/1.076 keluaran lengkap. Daftar rerun kosong. |
 | QA-04 | Siap ditinjau | [Laporan kandidat](../../evaluation/QA-04.md) dan [skor A/B](../../evaluation/QA-04-skor.csv), `4899250` | Yasser telah meninjau temuan persona. E3 langkah 508 direkomendasikan untuk uji deployment. Menunggu konfirmasi penerimaan dari Darel dan Debby. |
+| QA-05 | Dikerjakan | [Paket awal dan catatan DATA-05](../../evaluation/QA-05.md) | Dev set 40 prompt dan render 100 kartu EN siap ditinjau. Runner dan penilai tersedia dengan fixture. Paket final menunggu DATA-09, smoke GPU, penguncian penilai, dan persetujuan kriteria. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
