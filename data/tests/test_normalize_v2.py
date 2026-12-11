@@ -196,14 +196,14 @@ class Card(unittest.TestCase):
     def test_fit_card_is_extractive_and_bounded(self):
         parts = {"who": "Mirelle", "persona": N.sentences(LONG_BIO), "rules": [], "knowledge": [],
                  "world": N.sentences("A salt market. " * 40), "partner": "the traveler"}
+        fields, summarized = N.fit_card(parts)
+        self.assertTrue(summarized)
         for v in C.VARIANTS:
-            fields, summarized = N.fit_card(parts, v)
-            self.assertTrue(summarized)
             self.assertLessEqual(C.word_count(C.render_card(fields, v)), 180)
-            for k in ("persona", "world"):
-                kept = N.sentences(fields[k])
-                self.assertGreaterEqual(len(kept), 1)
-                self.assertEqual(kept, parts[k][:len(kept)])  # awalan kalimat sumber, tanpa kalimat baru
+        for k in ("persona", "world"):
+            kept = N.sentences(fields[k])
+            self.assertGreaterEqual(len(kept), 1)
+            self.assertEqual(kept, parts[k][:len(kept)])  # awalan kalimat sumber, tanpa kalimat baru
 
     def test_light_name_article(self):
         self.assertEqual(N.light_name("guard"), "the guard")
@@ -219,7 +219,7 @@ class Card(unittest.TestCase):
 
     def test_npc_card_drops_boilerplate(self):
         parts, flags = N.npc_parts("Zorvak", INFO[0])
-        fields, _ = N.fit_card(parts, 1)
+        fields, _ = N.fit_card(parts)
         card = C.render_card(fields, 1)
         self.assertTrue(card.startswith("You are Zorvak, a gruff ferryman."))
         for junk in ("Enter roleplay mode", "Roleplaying Instructions", "Sample Question", "Because."):
@@ -231,6 +231,41 @@ class Card(unittest.TestCase):
         self.assertIn("Current mood: Wary.", fields["persona"])
         self.assertEqual(fields["knowledge"], "He owns a cracked green lantern.")
         self.assertTrue(flags["role"])
+
+
+class ReviewPr17(unittest.TestCase):
+    """Regresi review Darel di PR #17 (c331b50)."""
+
+    def test_first_bio_sentence_is_knowledge_when_not_used_as_role(self):
+        info = info_row("Quillan", "Quillan keeps the archive.", "A dusty hall.",
+                        "Character Name: Quillan, Character Biography: The brass compass points to the old mill.")
+        parts, flags = N.npc_parts("Quillan", info)
+        self.assertFalse(flags["role"])
+        self.assertEqual(parts["knowledge"], ["The brass compass points to the old mill."])
+        # Bila dipakai sebagai peran, kalimat itu tetap dilewati.
+        parts, flags = N.npc_parts("Zorvak", INFO[0])
+        self.assertTrue(flags["role"])
+        self.assertNotIn("Zorvak is a gruff ferryman, born on the river.", parts["knowledge"])
+
+    def test_same_content_in_all_three_variants(self):
+        persona = " ".join(f"Zq step number {i:02d}." for i in range(40))      # 40 x 4 kata
+        world = " ".join(f"Zq dock plank {i:02d}." for i in range(10))
+        extracted = "Character Name: X, Character Biography: Ropes hang everywhere. Ropes smell of tar."
+        names = ("Zorvak", "Mirelle", "Tovinn")  # satu kata, panjang kartu sama
+        idx = {}
+        for i in range(200):
+            idx.setdefault(C.variant_for(f"npc_v2:{i:05d}"), i)
+        infos = [info_row(n, persona, world, extracted.replace("X", n)) for n in names]
+        rows = {"npc_v2": [v1_npc(idx[v], infos[k]) for k, v in enumerate(C.VARIANTS)], "light": []}
+        records, _, _ = N.build(rows, infos, LIGHT_RAW)
+        parsed = [C.parse_card(r["messages"][0]["content"]) for r in records["npc_v2"]]
+        self.assertEqual(sorted(v for v, _ in parsed), [1, 2, 3])
+        contents = [{k: x for k, x in f.items() if k != "who"} for _, f in parsed]
+        self.assertEqual(contents[0], contents[1])
+        self.assertEqual(contents[0], contents[2])
+        for _, fields in parsed:
+            for v in C.VARIANTS:
+                self.assertLessEqual(C.word_count(C.render_card(fields, v)), 180, v)
 
 
 class MapInfo(unittest.TestCase):
