@@ -26,7 +26,7 @@ Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau meng
   - `verify_data.py`: `LULUS`.
   - `check_no_light_text.py`: bersih.
   - Cek ketiga varian: 1 kartu NPC di atas 180 kata (kartu yang sudah diketahui), 0 di LIGHT.
-- Commit kode terverifikasi: **Belum dikomit**.
+- Commit kode terverifikasi: `9b09f90e32761ea96e66db9345aeabf97578067d` (`fix(data): knowledge kalimat pertama dan ringkasan seragam tiga varian (DATA-05)`) di branch `dianne/data-05-kartu-v2`. Author dan committer: Dianne. Sudah di-push, PR: [#17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17).
 
 ### Prompt asli tersanitasi
 
