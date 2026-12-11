@@ -11,3 +11,5 @@ __pycache__/
 splits/
 # Paket test held-out berisi teks data (DATA-04).
 packages/
+# Normalisasi v2 berisi teks data (DATA-05).
+processed_v2/
