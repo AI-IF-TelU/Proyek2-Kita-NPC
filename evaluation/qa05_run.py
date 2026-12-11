@@ -10,8 +10,10 @@ from pathlib import Path
 from qa05_prepare import build, card_v2
 from run import digest, load_cases, prompt_ids, summarize, target_ids
 
+HELDOUT_COVERAGE = {"npc_v2": 169, "light": 169}
 
-def load_batch(manifest_path, heldout_path, dev_path):
+
+def load_batch(manifest_path, heldout_path, dev_path, data09_manifest_path=None):
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     expected, dev = build()
     if any(manifest.get(key) != value for key, value in expected.items()
@@ -25,13 +27,33 @@ def load_batch(manifest_path, heldout_path, dev_path):
     locked = manifest["heldout"]
     if not locked or manifest["version"] == "qa-05-draft":
         raise ValueError("Batch requires a locked DATA-09 manifest")
-    rows = load_cases(heldout_path, locked["sha256"], locked["count"])
+    if data09_manifest_path is None or digest(data09_manifest_path) != locked.get("data09_manifest_sha256"):
+        raise ValueError("Missing or mismatched DATA-09 manifest checksum")
+    data09 = json.loads(data09_manifest_path.read_text(encoding="utf-8"))["heldout"]
+    count = sum(HELDOUT_COVERAGE.values())
+    for entry in (locked, data09):
+        if entry["count"] != count or entry["by_source"] != HELDOUT_COVERAGE:
+            raise ValueError("Held-out must contain 169 NPC and 169 LIGHT rows")
+    if locked["sha256"] != data09["sha256"]:
+        raise ValueError("Held-out checksum differs between QA-05 and DATA-09")
+    rows = load_cases(heldout_path, data09["sha256"], count)
     coverage = Counter(row["source"] for row in rows)
-    if coverage != locked["by_source"] or set(coverage) != {"npc_v2", "light"}:
+    if coverage != HELDOUT_COVERAGE:
         raise ValueError("Held-out source coverage mismatch")
     ids = [row["test_id"] for row in manifest["cases"] + rows]
     if len(set(ids)) != len(ids):
         raise ValueError("Duplicate test ID")
+    ids_by_source = data09["ids_by_source"]
+    if not isinstance(ids_by_source, dict) or set(ids_by_source) != set(HELDOUT_COVERAGE):
+        raise ValueError("Invalid DATA-09 held-out ID lists")
+    for source, expected_count in HELDOUT_COVERAGE.items():
+        expected_ids = ids_by_source[source]
+        if (not isinstance(expected_ids, list) or len(expected_ids) != expected_count
+                or any(not isinstance(value, str) or not value.strip() for value in expected_ids)):
+            raise ValueError(f"Invalid DATA-09 held-out ID list: {source}")
+        actual_ids = {row["test_id"] for row in rows if row["source"] == source}
+        if actual_ids != set(expected_ids):
+            raise ValueError(f"Held-out IDs differ from DATA-09: {source}")
     for row in rows:
         parsed = card_v2.parse_card(row["messages"][0]["content"])
         if row["messages"][0]["role"] != "system" or not parsed or parsed[0] != 1:
@@ -48,13 +70,16 @@ def main():
     inputs = parser.add_mutually_exclusive_group(required=True)
     inputs.add_argument("--heldout", type=Path)
     inputs.add_argument("--dev", type=Path)
+    parser.add_argument("--data09-manifest", type=Path)
     parser.add_argument("--experiment", required=True, choices=("E0", "E1", "E3-v2"))
     parser.add_argument("--adapter", type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     if (args.experiment != "E0") != bool(args.adapter):
         parser.error("E1 and E3-v2 require an adapter; E0 takes none")
-    manifest, jobs = load_batch(args.manifest, args.heldout, args.dev)
+    if bool(args.heldout) != bool(args.data09_manifest):
+        parser.error("--heldout and --data09-manifest must be supplied together")
+    manifest, jobs = load_batch(args.manifest, args.heldout, args.dev, args.data09_manifest)
 
     import torch
     import transformers
