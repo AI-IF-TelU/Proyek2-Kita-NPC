@@ -43,3 +43,9 @@ Yang perlu Yasser revisi:
 ```text
 Satu catatan kecil sebelum merge: smoke. ps1 dan panduan batch masih memanggil python biasa. Minta Yasser pakai training\.venv\Scripts\pyt hon. exe secara eksplisit, atau tulis langkah aktivasi venv. Kalau PowerShell baru masih memilih Python global, tes bisa berhenti karena Torch tidak ditemukan, padahal ML-01 sudah lulus.
 ```
+
+### 11 Desember 2026 - QA-05
+
+Permintaan melanjutkan QA-05 dari kartu DATA-05 yang tersedia menghasilkan generator manifest, 40 prompt dev, runner tiga model, dan penilai otomatis. Jalur perubahan ada di evaluation/ dan progres QA. Tes lokal mencakup pemetaan 100 kasus EN, rencana batch dua seed, serta penilaian dengan fixture. Inferensi GPU dan penilai Ollama belum dijalankan.
+
+Tindak lanjut review QA-05 memperketat skor untuk penyangkalan fakta dan penerimaan jabatan wali kota, serta memverifikasi cakupan dan ID held-out terhadap manifest DATA-09. Sebanyak 11 tes evaluasi lulus. Format ekspor target NLL dan konfigurasi penilaian final menunggu kesepakatan tim.
