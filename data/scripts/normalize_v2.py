@@ -6,6 +6,7 @@ Keluaran : data/processed_v2/{npc_v2,light}.jsonl     (diabaikan Git; berisi tek
            data/audit/DATA-05-stats.json              (angka saja)
            data/audit/DATA-05-kartu-contoh.json       (kartu contoh sintetis untuk QA-05 / DEP-05)
            data/samples/DATA-05-rules-sample.md       (diabaikan Git; 15 contoh rules untuk cek manual)
+           data/samples/DATA-05-paren-sample.md       (diabaikan Git; kurung tetap vs diubah)
 
     data/.venv/Scripts/python -I data/scripts/normalize_v2.py
 
@@ -49,6 +50,8 @@ DATA03_MANIFEST = s1.MANIFEST_PATH
 
 RULES_SAMPLE_SEED = 20261211
 RULES_SAMPLE_SIZE = 15
+PAREN_SAMPLE_PATH = a.SAMPLE_DIR / "DATA-05-paren-sample.md"
+PAREN_SAMPLE_SIZE = 10
 CARD_WORDS = (60, 180)
 ACTION_MAX_WORDS = 15
 MAX_SEQ_LEN = s1.MAX_SEQ_LEN
@@ -208,6 +211,11 @@ def npc_role(name: str, first_sentence: str) -> str | None:
     return role if 2 <= words(role) <= 12 else None
 
 
+def role_is_whole(first_sentence: str, role: str) -> bool:
+    """Peran mencakup seluruh bagian peran kalimat (ROLE_CUT tidak memotong apa pun)."""
+    return ROLE.match(first_sentence.rstrip(".!, ")).group("role").strip().rstrip(".") == role
+
+
 def npc_parts(name: str, info: dict) -> tuple[dict, dict]:
     ext = parse_extracted(info.get("Extracted Info", ""))
     bio = sentences(ext["bio"])
@@ -220,9 +228,11 @@ def npc_parts(name: str, info: dict) -> tuple[dict, dict]:
         persona.append(f"Current mood: {ext['emotion']}.")
         flags["mood"] = True
     seen = set(persona) | set(rules)
-    # Kalimat pertama dilewati hanya bila isinya dipakai sebagai peran (review PR #17).
+    # Kalimat pertama dilewati hanya bila peran mencakup seluruh isinya; bila ada sisa sesudah koma/anak
+    # kalimat ("…, who guards the gate."), kalimat utuh masuk Knowledge (review PR #17).
     # Kalimat utuh saja: Extracted Info kadang terpotong di tengah kalimat.
-    knowledge = [x for x in (bio[1:] if role else bio) if x[-1:] in ".!?" and x not in seen]
+    skip_first = role is not None and role_is_whole(bio[0], role)
+    knowledge = [x for x in (bio[1:] if skip_first else bio) if x[-1:] in ".!?" and x not in seen]
     return ({"who": card_v2.who(name, role), "persona": persona, "rules": rules, "knowledge": knowledge,
              "world": sentences(info.get("Location Description", "")), "partner": NPC_PARTNER}, flags)
 
@@ -267,16 +277,62 @@ PAREN = re.compile(r"\(([^()\n]*\S[^()\n]*)\)")
 STAR = re.compile(r"(?<!\*)\*([^*\n]+)\*(?!\*)")
 
 
+FIRST_PERSON = {"i", "i'm", "i'd", "i'll", "i've", "me", "my", "mine", "myself",
+                "we", "we're", "we'd", "we'll", "we've", "us", "our", "ours", "ourselves"}
+THIRD_START = {"he", "she", "they", "it", "his", "her", "their", "its", "the", "a", "an", "another", "some"}
+
+
+def _verb_3s(w: str) -> bool:
+    return len(w) > 3 and w.endswith("s") and not w.endswith(("ss", "us", "is", "'s"))
+
+
+def paren_is_action(inner: str) -> bool:
+    """Isi kurung berupa narasi/aksi, bukan ucapan (review kedua PR #17).
+
+    Ucapan: ada kata ganti orang pertama atau diakhiri '?'. Aksi: diawali huruf kecil ("sighs"),
+    subjek orang ketiga/artikel/posesif/gerund di awal ("He taps …", "Zed's eyes …", "Crying"),
+    atau nama (≤ 2 kata kapital) + adverbia -ly opsional + kata kerja orang ketiga ("Zed quickly bows").
+    Akhiran '.' tidak dipakai: narasi NPC sering berbentuk kalimat utuh ("(He taps the lantern twice.)").
+    """
+    toks = re.findall(r"[A-Za-z][A-Za-z']*", inner)
+    if not toks:
+        return False
+    low = [t.lower() for t in toks]
+    if any(t in FIRST_PERSON for t in low) or inner.rstrip().endswith("?"):
+        return False
+    if toks[0][0].islower():
+        return True
+    if low[0] in THIRD_START or low[0].endswith(("'s", "ing")):
+        return True
+    if len(toks) == 1:
+        return _verb_3s(low[0])  # "(Nods)"
+    i = 1
+    while i < min(len(toks), 2) and toks[i][0].isupper():
+        i += 1
+    while i < len(toks) and low[i].endswith("ly"):
+        i += 1
+    return i < len(toks) and _verb_3s(low[i])
+
+
 def _paren_standalone(m: re.Match) -> bool:
-    """Kurung dianggap aksi hanya bila berdiri sendiri: di awal/akhir giliran atau di antara kalimat."""
+    """Kurung berdiri sendiri: di awal/akhir giliran atau di antara kalimat."""
     before, after = m.string[:m.start()].rstrip(), m.string[m.end():].lstrip()
     return ((not before or before[-1] in ".!?…\"*")
             and (not after or after[0].isupper() or after[0] in "\"*"))
 
 
-def normalize_actions(text: str) -> tuple[str, list[str]]:
-    """Seragamkan bentuk aksi ke *aksi*. Hanya penanda yang berubah; isi ucapan tidak diubah."""
+def normalize_actions(text: str, paren_log: list | None = None) -> tuple[str, list[str]]:
+    """Seragamkan bentuk aksi ke *aksi*. Hanya penanda yang berubah; isi ucapan tidak diubah.
+    paren_log (opsional) menerima (isi, diubah?) untuk tiap kurung yang berdiri sendiri."""
     forms = []
+
+    def paren(m):
+        if not _paren_standalone(m):
+            return False
+        act = paren_is_action(m.group(1))
+        if paren_log is not None:
+            paren_log.append((m.group(1).strip(), act))
+        return act
 
     def sub(form, pattern, check=None):
         nonlocal text
@@ -295,7 +351,7 @@ def normalize_actions(text: str) -> tuple[str, list[str]]:
     sub("wrapped", WRAPPED, lambda m: not PLACEHOLDER.fullmatch(f"[{m.group(1)}]"))
     sub("bracket", BRACKET, lambda m: not PLACEHOLDER.fullmatch(m.group(0)))
     sub("underscore", UNDER)
-    sub("paren", PAREN, _paren_standalone)
+    sub("paren", PAREN, paren)
     return text, forms
 
 
@@ -304,12 +360,13 @@ def action_nonconforming(text: str) -> bool:
     return len(acts) > 1 or any(words(x) > ACTION_MAX_WORDS for x in acts)
 
 
-def convert_turns(source: str, turns: list[dict]) -> tuple[list[dict], list[str], collections.Counter]:
+def convert_turns(source: str, turns: list[dict], paren_log: list | None = None
+                  ) -> tuple[list[dict], list[str], collections.Counter]:
     """Kembalikan (giliran v2, transform, alasan loss:false). Giliran user hanya diseragamkan bentuknya."""
     out, transforms, reasons = [], [], collections.Counter()
     seen_user = False
     for m in turns:
-        content, forms = normalize_actions(m["content"])
+        content, forms = normalize_actions(m["content"], paren_log)
         transforms += [f"action_{f}_to_star" for f in forms]
         if m["role"] == "user":
             seen_user = True
@@ -351,18 +408,19 @@ def protected_ids(manifest_path: Path) -> set[str]:
 
 def build(rows: dict[str, list[dict]], info_rows: list[dict], light_raw: dict[str, list[dict]],
           protected: set[str] = frozenset()):
-    """Kembalikan (records per sumber, statistik per sumber tanpa token, baris dengan rules).
+    """Kembalikan (records per sumber, statistik per sumber tanpa token, baris dengan rules,
+    kurung berdiri sendiri [(example_id, isi, diubah?)]).
 
     Baris yang tidak punya satu pun giliran layak target (semua loss:false) dibuang dan dicatat,
     kecuali anggota valid/test data-v1.0 (`protected`), yang membuat proses gagal.
     """
-    records, stats, with_rules = {}, {}, []
+    records, stats, with_rules, parens = {}, {}, [], []
     npc_rows = rows["npc_v2"]
     mapping = map_info([r["messages"][0]["content"] for r in npc_rows], info_rows)
     for src in s1.SOURCES:
         recs, st = [], collections.Counter()
         reasons, forms, variants = collections.Counter(), collections.Counter(), collections.Counter()
-        card_words, near_ratios, dropped = [], [], []
+        card_words, near_ratios, dropped, src_parens = [], [], [], []
         for k, r in enumerate(rows[src]):
             prov = r["provenance"]
             if src == "npc_v2":
@@ -394,7 +452,8 @@ def build(rows: dict[str, list[dict]], info_rows: list[dict], light_raw: dict[st
             fields, summarized = fit_card(parts)
             st["mood_kept"] += "Current mood: " in fields.get("persona", "")
             card = card_v2.render_card(fields, variant)
-            turns, t_actions, r_reasons = convert_turns(src, r["messages"][1:])
+            plog = []
+            turns, t_actions, r_reasons = convert_turns(src, r["messages"][1:], plog)
             if not any(m.get("loss") for m in turns):
                 if r["example_id"] in protected:
                     raise InputError(f"{r['example_id']} (anggota valid/test data-v1.0) tidak punya giliran target")
@@ -409,6 +468,7 @@ def build(rows: dict[str, list[dict]], info_rows: list[dict], light_raw: dict[st
                                   "transforms": _dedup(prov["transforms"] + transforms),
                                   "template_variant": variant, "card_source": card_source}}
             recs.append(rec)
+            src_parens += [(r["example_id"], inner, act) for inner, act in plog]
             variants[variant] += 1
             reasons.update(r_reasons)
             forms.update(f for f in t_actions if f.startswith("action_"))
@@ -432,6 +492,8 @@ def build(rows: dict[str, list[dict]], info_rows: list[dict], light_raw: dict[st
                      "cards_under_60", "cards_over_180", "rows_summarized", "rows_with_rules", "rules_total",
                      "rows_with_knowledge")},
                  "actions_converted_messages": dict(sorted(forms.items())),
+                 "paren_standalone": {"converted": sum(x[2] for x in src_parens),
+                                      "kept_as_speech": sum(not x[2] for x in src_parens)},
                  "assistant_turns": len(a_turns), "loss_true_turns": len(targets),
                  "loss_false_turns": dict(sorted(reasons.items())),
                  "target_words": pdist(targets)}
@@ -441,7 +503,8 @@ def build(rows: dict[str, list[dict]], info_rows: list[dict], light_raw: dict[st
                           "info_match": {"exact": len(recs) - len(near_ratios), "near": len(near_ratios),
                                          "near_min_ratio": round(min(near_ratios), 3) if near_ratios else None}})
         records[src], stats[src] = recs, entry
-    return records, stats, sorted(with_rules)
+        parens += src_parens
+    return records, stats, sorted(with_rules), parens
 
 
 def pdist(values: list[int]) -> dict:
@@ -513,6 +576,19 @@ def rules_sample(with_rules: list[tuple[str, list[str]]]) -> tuple[list[str], st
     return [e for e, _ in pick], "\n".join(lines)
 
 
+def paren_sample(parens: list[tuple[str, str, bool]]) -> tuple[dict, str]:
+    """Sampel kurung berdiri sendiri: PAREN_SAMPLE_SIZE yang tetap (ucapan) dan yang diubah (aksi)."""
+    rng = random.Random(RULES_SAMPLE_SEED)
+    groups = {"kept_as_speech": [x for x in parens if not x[2]], "converted": [x for x in parens if x[2]]}
+    pick = {k: sorted(rng.sample(v, min(len(v), PAREN_SAMPLE_SIZE))) for k, v in groups.items()}
+    lines = [f"# DATA-05 · sampel kurung berdiri sendiri (seed {RULES_SAMPLE_SEED})", "",
+             "Berisi teks dataset: berkas ini diabaikan Git. Cek: 'tetap' harus ucapan, 'diubah' harus aksi/narasi.", ""]
+    for k, title in (("kept_as_speech", "Tetap (ucapan)"), ("converted", "Diubah menjadi *aksi*")):
+        lines += [f"## {title}: {len(pick[k])} dari {len(groups[k])}", ""]
+        lines += [f"- {eid}: ({inner})" for eid, inner, _ in pick[k]] + [""]
+    return {k: [eid for eid, _, _ in v] for k, v in pick.items()}, "\n".join(lines)
+
+
 # ---------- I/O ----------
 
 def load_raw() -> tuple[list[dict], dict[str, list[dict]]]:
@@ -544,11 +620,12 @@ def stage_jsonl(path: Path, records: list[dict]) -> tuple[Path, str]:
 def run(in_dir: Path = IN_DIR, data02_stats: Path = DATA02_STATS, out_dir: Path = OUT_DIR,
         stats_path: Path = STATS_PATH, example_path: Path = EXAMPLE_PATH,
         rules_sample_path: Path = RULES_SAMPLE_PATH, manifest_path: Path = DATA03_MANIFEST,
-        raw_loader: Callable = load_raw, tokenizer: Callable = s1.load_tokenizer) -> dict:
+        paren_sample_path: Path = PAREN_SAMPLE_PATH, raw_loader: Callable = load_raw,
+        tokenizer: Callable = s1.load_tokenizer) -> dict:
     rows, in_shas = s1.load_inputs(in_dir, data02_stats)
     protected = protected_ids(manifest_path)
     info_rows, light_raw = raw_loader()
-    records, stats, with_rules = build(rows, info_rows, light_raw, protected)
+    records, stats, with_rules, parens = build(rows, info_rows, light_raw, protected)
     counter, tok_info = tokenizer()
     if counter is None:
         raise InputError(f"tokenizer Qwen tidak tersedia ({tok_info.get('reason')}); batas {MAX_SEQ_LEN} token tidak bisa dicek")
@@ -557,6 +634,7 @@ def run(in_dir: Path = IN_DIR, data02_stats: Path = DATA02_STATS, out_dir: Path 
     if over:
         raise InputError(f"percakapan melebihi {MAX_SEQ_LEN} token: {over}")
     sample_ids, sample_md = rules_sample(with_rules)
+    paren_ids, paren_md = paren_sample(parens)
     staged: list[tuple[Path, Path]] = []
     try:
         for src in s1.SOURCES:
@@ -572,10 +650,13 @@ def run(in_dir: Path = IN_DIR, data02_stats: Path = DATA02_STATS, out_dir: Path 
                "max_seq_len": MAX_SEQ_LEN, "tokenizer": tok_info,
                "rules_sample": {"seed": RULES_SAMPLE_SEED, "example_ids": sample_ids,
                                 "path": "data/samples/DATA-05-rules-sample.md (diabaikan Git)"},
+               "paren_sample": {"seed": RULES_SAMPLE_SEED, "example_ids": paren_ids,
+                                "path": "data/samples/DATA-05-paren-sample.md (diabaikan Git)"},
                **stats}
         staged.append((atomic.stage_text(stats_path, atomic.dump_json(doc)), stats_path))
         staged.append((atomic.stage_text(example_path, atomic.dump_json(example_doc())), example_path))
         staged.append((atomic.stage_text(rules_sample_path, sample_md), rules_sample_path))
+        staged.append((atomic.stage_text(paren_sample_path, paren_md), paren_sample_path))
         atomic.commit_all(staged)  # rollback sendiri jika gagal di tengah
     except BaseException:
         atomic.discard(tmp for tmp, _ in staged)
@@ -602,7 +683,7 @@ def main(args: list[str], **kwargs) -> int:
                                                    "loss_false_turns", "target_words", "rows_with_rules")}},
                          ensure_ascii=False))
     print("BERHASIL: diganti processed_v2/*.jsonl, DATA-05-stats.json, DATA-05-kartu-contoh.json, "
-          "samples/DATA-05-rules-sample.md")
+          "samples/DATA-05-rules-sample.md, samples/DATA-05-paren-sample.md")
     return 0
 
 
