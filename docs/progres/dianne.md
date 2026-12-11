@@ -10,11 +10,44 @@ Baseline 5 Desember 2026. Periksa sumber, versi, dan izin penggunaan data.
 | DATA-04 | Siap ditinjau | [Serah terima](../../data/audit/DATA-04-serah-terima.md) · [lock `data-v1.0`](../../data/audit/data-v1.0.lock.json) · commit `5513272` di branch `dianne/data-04-kunci` · [PR #5](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/5) · Revisi 1 atas review Darel di PR #5: lock `760a41d7…`, **kandidat rilis** `5c9ccbc45a00f6d034b8a400364359cd288e7dd3`. Commit rilis resmi (merge PR #5 di `main`) dicatat di sini saat DATA-04 ditutup. | Menunggu konfirmasi Darel (paket train/valid, `verify_data.py --scope darel` di mesin GPU) dan Yasser (paket test, `--scope yasser`). Langkah Linux/Colab belum diuji. |
 | DATA-05 | Siap ditinjau | [Laporan v2](../../data/audit/DATA-05-normalisasi-v2.md) · [statistik](../../data/audit/DATA-05-stats.json) · [kartu contoh](../../data/audit/DATA-05-kartu-contoh.json) · commit `cd59375`, revisi rules `d874a46`, revisi review `9b09f90`, revisi review kedua `3abf173` di branch `dianne/data-05-kartu-v2` · [PR #17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17) | Menunggu tinjauan PR #17 dan konfirmasi bentuk kartu dari Yasser (QA-05). |
 | DATA-06 | Siap ditinjau | [Laporan seleksi](../../data/audit/DATA-06-seleksi-light.md) · [peringkat](../../data/audit/DATA-06-peringkat.csv) · [statistik](../../data/audit/DATA-06-stats.json) · commit `ca39435`, revisi review `c9030be` di branch `dianne/data-06-seleksi-light` (berbasis DATA-05 `b74db92`) · [PR #18](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/18) ke `main` | Peringkat lengkap untuk Darel (ML-06). Porsi LIGHT dihitung terhadap NPC train v1.0 dan akan dihitung ulang di DATA-09. Bergantung pada merge PR #17. |
-| DATA-08 | Sedang dikerjakan | [Laporan](../../data/audit/DATA-08-kepatuhan.md) · skrip `synth_spec.py`, `synth_generate.py`, `synth_filter.py`, `synth_k7.py` · commit `c9cfabc`, docs `c6648e2`, revisi review `310cb25` di branch `dianne/data-08-kepatuhan` (dari `main` `588c243`) · [PR #19](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/19) ke `main` | Penghambat: (a) Darel menjalankan `synth_generate.py` di PC GPU dan mengembalikan raw + manifest run; (b) dev set QA-05 (Yasser) belum ada, K7 sementara terhadap `cases.jsonl` saja. |
+| DATA-08 | Sedang dikerjakan | [Laporan](../../data/audit/DATA-08-kepatuhan.md) · skrip `synth_spec.py`, `synth_generate.py`, `synth_filter.py`, `synth_k7.py` · commit `c9cfabc`, docs `c6648e2`, revisi review `310cb25` dan `6a4d3a9` di branch `dianne/data-08-kepatuhan` (dari `main` `588c243`) · [PR #19](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/19) ke `main` | Penghambat: (a) Darel menjalankan `synth_generate.py` di PC GPU dan mengembalikan raw + manifest run; (b) dev set QA-05 (Yasser) belum ada, K7 sementara terhadap `cases.jsonl` saja. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-11 · DATA-08 · Revisi 2: review kedua Darel di PR #19
+
+- **Masukan:** review kedua Darel di [PR #19](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/19), dicek pada `6339791`. Darel menyatakan poin Revisi 1 sudah ditangani.
+  - **Wajib sebelum run GPU:** stem filter ikut `spec_sha256`, sehingga penyetelan filter setelah generasi membuat filter menolak seluruh raw.
+  - **Sisa celah:**
+    - K7 dev set: nama dan barang satu kata lolos.
+    - `rule_violated` masih punya celah dan positif palsu.
+    - "I am a character in a game" lolos.
+- **Keputusan Dianne:**
+  - `spec_sha256` hanya dari teks.
+  - K7 satu kata memakai opsi A: nama diri ditambah kata benda inti di Knowledge, ketat, tanpa korpus.
+  - `rule_violated` **tidak diubah** sekarang, dan disetel setelah raw asli datang lewat cek sampel. Daftar periksanya ada di [laporan](../../data/audit/DATA-08-kepatuhan.md#revisi-2--review-kedua-darel-di-pr-19-dicek-pada-6339791).
+- **Perbaikan:**
+  - `synth_spec.HABITS` kini teks saja, dan stem pindah ke `synth_filter.HABIT_FILTERS` dengan isi sama.
+  - `filter_sha256` dicatat di statistik.
+  - Pola OOC karakter game ditambahkan.
+  - `synth_k7` mendapat `proper_nouns` dan `head_nouns`.
+- **Hasil:**
+  - `spec_sha256` `188a0eec…` → `f55a897a…`, berubah sekali sebelum GPU. Sesudah ini, penyetelan stem tidak mengubahnya.
+  - `filter_sha256` `75c2dd83…`.
+  - 560 `prompt_sha256` tidak berubah (gabungan `991ca93a…`).
+  - Sidik jari `check()` untuk 560 kandidat × 8 teks uji sama dengan sebelumnya (`8b0a5d5e…`).
+  - Keluaran uji pipa identik dengan Revisi 1 kecuali nilai `spec_sha256`.
+- **Hasil tes:**
+  - Tes regresi pada kode `6339791`: `FAILED (failures=3, errors=2)` dari 5 tes, yaitu `spec_sha256` (2), K7 satu kata (2), dan karakter game (1).
+  - Setelah perbaikan, `unittest` 277/277.
+  - Dry-run dua kali: byte-identik.
+  - `validate_v2.py`: 20.968/20.968 dan 2.763/2.763.
+  - `verify_data.py` `LULUS`.
+  - `check_no_light_text.py` bersih. Satu frasa fixture sempat cocok dengan 6-gram LIGHT, lalu kalimatnya diganti.
+- **Commit:** `6a4d3a9fae9caebbfa2216de507a6042ff93cc03` (`fix(data): spec_sha256 tanpa stem filter, K7 satu kata, dan pola OOC karakter game (DATA-08)`) di branch `dianne/data-08-kepatuhan`. Author dan committer: Dianne.
+- **Langkah berikut:** tinjauan ulang Darel di PR #19, lalu run GPU pada head baru. Setelah raw asli datang: cek sampel dan setel `rule_violated`. K7 final diulang saat dev set QA-05 tersedia. Status tetap **Sedang dikerjakan**.
 
 ### 2026-12-11 · DATA-08 · Revisi 1: review Darel di PR #19
 
