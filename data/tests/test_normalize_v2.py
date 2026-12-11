@@ -30,7 +30,7 @@ def info_row(name, bio, loc, extracted):
 INFO = [
     info_row("Zorvak", "Zorvak is a gruff ferryman. Zorvak never ferries anyone after midnight. "
              "His courage never fades.", "A foggy pier. Ropes creak in the wind.",
-             "Character Name: Zorvak, Character Biography: Zorvak is a gruff ferryman, born on the river. "
+             "Character Name: Zorvak, Character Biography: Zorvak is a gruff ferryman of the river. "
              "He owns a cracked green lantern. Sample Question: Why? Zorvak's response: Because. "
              "Current Emotion: Wary"),
     info_row("Mirelle", LONG_BIO, "A salt market. " * 40,
@@ -105,7 +105,7 @@ class Fixture:
                                  encoding="utf-8")
         self.out = {"out_dir": d / "out", "stats_path": d / "audit" / "DATA-05-stats.json",
                     "example_path": d / "audit" / "DATA-05-kartu-contoh.json",
-                    "rules_sample_path": d / "samples" / "rules.md"}
+                    "rules_sample_path": d / "samples" / "rules.md", "paren_sample_path": d / "samples" / "paren.md"}
 
     def kwargs(self, **over):
         kw = {"in_dir": self.in_dir, "data02_stats": self.stats, "manifest_path": self.manifest,
@@ -115,7 +115,8 @@ class Fixture:
 
     def outputs(self):
         paths = [self.out["out_dir"] / "npc_v2.jsonl", self.out["out_dir"] / "light.jsonl",
-                 self.out["stats_path"], self.out["example_path"], self.out["rules_sample_path"]]
+                 self.out["stats_path"], self.out["example_path"], self.out["rules_sample_path"],
+                 self.out["paren_sample_path"]]
         return {p.name: p.read_bytes() if p.exists() else None for p in paths}
 
     def rows(self, src):
@@ -221,7 +222,7 @@ class Card(unittest.TestCase):
         parts, flags = N.npc_parts("Zorvak", INFO[0])
         fields, _ = N.fit_card(parts)
         card = C.render_card(fields, 1)
-        self.assertTrue(card.startswith("You are Zorvak, a gruff ferryman."))
+        self.assertTrue(card.startswith("You are Zorvak, a gruff ferryman of the river."))
         for junk in ("Enter roleplay mode", "Roleplaying Instructions", "Sample Question", "Because."):
             self.assertNotIn(junk, card)
         # Rules NPC v2 dikosongkan; kalimat kebiasaan tetap di persona.
@@ -245,7 +246,7 @@ class ReviewPr17(unittest.TestCase):
         # Bila dipakai sebagai peran, kalimat itu tetap dilewati.
         parts, flags = N.npc_parts("Zorvak", INFO[0])
         self.assertTrue(flags["role"])
-        self.assertNotIn("Zorvak is a gruff ferryman, born on the river.", parts["knowledge"])
+        self.assertNotIn("Zorvak is a gruff ferryman of the river.", parts["knowledge"])
 
     def test_same_content_in_all_three_variants(self):
         persona = " ".join(f"Zq step number {i:02d}." for i in range(40))      # 40 x 4 kata
@@ -257,7 +258,7 @@ class ReviewPr17(unittest.TestCase):
             idx.setdefault(C.variant_for(f"npc_v2:{i:05d}"), i)
         infos = [info_row(n, persona, world, extracted.replace("X", n)) for n in names]
         rows = {"npc_v2": [v1_npc(idx[v], infos[k]) for k, v in enumerate(C.VARIANTS)], "light": []}
-        records, _, _ = N.build(rows, infos, LIGHT_RAW)
+        records, _, _, _ = N.build(rows, infos, LIGHT_RAW)
         parsed = [C.parse_card(r["messages"][0]["content"]) for r in records["npc_v2"]]
         self.assertEqual(sorted(v for v, _ in parsed), [1, 2, 3])
         contents = [{k: x for k, x in f.items() if k != "who"} for _, f in parsed]
@@ -266,6 +267,40 @@ class ReviewPr17(unittest.TestCase):
         for _, fields in parsed:
             for v in C.VARIANTS:
                 self.assertLessEqual(C.word_count(C.render_card(fields, v)), 180, v)
+
+
+class ReviewPr17Kedua(unittest.TestCase):
+    """Regresi review kedua Darel di PR #17 (42c75bd)."""
+
+    def test_cut_role_keeps_whole_first_sentence(self):
+        bio = "Quorra is the miller of Fenhollow, who feeds the river geese. She hums at work."
+        info = info_row("Quorra", "Quorra bakes bread.", "A mill.",
+                        f"Character Name: Quorra, Character Biography: {bio}")
+        parts, flags = N.npc_parts("Quorra", info)
+        self.assertTrue(flags["role"])
+        self.assertEqual(parts["who"], "Quorra, the miller of Fenhollow")
+        self.assertEqual(parts["knowledge"], N.sentences(bio))
+        # Peran mencakup seluruh kalimat: kalimat itu tetap dilewati.
+        info = info_row("Quorra", "Quorra bakes bread.", "A mill.",
+                        "Character Name: Quorra, Character Biography: Quorra is the miller of Fenhollow. "
+                        "She hums at work.")
+        self.assertEqual(N.npc_parts("Quorra", info)[0]["knowledge"], ["She hums at work."])
+
+    def test_paren_speech_is_kept(self):
+        for text in ("Run home now. (If you can.)", "(Is that so?) Fine.", "Go. (I mean it.)",
+                     "Wait. (We should hide.)", "Stay. (Trust the ferry.)"):
+            self.assertEqual(N.normalize_actions(text), (text, []), text)
+
+    def test_paren_narration_becomes_action(self):
+        cases = {"Fine. (He taps the lantern twice.)": "Fine. *He taps the lantern twice.*",
+                 "(Zed quickly bows.) Hello.": "*Zed quickly bows.* Hello.",
+                 "(Tamsin Vorn moves aside.) Go.": "*Tamsin Vorn moves aside.* Go.",
+                 "(Crying softly) Leave.": "*Crying softly* Leave.",
+                 "(The door creaks.) Who?": "*The door creaks.* Who?",
+                 "Hm. (Zed's eyes narrow.)": "Hm. *Zed's eyes narrow.*",
+                 "(sighs) Fine.": "*sighs* Fine.", "Ok. (Nods)": "Ok. *Nods*"}
+        for src, want in cases.items():
+            self.assertEqual(N.normalize_actions(src)[0], want, src)
 
 
 class MapInfo(unittest.TestCase):
@@ -307,6 +342,8 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(light["light:train:00000"]["messages"][1]["content"], "Halt. *raises spear* Who goes there?")
         stats = json.loads(first["DATA-05-stats.json"])
         self.assertEqual(stats["npc_v2"]["loss_false_turns"], {"greeting": 2})
+        self.assertEqual(stats["light"]["paren_standalone"], {"converted": 1, "kept_as_speech": 0})
+        self.assertIn("(raises spear)", first["paren.md"].decode("utf-8"))
         self.assertEqual(stats["light"]["rows_with_rules"], 1)
         self.assertIn("target_words", stats["light"])
         self.assertEqual(sum(stats["light"]["template_variant"].values()), 3)
