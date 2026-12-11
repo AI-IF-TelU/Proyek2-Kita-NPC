@@ -2,6 +2,44 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Dianne.
 
+## 2026-12-11 · DATA-06 · Revisi 1 atas review Darel di PR #18
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code), model Claude Opus 5.5
+- Tindakan AI yang benar-benar dilakukan:
+  - Menghitung dampak secara read-only, lalu bertanya ke Dianne soal cakupan duplikat valid/test. Dianne memilih per split.
+  - Menyusun rencana, yang disetujui Dianne.
+  - Menulis tes regresi lebih dulu dan menjalankannya pada kode `ca39435`, di mana tes itu gagal.
+  - Memperbaiki kode, menjalankan ulang skrip dan semua pemeriksaan, lalu memperbarui laporan, statistik, peringkat, progres, dan log.
+- File repo yang diubah:
+  - `data/scripts/select_light.py`: korpus duplikat per split dari anggota v1.0; kolom dan kunci token `*_est`; `token_estimate_note`.
+  - `data/tests/test_select_light.py`: `test_duplicate_scope_is_per_split_members` (menggantikan `test_duplicate_with_non_member_row_counts`), `test_duplicate_within_train_still_marked`, dan assert kolom `*_est`.
+  - `data/audit/DATA-06-seleksi-light.md`, `DATA-06-peringkat.csv`, `DATA-06-stats.json`: angka dan label baru.
+- Tes yang dijalankan:
+  - Tes regresi pada kode lama: `FAILED (failures=1)`.
+  - Setelah perbaikan, `unittest`: 212 tes OK.
+  - `select_light.py` dua kali: byte-identik.
+  - `validate_v2.py`: 2.763 baris, 0 ditolak.
+  - `verify_data.py`: `LULUS`.
+  - `check_no_light_text.py`: bersih.
+- Commit kode terverifikasi: `c9030bee6c04ef9a322cb76dafdc5c56b081abc5` (`fix(data): duplikat per split dan porsi token sebagai estimasi (DATA-06)`) di branch `dianne/data-06-seleksi-light`. Author dan committer: Dianne. Di-push ke PR: [#18](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/18).
+
+### Prompt asli tersanitasi
+
+```text
+Saya Dianne, Data Engineer. Revisi DATA-06 atas review Darel di PR #18:
+1. Duplikat untuk seleksi train dihitung dari anggota train saja, supaya
+   valid/test tidak memengaruhi train. Tambah tes regresi untuk ini.
+2. Tandai porsi token sebagai estimasi (tanpa chat template dan mask); hitungan
+   final di DATA-09/ML-06.
+Commit fix + docs, push ke PR #18. Buat rencana dulu.
+```
+
+```text
+Jawaban pertanyaan rencana: duplikat valid/test per split, anggota v1.0.
+Setuju, termasuk kolom *_est. Lanjut.
+```
+
 ## 2026-12-11 · DATA-06 · Seleksi mutu LIGHT dan penanda target
 
 - Anggota aktif dan peran: Dianne, Data Engineer
