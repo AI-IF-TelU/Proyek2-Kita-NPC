@@ -21,7 +21,7 @@ Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau meng
   - `validate_v2.py`: 20.967 baris, 0 ditolak.
   - `verify_data.py`: `LULUS`.
   - `check_no_light_text.py`: bersih.
-- Commit kode terverifikasi: `d874a46a2b10d218b148a8fb864437f559f1ccaf` (`fix(data): kosongkan rules NPC v2 dan kecualikan klaim hasil (DATA-05)`) di branch `dianne/data-05-kartu-v2`. Author dan committer: Dianne. Belum di-push.
+- Commit kode terverifikasi: `d874a46a2b10d218b148a8fb864437f559f1ccaf` (`fix(data): kosongkan rules NPC v2 dan kecualikan klaim hasil (DATA-05)`) di branch `dianne/data-05-kartu-v2`. Author dan committer: Dianne. Sudah di-push, PR: [#17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17).
 
 ### Prompt asli tersanitasi
 
@@ -65,7 +65,7 @@ di-push, jadi buat commit baru di branch yang sama. Jangan push dulu.
   - `verify_data.py`: `LULUS`, lingkup all.
   - `check_no_light_text.py`: bersih. Satu temuan (pertanyaan pendek 4 kata di fixture yang sama persis dengan ucapan LIGHT) sudah diganti.
   - Pemindaian shingle NPC ad-hoc: hanya awalan format `Enter roleplay mode. You are`.
-- Commit kode terverifikasi: `cd59375767246bf0822a9abd61931566fbbc6f40` (`feat(data): kartu persona kanonik, validator v2, dan normalisasi v2 (DATA-05)`) di branch `dianne/data-05-kartu-v2`. Author dan committer: Dianne. Belum di-push.
+- Commit kode terverifikasi: `cd59375767246bf0822a9abd61931566fbbc6f40` (`feat(data): kartu persona kanonik, validator v2, dan normalisasi v2 (DATA-05)`) di branch `dianne/data-05-kartu-v2`. Author dan committer: Dianne. Sudah di-push, PR: [#17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17).
 
 ### Prompt asli tersanitasi
 
