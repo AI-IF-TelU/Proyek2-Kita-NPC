@@ -214,29 +214,49 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(float(rank[0]["grounding"]), 1.0)
         self.assertEqual(float(rank[1]["grounding"]), 0.0)
         npc_turns = stats["npc_train_v1_denominator"]["loss_true_turns"]
-        npc_tok = stats["npc_train_v1_denominator"]["target_tokens"]
+        npc_tok = stats["npc_train_v1_denominator"]["target_tokens_est"]
         self.assertEqual((npc_turns, npc_tok), (2, 2 * len((LONG1 + " " + LONG2).split())))
-        cum_t, cum_k = int(rank[1]["cum_light_turns"]), int(rank[1]["cum_light_tokens"])
+        cum_t, cum_k = int(rank[1]["cum_light_turns"]), int(rank[1]["cum_light_tokens_est"])
         self.assertEqual(cum_t, 6)
         self.assertAlmostEqual(float(rank[1]["light_share_turns"]), cum_t / (cum_t + npc_turns), places=6)
-        self.assertAlmostEqual(float(rank[1]["light_share_tokens"]), cum_k / (cum_k + npc_tok), places=6)
+        self.assertAlmostEqual(float(rank[1]["light_share_tokens_est"]), cum_k / (cum_k + npc_tok), places=6)
         self.assertIn("DATA-09", stats["recompute_note"])
+        self.assertIn("estimasi", stats["token_estimate_note"])  # review Darel PR #18
+        self.assertEqual(list(rank[0]), list(S.RANK_COLUMNS))
+        self.assertTrue(all(c.endswith("_est") for c in rank[0] if "tokens" in c))
         self.assertNotIn(LONG1, fx.out["rank_path"].read_text(encoding="utf-8") + json.dumps(stats))
         first = fx.outputs()
         self.assertEqual(run_main(**fx.kwargs())[0], 0)
         self.assertEqual(fx.outputs(), first)
         self.assertEqual(fx.leftovers(), [])
 
-    def test_duplicate_with_non_member_row_counts(self):
-        # Korpus duplikat = seluruh LIGHT DATA-05, termasuk baris di luar anggota v1.0.
+    def test_duplicate_scope_is_per_split_members(self):
+        # Review Darel PR #18: duplikat dihitung per split dari anggota v1.0 saja. Teks yang sama di
+        # valid/test atau di baris non-anggota tidak boleh membuat giliran train menjadi loss:false.
         rows = light_rows()
-        rows[3] = row("light", "light:train:00003", "train", [("assistant", LONG3)])
+        rows[3] = row("light", "light:train:00003", "train", [("assistant", LONG3)])  # bukan anggota
+        rows[5] = row("light", "light:test:00000", "test",
+                      [("assistant", "Hello."), ("user", "Tell me about the mill."), ("assistant", LONG1)])
         fx = Fixture(self.d, light=rows)
         self.assertEqual(run_main(**fx.kwargs())[0], 0)
         out = {r["example_id"]: r for r in V.read_jsonl(fx.out["out_path"])}
-        self.assertNotIn("light:train:00000", out, "LONG3 duplikat -> sisa 2 target -> dibuang")
+        self.assertIn("light:train:00000", out, "LONG1/LONG3 di test/non-anggota tidak boleh menandai train")
+        self.assertEqual([m["loss"] for m in out["light:train:00000"]["messages"] if m["role"] == "assistant"],
+                         [False, True, True, True])
+        self.assertTrue(out["light:test:00000"]["messages"][-1]["loss"], "test juga tidak dipengaruhi train")
         stats = json.loads(fx.out["stats_path"].read_text(encoding="utf-8"))
-        self.assertEqual(stats["light"]["train"]["loss_false_data06_rows_in"]["duplicate"], 1)
+        for sp in ("train", "valid", "test"):
+            self.assertEqual(stats["light"][sp]["loss_false_data06_rows_in"]["duplicate"], 0, sp)
+
+    def test_duplicate_within_train_still_marked(self):
+        rows = light_rows()
+        extra = [("user", "And then?"), ("assistant", LONG3)]  # LONG3 juga ada di train 0
+        rows[1] = row("light", "light:train:00001", "train",
+                      [(m["role"], m["content"]) for m in rows[1]["messages"][1:]] + extra)
+        fx = Fixture(self.d, light=rows)
+        self.assertEqual(run_main(**fx.kwargs())[0], 0)
+        stats = json.loads(fx.out["stats_path"].read_text(encoding="utf-8"))
+        self.assertEqual(stats["light"]["train"]["loss_false_data06_rows_in"]["duplicate"], 2)
 
     def test_rank_tie_breaks_are_deterministic(self):
         ranked = [{"example_id": e, "grounding": g, "loss_true_turns": n}
@@ -245,9 +265,9 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual([x["example_id"] for x in ranked], ["d", "c", "a", "b"])
 
     def test_best_cut(self):
-        r = [{"rank": 1, "light_share_turns": 0.1, "light_share_tokens": 0.05},
-             {"rank": 2, "light_share_turns": 0.3, "light_share_tokens": 0.2},
-             {"rank": 3, "light_share_turns": 0.35, "light_share_tokens": 0.25}]
+        r = [{"rank": 1, "light_share_turns": 0.1, "light_share_tokens_est": 0.05},
+             {"rank": 2, "light_share_turns": 0.3, "light_share_tokens_est": 0.2},
+             {"rank": 3, "light_share_turns": 0.35, "light_share_tokens_est": 0.25}]
         self.assertEqual(S.best_cut(r), 2)
         self.assertEqual(S.best_cut(r[2:]), 0)
 
