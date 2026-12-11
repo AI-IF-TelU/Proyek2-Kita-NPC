@@ -8,11 +8,33 @@ Baseline 5 Desember 2026. Periksa sumber, versi, dan izin penggunaan data.
 | DATA-02 | Selesai | [Laporan normalisasi](../../data/audit/DATA-02-normalisasi.md) · [statistik](../../data/audit/DATA-02-stats.json) · commit `0b9cbfc`, `5046d80` · [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) ditinjau Darel dan di-merge ke `main` (`0629d73`) · perbaikan atomik dari review akhir: commit `f5c4e8c` · [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4) | Catatan untuk Darel, Yasser, Debby, dan DATA-03 ada di laporan. |
 | DATA-03 | Selesai | [Laporan split](../../data/audit/DATA-03-split.md) · [manifest](../../data/audit/DATA-03-manifest.json) · [statistik](../../data/audit/DATA-03-stats.json) · commit `5822600` · revisi audit lengkap K4/K5 atas review Darel: commit `f703990` · [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4) di-merge ke `main` (`fbfd17d`) | Semua target tercapai tepat. Audit lengkap menunjukkan 0 overlap antarsplit, dan ada 1 pasangan dialog mirip di dalam valid yang dilaporkan. Revisi tokenizer Qwen perlu dicocokkan Darel dengan ML-01. Penguncian dan serah terima di DATA-04. |
 | DATA-04 | Siap ditinjau | [Serah terima](../../data/audit/DATA-04-serah-terima.md) · [lock `data-v1.0`](../../data/audit/data-v1.0.lock.json) · commit `5513272` di branch `dianne/data-04-kunci` · [PR #5](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/5) · Revisi 1 atas review Darel di PR #5: lock `760a41d7…`, **kandidat rilis** `5c9ccbc45a00f6d034b8a400364359cd288e7dd3`. Commit rilis resmi (merge PR #5 di `main`) dicatat di sini saat DATA-04 ditutup. | Menunggu konfirmasi Darel (paket train/valid, `verify_data.py --scope darel` di mesin GPU) dan Yasser (paket test, `--scope yasser`). Langkah Linux/Colab belum diuji. |
-| DATA-05 | Siap ditinjau | [Laporan v2](../../data/audit/DATA-05-normalisasi-v2.md) · [statistik](../../data/audit/DATA-05-stats.json) · [kartu contoh](../../data/audit/DATA-05-kartu-contoh.json) · commit `cd59375` di branch `dianne/data-05-kartu-v2` (belum di-push) | Menunggu konfirmasi bentuk kartu dari Yasser (QA-05) dan cek Dianne atas 15 contoh rules. |
+| DATA-05 | Siap ditinjau | [Laporan v2](../../data/audit/DATA-05-normalisasi-v2.md) · [statistik](../../data/audit/DATA-05-stats.json) · [kartu contoh](../../data/audit/DATA-05-kartu-contoh.json) · commit `cd59375`, revisi rules (lihat riwayat) di branch `dianne/data-05-kartu-v2` (belum di-push) | Menunggu konfirmasi bentuk kartu dari Yasser (QA-05) dan keputusan Dianne atas satu butir rules (`light:test:01024`). |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-11 · DATA-05 · Revisi 1: rules setelah cek sampel Dianne
+
+- **Masukan:** cek Dianne atas 15 contoh rules dari commit `cd59375`:
+  - NPC: 0 dari 8 merupakan aturan eksplisit; semuanya kalimat deskripsi "Though/While/Despite …".
+  - LIGHT: 6 dari 7 tepat; `light:test:01106` adalah klaim hasil, bukan perilaku.
+- **Perubahan:**
+  - `normalize_v2.py`: rules NPC v2 dikosongkan, dan semua kalimat bio tetap di persona (arahan: kosongkan bila tidak ada aturan eksplisit). Klaim hasil (`win`, `succeed`, `prevail`) dikecualikan dari rules LIGHT.
+  - Tes disesuaikan dan ditambah satu kasus klaim hasil.
+- **Hasil:**
+  - Rules NPC: 14 baris → 0. Rules LIGHT: 286 baris → 266.
+  - Angka lain tidak berubah (`loss`, varian, kata target, token).
+  - SHA baru: `npc_v2` `cb483adf…`, `light` `00bf7209…`, statistik `8b03fdf3…`. Kartu contoh tetap `71bd60ea…`.
+  - Sampel cek kedua berisi 15 set rules LIGHT unik; enam di antaranya sudah dinyatakan tepat oleh Dianne. Menurut cek awal AI, `light:test:01024` meragukan (klaim ketahanan diri). Keputusan Dianne belum ada.
+- **Hasil tes:**
+  - `unittest` 191/191.
+  - Dua kali run byte-identik untuk kelima keluaran.
+  - `validate_v2.py` menerima 20.967 dari 20.967 baris.
+  - `verify_data.py` `LULUS`.
+  - `check_no_light_text.py` bersih.
+- **Commit:** belum dikomit.
+- **Langkah berikut:** keputusan Dianne untuk `light:test:01024`, lalu push dan PR (atas instruksi Dianne), lalu konfirmasi Yasser.
 
 ### 2026-12-11 · DATA-05 · Kartu persona kanonik dan normalisasi v2
 
@@ -54,7 +76,7 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
   - **Dianne → Yasser:** kartu contoh, `card_v2.py`, dan `validate_v2.py` untuk QA-05. Bentuk kartu perlu dikonfirmasi di progres Yasser.
   - **Untuk DATA-06 dan DATA-09:** catatan ada di [laporan](../../data/audit/DATA-05-normalisasi-v2.md#handoff).
 - **Commit:** `cd59375767246bf0822a9abd61931566fbbc6f40` (`feat(data): kartu persona kanonik, validator v2, dan normalisasi v2 (DATA-05)`) di branch `dianne/data-05-kartu-v2`. Author dan committer: Dianne. Belum di-push.
-- **Langkah berikut:** Dianne mengecek 15 contoh rules sebelum PR, lalu push, PR, dan konfirmasi Yasser. Setelah itu DATA-06.
+- **Langkah berikut:** Dianne mengecek 15 contoh rules sebelum PR, lalu push, PR, dan konfirmasi Yasser. Setelah itu DATA-06. (Cek selesai; lihat Revisi 1.)
 
 ### 2026-12-06 · DATA-04 · Revisi 1: daftar artefak wajib dan checkout bersih (review Darel di PR #5)
 

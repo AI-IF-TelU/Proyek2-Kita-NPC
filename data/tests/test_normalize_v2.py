@@ -164,10 +164,10 @@ class Loss(unittest.TestCase):
 
     def test_placeholder_turn_is_context(self):
         turns, _, reasons = N.convert_turns("npc_v2", [
-            {"role": "user", "content": "I am [Player Name]."},
+            {"role": "user", "content": "Zq calls, [Player Name] here."},
             {"role": "assistant", "content": "Welcome, [player name]."}, {"role": "user", "content": "Hi."},
             {"role": "assistant", "content": "Good to see you."}])
-        self.assertEqual(turns[0]["content"], "I am [Player Name].")
+        self.assertEqual(turns[0]["content"], "Zq calls, [Player Name] here.")
         self.assertEqual([m.get("loss") for m in turns], [None, False, None, True])
         self.assertEqual(dict(reasons), {"placeholder": 1})
 
@@ -188,7 +188,7 @@ class Rules(unittest.TestCase):
         for s in ("Her courage never fades.", "I can never swim.", "He never knew his uncle.",
                   "Music has always been part of her.", "He is always ready to help.", "They will never catch me.",
                   "Never resting, he walks.", "Honor always comes first.", "I will never know rest.",
-                  "Do you always lie?", "Tovin's dog always follows him."):
+                  "Do you always lie?", "Tovin's dog always follows him.", "I always win at cards."):
             self.assertFalse(N.is_rule(s, {"Tovin"}), s)
 
 
@@ -224,7 +224,9 @@ class Card(unittest.TestCase):
         self.assertTrue(card.startswith("You are Zorvak, a gruff ferryman."))
         for junk in ("Enter roleplay mode", "Roleplaying Instructions", "Sample Question", "Because."):
             self.assertNotIn(junk, card)
-        self.assertEqual(fields["rules"], ["Zorvak never ferries anyone after midnight."])
+        # Rules NPC v2 dikosongkan; kalimat kebiasaan tetap di persona.
+        self.assertNotIn("rules", fields)
+        self.assertIn("Zorvak never ferries anyone after midnight.", fields["persona"])
         self.assertIn("His courage never fades.", fields["persona"])
         self.assertIn("Current mood: Wary.", fields["persona"])
         self.assertEqual(fields["knowledge"], "He owns a cracked green lantern.")

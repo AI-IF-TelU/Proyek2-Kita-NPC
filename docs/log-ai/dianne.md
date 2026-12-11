@@ -2,6 +2,42 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Dianne.
 
+## 2026-12-11 · DATA-05 · Revisi rules setelah cek sampel
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code), model Claude Opus 5.5
+- Tindakan AI yang benar-benar dilakukan:
+  - Mengosongkan rules NPC v2 dan menambahkan pengecualian klaim hasil pada rules LIGHT.
+  - Menyesuaikan tes, menjalankan ulang skrip dan semua pemeriksaan, lalu memperbarui laporan, progres, dan log.
+  - Melakukan cek awal atas sampel rules kedua.
+- File repo yang diubah:
+  - `data/scripts/normalize_v2.py`: `npc_parts` tidak lagi mengekstrak rules; `NOT_VERB` ditambah `win`/`succeed`/`prevail`; fungsi `name_tokens` yang tidak terpakai dihapus.
+  - `data/tests/test_normalize_v2.py`: tes kartu NPC tanpa rules dan kasus klaim hasil. Satu fixture placeholder diganti karena sama dengan giliran pemain NPC v2 (pemindaian shingle).
+  - `docs/log-ai/dianne.md`: entri DATA-05 sebelumnya mengutip ucapan LIGHT 4 kata (temuan `check_no_light_text.py`); kutipan diganti deskripsi.
+  - `data/audit/DATA-05-stats.json`, `DATA-05-normalisasi-v2.md`: angka dan bagian rules diperbarui.
+- Tes yang dijalankan:
+  - `unittest`: 191 tes OK.
+  - `normalize_v2.py` dua kali: exit 0, dan kelima keluaran byte-identik.
+  - `validate_v2.py`: 20.967 baris, 0 ditolak.
+  - `verify_data.py`: `LULUS`.
+  - `check_no_light_text.py`: bersih.
+- Commit kode terverifikasi: **Belum dikomit**.
+
+### Prompt asli tersanitasi
+
+```text
+Hasil cek 15 contoh rules:
+- LIGHT: 6 dari 7 tepat, pertahankan. (light:test:01106 "[DISANITASI: kutipan
+  teks LIGHT 5 kata]" adalah klaim hasil, bukan perilaku; kalau mudah, kecualikan kalimat
+  tentang hasil/kemenangan, kalau tidak, biarkan.)
+- NPC: 8 contoh semuanya kalimat deskripsi panjang (pola "Though/While/Despite
+  ..."), bukan aturan eksplisit. Untuk NPC v2, kosongkan rules dan biarkan
+  kalimat itu tetap di persona (arahan: kosongkan bila tidak ada aturan eksplisit).
+Jalankan ulang normalize_v2 (2x, byte-identik), validator, tes, dan
+check_no_light_text. Perbarui statistik, laporan, progres, dan log AI. Belum
+di-push, jadi buat commit baru di branch yang sama. Jangan push dulu.
+```
+
 ## 2026-12-11 · DATA-05 · Kartu persona kanonik, validator v2, dan normalisasi v2
 
 - Anggota aktif dan peran: Dianne, Data Engineer
@@ -27,7 +63,7 @@ Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau meng
   - Run pertama pada data asli exit 1 (`light: 15 baris tanpa giliran loss:true`) tanpa mengubah berkas. Perilaku ini lalu diubah menjadi membuang baris tersebut dengan pengaman untuk anggota valid/test v1.0.
   - `validate_v2.py`: 20.967 baris, 0 ditolak.
   - `verify_data.py`: `LULUS`, lingkup all.
-  - `check_no_light_text.py`: bersih. Satu temuan "What do you sell?" di fixture sudah diganti.
+  - `check_no_light_text.py`: bersih. Satu temuan (pertanyaan pendek 4 kata di fixture yang sama persis dengan ucapan LIGHT) sudah diganti.
   - Pemindaian shingle NPC ad-hoc: hanya awalan format `Enter roleplay mode. You are`.
 - Commit kode terverifikasi: `cd59375767246bf0822a9abd61931566fbbc6f40` (`feat(data): kartu persona kanonik, validator v2, dan normalisasi v2 (DATA-05)`) di branch `dianne/data-05-kartu-v2`. Author dan committer: Dianne. Belum di-push.
 
