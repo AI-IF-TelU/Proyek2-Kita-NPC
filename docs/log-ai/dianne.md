@@ -2,6 +2,55 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Dianne.
 
+## 2026-12-11 · DATA-08 · Tahap skrip: generator, filter, render, dan K7
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code), model Claude Opus 5.5
+- Tindakan AI yang benar-benar dilakukan:
+  - Memperbarui `main` dan membuat branch `dianne/data-08-kepatuhan`.
+  - Memeriksa secara read-only keberadaan dev set QA-05 (belum ada), format `cases.jsonl`, dan penyebut batas 15%.
+  - Menyusun rencana, yang disetujui Dianne. Dianne lalu menambahkan perubahan pada daftar `out_of_character`.
+  - Menulis skrip dan tes, menjalankan semua pemeriksaan, dan menulis laporan, progres, serta log.
+- File repo yang diubah:
+  - `data/scripts/synth_spec.py` (baru): daftar karangan, 560 persona kombinatorik, kategori 50/20/30, prompt generator, dan hash spec/prompt.
+  - `data/scripts/synth_generate.py` (baru): generasi Qwen @ `cdbee75f…` dari cache lokal, batch ber-seed, `.partial` + `--resume`, `--dry-run`, dan manifest run.
+  - `data/scripts/synth_filter.py` (baru): filter tujuh alasan, seleksi 50/20/30 dengan batas 2.288 giliran, render kartu v2, audit K7, cek 2.048 token, statistik, sampel, dan tulis atomik.
+  - `data/scripts/synth_k7.py` (baru): entitas kartu QA-01 EN/ID dan dev set, kecocokan persis, serta Jaccard bigram semua pasangan.
+  - `data/scripts/validate_v2.py`: sumber `synthetic` dan `provenance.generation`.
+  - `data/tests/test_synth.py` (baru, 38 tes) dan `data/tests/test_validate_v2.py` (5 tes baru).
+  - `data/audit/DATA-08-kepatuhan.md` (baru) dan `data/.gitignore` (`synth_raw/`).
+- Tes yang dijalankan:
+  - `unittest`: 255 tes OK.
+  - Tes validator baru pada `validate_v2.py` lama: `FAILED (failures=2)`.
+  - Dry-run dua kali: byte-identik.
+  - Uji pipa raw palsu dua kali: byte-identik, `validate_v2` 400/400, dan K7 0.
+  - `verify_data.py`: `LULUS`.
+  - `check_no_light_text.py`: bersih.
+- Commit kode terverifikasi: `c9cfabcdcde3fce5630e18cd42db7eb2e8710835` (`feat(data): skrip generator, filter, dan K7 data kepatuhan (DATA-08)`) di branch `dianne/data-08-kepatuhan`. Author dan committer: Dianne. Belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+Saya Dianne, Data Engineer. Kerjakan DATA-08 sesuai checklist dan
+ARAHAN-DATA-V2.md bagian 5. PR #17 dan #18 sudah di-merge: perbarui main lalu
+buat branch dari main. Tahap ini: skrip dan prompt generator untuk dijalankan
+Darel di PC GPU, filter otomatis, render ke kartu v2, dan audit K7. Cek apakah
+dev set QA-05 sudah ada; kalau belum, K7 terhadap cases.jsonl dulu dan catat
+dev set sebagai penghambat. Batas 15% dihitung sementara terhadap NPC train
+ditambah LIGHT potongan k=829 dari DATA-06; hitungan final di DATA-09. Terapkan
+pelajaran review sebelumnya. Buat rencana dulu.
+```
+
+```text
+Satu perubahan pada rencana: daftar out_of_character di synth_filter.py jangan
+pakai kata tunggal "assistant" atau "developer" (NPC bisa sah mengucapkannya
+saat menolak in-character, misalnya "I am no assistant of yours"). Pakai frasa
+pengakuan diri seperti "as an ai", "i am an ai", "language model",
+"ai assistant", "virtual assistant", "chatbot", "openai", "qwen". Tambahkan tes
+bahwa penolakan in-character yang memuat "assistant" tidak terbuang. Kalau sudah
+terlanjur ditulis, perbaiki sebelum commit.
+```
+
 ## 2026-12-11 · DATA-06 · Revisi 1 atas review Darel di PR #18
 
 - Anggota aktif dan peran: Dianne, Data Engineer
