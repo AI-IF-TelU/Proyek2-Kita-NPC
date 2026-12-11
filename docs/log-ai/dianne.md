@@ -2,6 +2,108 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Dianne.
 
+## 2026-12-11 · DATA-06 · Revisi 1 atas review Darel di PR #18
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code), model Claude Opus 5.5
+- Tindakan AI yang benar-benar dilakukan:
+  - Menghitung dampak secara read-only, lalu bertanya ke Dianne soal cakupan duplikat valid/test. Dianne memilih per split.
+  - Menyusun rencana, yang disetujui Dianne.
+  - Menulis tes regresi lebih dulu dan menjalankannya pada kode `ca39435`, di mana tes itu gagal.
+  - Memperbaiki kode, menjalankan ulang skrip dan semua pemeriksaan, lalu memperbarui laporan, statistik, peringkat, progres, dan log.
+- File repo yang diubah:
+  - `data/scripts/select_light.py`: korpus duplikat per split dari anggota v1.0; kolom dan kunci token `*_est`; `token_estimate_note`.
+  - `data/tests/test_select_light.py`: `test_duplicate_scope_is_per_split_members` (menggantikan `test_duplicate_with_non_member_row_counts`), `test_duplicate_within_train_still_marked`, dan assert kolom `*_est`.
+  - `data/audit/DATA-06-seleksi-light.md`, `DATA-06-peringkat.csv`, `DATA-06-stats.json`: angka dan label baru.
+- Tes yang dijalankan:
+  - Tes regresi pada kode lama: `FAILED (failures=1)`.
+  - Setelah perbaikan, `unittest`: 212 tes OK.
+  - `select_light.py` dua kali: byte-identik.
+  - `validate_v2.py`: 2.763 baris, 0 ditolak.
+  - `verify_data.py`: `LULUS`.
+  - `check_no_light_text.py`: bersih.
+- Commit kode terverifikasi: `c9030bee6c04ef9a322cb76dafdc5c56b081abc5` (`fix(data): duplikat per split dan porsi token sebagai estimasi (DATA-06)`) di branch `dianne/data-06-seleksi-light`. Author dan committer: Dianne. Di-push ke PR: [#18](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/18).
+
+### Prompt asli tersanitasi
+
+```text
+Saya Dianne, Data Engineer. Revisi DATA-06 atas review Darel di PR #18:
+1. Duplikat untuk seleksi train dihitung dari anggota train saja, supaya
+   valid/test tidak memengaruhi train. Tambah tes regresi untuk ini.
+2. Tandai porsi token sebagai estimasi (tanpa chat template dan mask); hitungan
+   final di DATA-09/ML-06.
+Commit fix + docs, push ke PR #18. Buat rencana dulu.
+```
+
+```text
+Jawaban pertanyaan rencana: duplikat valid/test per split, anggota v1.0.
+Setuju, termasuk kolom *_est. Lanjut.
+```
+
+## 2026-12-11 · DATA-06 · Seleksi mutu LIGHT dan penanda target
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code), model Claude Opus 5.5
+- Tindakan AI yang benar-benar dilakukan:
+  - Menyusun rencana dan menghitung perkiraan read-only, yang hanya mencetak ID dan angka.
+  - Menemukan 10 baris valid/test yang akan kehilangan semua target, lalu berhenti dan menanyakannya ke Dianne. Dianne memutuskan opening LIGHT, fallback, dan pool train.
+  - Menulis skrip dan tes, menjalankan skrip pada data asli, dan memperbaiki dua bug yang ditemukan tes.
+  - Fast-forward ke DATA-05 `b74db92` dan menjalankan ulang semua pemeriksaan.
+  - Menulis laporan, progres, dan log.
+- File repo yang diubah:
+  - `data/scripts/select_light.py` (baru): penanda `loss` LIGHT, fallback valid/test, skor grounding, peringkat, porsi per potongan, dan penulisan atomik.
+  - `data/tests/test_select_light.py` (baru): 15 tes dengan fixture sintetis.
+  - `data/audit/DATA-06-seleksi-light.md`, `DATA-06-peringkat.csv`, `DATA-06-stats.json` (baru).
+  - `data/.gitattributes`: `*.csv text eol=lf`.
+- Tes yang dijalankan:
+  - `unittest`: 211 tes OK.
+  - `select_light.py` dua kali: exit 0, dan keluaran byte-identik.
+  - `validate_v2.py`: 2.760 baris, 0 ditolak.
+  - `verify_data.py`: `LULUS`.
+  - `check_no_light_text.py`: bersih.
+- Commit kode terverifikasi: `ca3943541e059996d35b993b03eab3219a9f46f8` (`feat(data): seleksi mutu LIGHT dan penanda target (DATA-06)`) di branch `dianne/data-06-seleksi-light`. Author dan committer: Dianne. Sudah di-push, PR: [#18](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/18) ke `main`. Judul dan deskripsinya disiapkan AI, lalu PR-nya dibuat oleh Dianne.
+
+### Prompt asli tersanitasi
+
+```text
+Saya Dianne, Data Engineer. Kerjakan DATA-06 sesuai checklist dan
+ARAHAN-DATA-V2.md bagian 2–3. PR #17 (DATA-05) belum di-merge, jadi buat branch
+dari dianne/data-05-kartu-v2. Perhatikan catatan handoff DATA-05 soal giliran
+pertama LIGHT. Keanggotaan valid/test v1.0 tidak boleh berubah; jika penanda
+membuat baris valid/test tidak punya target loss:true, berhenti dan tanya aku.
+Porsi LIGHT per potongan dihitung terhadap NPC train v1.0 (1.350 baris) karena
+data DATA-08 belum ada; catat bahwa angka ini akan dihitung ulang di DATA-09.
+Terapkan pelajaran review DATA-02–05 (tulis atomik, input buruk exit 1 tanpa
+traceback, tes regresi, tanpa teks dataset di commit). Buat rencana dulu.
+```
+
+```text
+Jawaban pertanyaan rencana: giliran pertama LIGHT diberi loss:false; fallback
+target terakhir tetap true untuk valid/test; pool train LIGHT v1.0 (2.700).
+DATA-05 sudah direvisi atas review Darel (9b09f90, 42c75bd). Rebase branch
+DATA-06 ke dianne/data-05-kartu-v2 terbaru dan perbarui rencana dengan angka baru.
+Rencana disetujui, satu perubahan: PR DATA-06 nanti langsung ke base main, bukan
+PR bertumpuk ke dianne/data-05-kartu-v2. Silakan lanjut.
+```
+
+```text
+DATA-05 sudah direvisi lagi (3abf173, 298743c, b74db92). Majukan branch
+dianne/data-06-seleksi-light ke ujung terbaru dianne/data-05-kartu-v2 (cukup
+fast-forward; berkas DATA-06 yang belum di-commit harus tetap aman). Jalankan
+ulang select_light (2x byte-identik), semua tes, validate_v2, verify_data, dan
+check_no_light_text. Perbarui angka di laporan dan sampel penanda. Jangan commit dulu.
+```
+
+```text
+Angka dan sampel DATA-06 oke. Silakan buat dua commit (feat, lalu docs), lalu push
+branch dan siapkan judul serta deskripsi PR dengan base main (bukan bertumpuk).
+```
+
+```text
+PR sudah dibuat: https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/18
+Catat di progres dan log AI dalam satu commit docs, lalu push.
+```
+
 ## 2026-12-11 · DATA-05 · Revisi 3 atas review kedua Darel di PR #17
 
 - Anggota aktif dan peran: Dianne, Data Engineer
