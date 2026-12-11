@@ -10,7 +10,7 @@ Baseline 5 Desember 2026. Periksa sumber, versi, dan izin penggunaan data.
 | DATA-04 | Siap ditinjau | [Serah terima](../../data/audit/DATA-04-serah-terima.md) · [lock `data-v1.0`](../../data/audit/data-v1.0.lock.json) · commit `5513272` di branch `dianne/data-04-kunci` · [PR #5](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/5) · Revisi 1 atas review Darel di PR #5: lock `760a41d7…`, **kandidat rilis** `5c9ccbc45a00f6d034b8a400364359cd288e7dd3`. Commit rilis resmi (merge PR #5 di `main`) dicatat di sini saat DATA-04 ditutup. | Menunggu konfirmasi Darel (paket train/valid, `verify_data.py --scope darel` di mesin GPU) dan Yasser (paket test, `--scope yasser`). Langkah Linux/Colab belum diuji. |
 | DATA-05 | Siap ditinjau | [Laporan v2](../../data/audit/DATA-05-normalisasi-v2.md) · [statistik](../../data/audit/DATA-05-stats.json) · [kartu contoh](../../data/audit/DATA-05-kartu-contoh.json) · commit `cd59375`, revisi rules `d874a46`, revisi review `9b09f90`, revisi review kedua `3abf173` di branch `dianne/data-05-kartu-v2` · [PR #17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17) | Menunggu tinjauan PR #17 dan konfirmasi bentuk kartu dari Yasser (QA-05). |
 | DATA-06 | Siap ditinjau | [Laporan seleksi](../../data/audit/DATA-06-seleksi-light.md) · [peringkat](../../data/audit/DATA-06-peringkat.csv) · [statistik](../../data/audit/DATA-06-stats.json) · commit `ca39435`, revisi review `c9030be` di branch `dianne/data-06-seleksi-light` (berbasis DATA-05 `b74db92`) · [PR #18](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/18) ke `main` | Peringkat lengkap untuk Darel (ML-06). Porsi LIGHT dihitung terhadap NPC train v1.0 dan akan dihitung ulang di DATA-09. Bergantung pada merge PR #17. |
-| DATA-08 | Sedang dikerjakan | [Laporan](../../data/audit/DATA-08-kepatuhan.md) · skrip `synth_spec.py`, `synth_generate.py`, `synth_filter.py`, `synth_k7.py` · commit `c9cfabc` di branch `dianne/data-08-kepatuhan` (dari `main` `588c243`) | Penghambat: (a) Darel menjalankan `synth_generate.py` di PC GPU dan mengembalikan raw + manifest run; (b) dev set QA-05 (Yasser) belum ada, K7 sementara terhadap `cases.jsonl` saja. |
+| DATA-08 | Sedang dikerjakan | [Laporan](../../data/audit/DATA-08-kepatuhan.md) · skrip `synth_spec.py`, `synth_generate.py`, `synth_filter.py`, `synth_k7.py` · commit `c9cfabc`, docs `c6648e2` di branch `dianne/data-08-kepatuhan` (dari `main` `588c243`) · [PR #19](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/19) ke `main` | Penghambat: (a) Darel menjalankan `synth_generate.py` di PC GPU dan mengembalikan raw + manifest run; (b) dev set QA-05 (Yasser) belum ada, K7 sementara terhadap `cases.jsonl` saja. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
@@ -50,11 +50,12 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
   - `validate_v2.py` pada `processed_v2` yang ada: 20.968/20.968 dan 2.763/2.763.
   - `verify_data.py --scope all` `LULUS`.
   - `check_no_light_text.py` bersih. Dua frasa umum di fixture tes sempat cocok dengan 6-gram LIGHT, lalu kalimatnya diganti.
-- **Commit:** `c9cfabcdcde3fce5630e18cd42db7eb2e8710835` (`feat(data): skrip generator, filter, dan K7 data kepatuhan (DATA-08)`) di branch `dianne/data-08-kepatuhan`. Author dan committer: Dianne. Belum di-push.
+- **Commit:** `c9cfabcdcde3fce5630e18cd42db7eb2e8710835` (`feat(data): skrip generator, filter, dan K7 data kepatuhan (DATA-08)`) di branch `dianne/data-08-kepatuhan`. Author dan committer: Dianne. Commit docs: `c6648e2`.
+- **PR:** [#19](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/19) ke `main`, dibuat Dianne. Branch di-push dengan head `c6648e2`. Judul dan deskripsinya disiapkan AI. Pesan berisi perintah generator untuk Darel dikirim Dianne lewat WA.
 - **Handoff:**
   - **Dianne → Darel:** jalankan smoke `--limit 8`, lalu generasi penuh di PC GPU. Kembalikan `DATA-08-raw.jsonl` dan `DATA-08-raw-run.json` beserta SHA-256 lewat penyimpanan tim. Perintahnya ada di [laporan](../../data/audit/DATA-08-kepatuhan.md#generasi-untuk-darel).
   - **Dianne → Yasser:** dev set QA-05 dibutuhkan untuk K7.
-- **Langkah berikut:** push dan PR, lalu Darel menjalankan generator. Setelah raw kembali: `synth_filter.py`, cek sampel Dianne, lalu commit statistik. Status **Sedang dikerjakan**.
+- **Langkah berikut:** tinjauan PR #19, lalu Darel menjalankan generator. Setelah raw kembali: `synth_filter.py`, cek sampel Dianne, lalu commit statistik. Status **Sedang dikerjakan**.
 
 ### 2026-12-11 · DATA-06 · Revisi 1: review Darel di PR #18
 
