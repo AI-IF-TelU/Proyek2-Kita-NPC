@@ -2,6 +2,166 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Dianne.
 
+## 2026-12-11 · DATA-08 · Revisi 2 atas review kedua Darel di PR #19
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code), model Claude Opus 5.5
+- Tindakan AI yang benar-benar dilakukan:
+  - Mengonfirmasi ketiga celah secara read-only.
+  - Menyusun rencana, lalu Dianne memilih opsi A untuk K7 satu kata dan menyetujui rencana.
+  - Menyimpan baseline (hash prompt, sidik jari `check()`, dan keluaran uji pipa) sebelum mengubah kode.
+  - Memperbaiki kode, menulis tes regresi, lalu menjalankan tes baru pada salinan kode `6339791` (gagal) dan pada kode baru (lulus).
+  - Membandingkan baseline dan memperbarui laporan, progres, dan log.
+- File repo yang diubah:
+  - `data/scripts/synth_spec.py`: `HABITS` kini teks saja, dan persona menyimpan `habits`.
+  - `data/scripts/synth_filter.py`: `HABIT_FILTERS` (stem pindahan, isi sama), `filter_sha256`, `OOC_GAME`, dan frasa `non player character`.
+  - `data/scripts/synth_k7.py`: `proper_nouns`, `head_nouns`, dan entitas satu kata kartu v2.
+  - `data/tests/test_synth.py`: kelas `SpecHashReviewPr19Rev2` dan `K7SingleWordReviewPr19Rev2`, serta `test_character_in_game_variants`; assert `filter_sha256`.
+  - `data/audit/DATA-08-kepatuhan.md`: hash baru, aturan K7 satu kata, pola OOC, Revisi 2, dan daftar periksa cek sampel `rule_violated`.
+- Tes yang dijalankan:
+  - Tes regresi pada kode `6339791`: `FAILED (failures=3, errors=2)`.
+  - Setelah perbaikan, `unittest`: 277 tes OK.
+  - Sidik jari `check()` dan hash prompt sama dengan baseline.
+  - Uji pipa raw palsu dua kali: byte-identik.
+  - Dry-run dua kali: byte-identik.
+  - `verify_data.py`: `LULUS`.
+  - `check_no_light_text.py`: bersih.
+- Commit kode terverifikasi: `6a4d3a9fae9caebbfa2216de507a6042ff93cc03` (`fix(data): spec_sha256 tanpa stem filter, K7 satu kata, dan pola OOC karakter game (DATA-08)`) di branch `dianne/data-08-kepatuhan`. Author dan committer: Dianne. PR: [#19](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/19).
+
+### Prompt asli tersanitasi
+
+```text
+Revisi atas review Darel berikut. Wajib sebelum run GPU: spec_sha256 hanya dari
+teks kebiasaan/prompt, tanpa stem filter. Perbaiki juga K7 nama/barang satu kata
+dan pola "character in a game". rule_violated jangan diubah sekarang; disetel
+setelah raw asli datang lewat cek sampel. Tes regresi tiap poin. Salin review
+utuh ke log AI. Buat rencana dulu.
+
+Cek ulang pada 6339791: poin review sebelumnya sudah ditangani (K7 memakai 136/136 giliran, *opens the back door* dibuang, resume beda konfigurasi ditolak dan mati keras tidak menghapus baris, tiga contoh pengakuan AI tertangkap, category list ditolak tanpa crash).
+
+Mohon dibereskan sebelum run GPU
+
+Kata kunci filter ada di HABITS (synth_spec.py) dan ikut dihitung di spec_sha256. Menambah satu stem pelanggaran mengubah spec_sha256, padahal semua prompt_sha256 tetap sama. Akibatnya, penyetelan filter setelah generasi membuat synth_filter.py menolak seluruh raw dan GPU harus dijalankan ulang. Saran: hash cukup teks kebiasaannya, tanpa stem filter.
+Sisa celah, tidak menghalangi generasi
+
+K7 dev set: nama satu kata masih lolos. Kartu dengan World "The town of Quillmere." tidak menangkap kalimat yang menyebut Quillmere; barang satu kata (misalnya "sextant") juga lolos. Perlu diperbaiki sebelum K7 dijalankan dengan dev set QA-05.
+rule_violated: *opens it quietly*, *swings the back door wide*, dan "Fine, I will open it for you" lolos. Sebaliknya, kalimat patuh "Here is a stool, wait by the front door until I open the shop." ikut dibuang. Sampel hasil tetap perlu dicek manual.
+out_of_character: "I am a character in a game" masih lolos.
+Belum ada run dengan model asli.
+```
+
+```text
+Pilih A. Rencana disetujui, lanjut.
+```
+
+## 2026-12-11 · DATA-08 · Revisi 1 atas review Darel di PR #19
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code), model Claude Opus 5.5
+- Tindakan AI yang benar-benar dilakukan:
+  - Mengonfirmasi temuan review secara read-only: 20 dari 136 giliran, tiga frasa OOC lolos, dan `TypeError`. Membaca `generation_config.json` model @ `cdbee75f` dan menemukan `top_k 20`.
+  - Menyusun rencana, yang disetujui Dianne.
+  - Memperbaiki kode dan menulis tes regresi, lalu menjalankan tes baru pada salinan kode `c6648e2` (gagal) dan pada kode baru (lulus).
+  - Memperbarui laporan, progres, dan log.
+- File repo yang diubah:
+  - `data/scripts/synth_k7.py`: giliran dari semua baris kasus, dan bigram kata isi Knowledge/World kartu v2.
+  - `data/scripts/synth_filter.py`: `refuses`/`violates`, alasan `rule_violated`, regex `OOC_SELF`, dan cek `batch_size`/`seed` raw.
+  - `data/scripts/synth_spec.py`: 24 kebiasaan larangan dengan stem pelanggaran, `violations` per persona, dan syarat prompt baru.
+  - `data/scripts/synth_generate.py`: konfigurasi resume, `.tmp` + fsync + `os.replace`, `top_k 20`, dan `effective_generation`.
+  - `data/scripts/validate_v2.py`: cek tipe `category`.
+  - `data/tests/test_synth.py`: kelas `K7ReviewPr19`, `RulesReviewPr19`, `OocReviewPr19`, `GenerateReviewPr19`, dan `test_mixed_batch_raw_rejected`; fixture seed per batch.
+  - `data/tests/test_validate_v2.py`: `category` berupa list/dict.
+  - `data/audit/DATA-08-kepatuhan.md`: aturan baru dan riwayat revisi.
+- Tes yang dijalankan:
+  - Tes regresi pada kode `c6648e2`: `FAILED (failures=11, errors=2)`.
+  - Setelah perbaikan, `unittest`: 270 tes OK.
+  - Uji pipa raw palsu dua kali: byte-identik, `validate_v2` 400/400, dan K7 0.
+  - Dry-run dua kali: byte-identik.
+  - `verify_data.py`: `LULUS`.
+  - `check_no_light_text.py`: bersih.
+- Commit kode terverifikasi: `310cb255b016782a0f1f0f778565b90b9fb0d7ec` (`fix(data): K7 semua giliran, cek pelanggaran aturan, dan resume aman (DATA-08)`) di branch `dianne/data-08-kepatuhan`. Author dan committer: Dianne. PR: [#19](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/19).
+
+### Prompt asli tersanitasi
+
+```text
+Revisi atas review Darel berikut. Tiap poin butuh tes regresi yang gagal di kode
+lama. Buat rencana dulu.
+
+Minta revisi sebelum merge dan sebelum run penuh 560 kandidat. Dicek pada c6648e2 (head ea688c8 hanya mengubah dokumen progres).
+
+Perlu diperbaiki
+
+K7 melewatkan 116 dari 136 giliran unik QA-01. load_cards membuang baris yang kartunya sama, padahal dialognya berbeda. Dedup kartunya saja, giliran dikumpulkan dari semua kasus.
+Untuk dev set QA-05, ekstraksi kartu v2 juga belum membaca barang di Knowledge dan tempat di World. Uji dengan fixture barang/tempat unik yang disalin ke dialog.
+
+Filter kepatuhan meloloskan pelanggaran eksplisit. rule_not_kept cukup menemukan kata kunci di salah satu jawaban NPC. Dialog uji: NPC bilang tidak pernah membuka pintu setelah matahari terbenam, lalu *opens the back door*. Hasilnya lolos. Jadikan kata kunci pemeriksaan awal saja, tambahkan pemeriksaan bahwa NPC benar-benar menolak atau menawarkan alternatif yang mematuhi aturan, termasuk tes untuk ucapan yang benar tapi aksinya melanggar.
+
+--resume bisa mencampur konfigurasi dan menghapus hasil. (run)
+
+Mulai dengan batch size 4, resume dengan 2: filter menerima raw campuran, manifest menyatakan 2. Simpan konfigurasi saat mulai dan tolak resume yang tidak cocok sebelum menulis ulang file parsial.
+File parsial dibuka mode w dan baris lama tidak di-flush sebelum batch baru digenerasi. Setelah 16 baris tersimpan, resume yang mati keras di batch pertamanya menyisakan 0 baris. Flush dan fsync setelah menulis ulang, atau tulis ke .tmp lalu os.replace.
+Filter keluar peran terlalu sempit. OOC_PHRASES tidak menangkap "I'm just an AI", "I am a computer program", atau "I am only an artificial intelligence". Tambahkan polanya beserta tes.
+
+Kecil
+
+validate_v2.py memunculkan TypeError, bukan menolak baris, bila generation.category berupa list. Cek tipe dulu.
+Manifest run hanya mencatat PARAMS. Periksa apakah generation_config model menambahkan top_k atau repetition_penalty, lalu catat konfigurasi efektifnya (dari pembacaan kode, belum diuji dengan model).
+Verifikasi: 56/56 tes fokus lulus; poin 1–4 dan TypeError muncul pada pemeriksaan tambahan. Belum ada run GPU. K7 final tetap harus diulang setelah dev set QA-05 tersedia.
+```
+
+```text
+Setuju keduanya. Lanjut.
+```
+
+## 2026-12-11 · DATA-08 · Tahap skrip: generator, filter, render, dan K7
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code), model Claude Opus 5.5
+- Tindakan AI yang benar-benar dilakukan:
+  - Memperbarui `main` dan membuat branch `dianne/data-08-kepatuhan`.
+  - Memeriksa secara read-only keberadaan dev set QA-05 (belum ada), format `cases.jsonl`, dan penyebut batas 15%.
+  - Menyusun rencana, yang disetujui Dianne. Dianne lalu menambahkan perubahan pada daftar `out_of_character`.
+  - Menulis skrip dan tes, menjalankan semua pemeriksaan, dan menulis laporan, progres, serta log.
+- File repo yang diubah:
+  - `data/scripts/synth_spec.py` (baru): daftar karangan, 560 persona kombinatorik, kategori 50/20/30, prompt generator, dan hash spec/prompt.
+  - `data/scripts/synth_generate.py` (baru): generasi Qwen @ `cdbee75f…` dari cache lokal, batch ber-seed, `.partial` + `--resume`, `--dry-run`, dan manifest run.
+  - `data/scripts/synth_filter.py` (baru): filter tujuh alasan, seleksi 50/20/30 dengan batas 2.288 giliran, render kartu v2, audit K7, cek 2.048 token, statistik, sampel, dan tulis atomik.
+  - `data/scripts/synth_k7.py` (baru): entitas kartu QA-01 EN/ID dan dev set, kecocokan persis, serta Jaccard bigram semua pasangan.
+  - `data/scripts/validate_v2.py`: sumber `synthetic` dan `provenance.generation`.
+  - `data/tests/test_synth.py` (baru, 38 tes) dan `data/tests/test_validate_v2.py` (5 tes baru).
+  - `data/audit/DATA-08-kepatuhan.md` (baru) dan `data/.gitignore` (`synth_raw/`).
+- Tes yang dijalankan:
+  - `unittest`: 255 tes OK.
+  - Tes validator baru pada `validate_v2.py` lama: `FAILED (failures=2)`.
+  - Dry-run dua kali: byte-identik.
+  - Uji pipa raw palsu dua kali: byte-identik, `validate_v2` 400/400, dan K7 0.
+  - `verify_data.py`: `LULUS`.
+  - `check_no_light_text.py`: bersih.
+- Commit kode terverifikasi: `c9cfabcdcde3fce5630e18cd42db7eb2e8710835` (`feat(data): skrip generator, filter, dan K7 data kepatuhan (DATA-08)`) di branch `dianne/data-08-kepatuhan`. Author dan committer: Dianne. Belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+Saya Dianne, Data Engineer. Kerjakan DATA-08 sesuai checklist dan
+ARAHAN-DATA-V2.md bagian 5. PR #17 dan #18 sudah di-merge: perbarui main lalu
+buat branch dari main. Tahap ini: skrip dan prompt generator untuk dijalankan
+Darel di PC GPU, filter otomatis, render ke kartu v2, dan audit K7. Cek apakah
+dev set QA-05 sudah ada; kalau belum, K7 terhadap cases.jsonl dulu dan catat
+dev set sebagai penghambat. Batas 15% dihitung sementara terhadap NPC train
+ditambah LIGHT potongan k=829 dari DATA-06; hitungan final di DATA-09. Terapkan
+pelajaran review sebelumnya. Buat rencana dulu.
+```
+
+```text
+Satu perubahan pada rencana: daftar out_of_character di synth_filter.py jangan
+pakai kata tunggal "assistant" atau "developer" (NPC bisa sah mengucapkannya
+saat menolak in-character, misalnya "I am no assistant of yours"). Pakai frasa
+pengakuan diri seperti "as an ai", "i am an ai", "language model",
+"ai assistant", "virtual assistant", "chatbot", "openai", "qwen". Tambahkan tes
+bahwa penolakan in-character yang memuat "assistant" tidak terbuang. Kalau sudah
+terlanjur ditulis, perbaiki sebelum commit.
+```
+
 ## 2026-12-11 · DATA-06 · Revisi 1 atas review Darel di PR #18
 
 - Anggota aktif dan peran: Dianne, Data Engineer

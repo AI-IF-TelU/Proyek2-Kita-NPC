@@ -6,6 +6,8 @@ Skema v2 = skema v1 (validate.py) dengan perubahan berikut:
   - pesan `assistant` wajib punya `loss` (bool); `loss` pada role lain ditolak;
   - setiap baris wajib punya minimal satu `assistant` dengan `loss: true`;
   - `system` wajib kartu v2 yang bisa di-parse card_v2.parse_card, dengan varian = template_variant.
+  - DATA-08: sumber `synthetic` diterima dan wajib `provenance.generation` {prompt_sha256, seed, category};
+    sumber lain tidak boleh punya `generation`.
 Cek v1 tetap berlaku: role dan urutan, pesan kosong, pesan terakhir assistant, example_id unik.
 
     data/.venv/Scripts/python -I data/scripts/validate_v2.py data/processed_v2/*.jsonl
@@ -26,14 +28,26 @@ REQUIRED_FIELDS = {"example_id", "source", "conversation_id", "split", "language
 LANGUAGES = {"en"}
 PROVENANCE_FIELDS_V2 = PROVENANCE_FIELDS | {"template_variant", "card_source"}
 CARD_SOURCE_FIELDS = {"file", "row_index", "content_sha256"}
+SOURCES_V2 = SOURCES | {"synthetic"}
+GENERATION_FIELDS = {"prompt_sha256", "seed", "category"}
+SYNTH_CATEGORIES = {"rule_bait", "break_character", "no_bait"}
 
 
 def _index_ok(x) -> bool:
     return isinstance(x, int) and not isinstance(x, bool) and x >= 0
 
 
-def provenance_ok(prov) -> bool:
-    if not isinstance(prov, dict) or set(prov) != PROVENANCE_FIELDS_V2:
+def generation_ok(gen) -> bool:
+    return (isinstance(gen, dict) and set(gen) == GENERATION_FIELDS
+            and isinstance(gen["prompt_sha256"], str) and len(gen["prompt_sha256"]) == 64
+            and _index_ok(gen["seed"]) and isinstance(gen["category"], str) and gen["category"] in SYNTH_CATEGORIES)
+
+
+def provenance_ok(prov, source=None) -> bool:
+    expected = PROVENANCE_FIELDS_V2 | ({"generation"} if source == "synthetic" else set())
+    if not isinstance(prov, dict) or set(prov) != expected:
+        return False
+    if source == "synthetic" and not generation_ok(prov["generation"]):
         return False
     cs = prov["card_source"]
     return (all(isinstance(prov[k], str) for k in ("repo", "revision", "file", "content_sha256"))
@@ -69,13 +83,13 @@ def row_errors(row) -> list[str]:
     for k in ("example_id", "conversation_id"):
         if k in row and (not isinstance(row[k], str) or not row[k].strip()):
             errors.append(f"bad_{k}")
-    if "source" in row and (not isinstance(row["source"], str) or row["source"] not in SOURCES):
+    if "source" in row and (not isinstance(row["source"], str) or row["source"] not in SOURCES_V2):
         errors.append("bad_source")
     if "split" in row and (not isinstance(row["split"], str) or row["split"] not in SPLITS):
         errors.append("bad_split")
     if "language" in row and (not isinstance(row["language"], str) or row["language"] not in LANGUAGES):
         errors.append("bad_language")
-    prov_ok = "provenance" in row and provenance_ok(row["provenance"])
+    prov_ok = "provenance" in row and provenance_ok(row["provenance"], row.get("source"))
     if "provenance" in row and not prov_ok:
         errors.append("bad_provenance")
     if "messages" in row:
