@@ -84,6 +84,47 @@ class RowRules(unittest.TestCase):
         self.assertEqual(bad, [(2, ["duplicate_example_id"])])
 
 
+def synth_row():
+    row = good_row("synthetic:00001")
+    row.update(source="synthetic", split="train")
+    row["provenance"]["generation"] = {"prompt_sha256": "a" * 64, "seed": 20261212, "category": "rule_bait"}
+    return row
+
+
+class SyntheticRules(unittest.TestCase):
+    """DATA-08: sumber synthetic wajib provenance.generation; sumber lain tidak boleh punya."""
+
+    def test_synthetic_row_passes(self):
+        self.assertEqual(V.row_errors(synth_row()), [])
+
+    def test_synthetic_needs_generation(self):
+        row = synth_row()
+        row["provenance"].pop("generation")
+        self.assertIn("bad_provenance", V.row_errors(row))
+
+    def test_generation_types_checked(self):
+        for key, bad in (("prompt_sha256", "short"), ("prompt_sha256", None), ("seed", True), ("seed", -1),
+                         ("seed", "1"), ("category", "other")):
+            row = synth_row()
+            row["provenance"]["generation"][key] = bad
+            self.assertIn("bad_provenance", V.row_errors(row), (key, bad))
+        for bad in (["rule_bait"], {"x": 1}):  # review PR #19: tipe tak-hashable tidak boleh TypeError
+            row = synth_row()
+            row["provenance"]["generation"]["category"] = bad
+            self.assertIn("bad_provenance", V.row_errors(row))
+        row = synth_row()
+        row["provenance"]["generation"]["extra"] = 1
+        self.assertIn("bad_provenance", V.row_errors(row))
+
+    def test_other_sources_reject_generation(self):
+        row = good_row()
+        row["provenance"]["generation"] = synth_row()["provenance"]["generation"]
+        self.assertIn("bad_provenance", V.row_errors(row))
+
+    def test_unknown_source_still_rejected(self):
+        self.assertIn("bad_source", errors(lambda r: r.update(source="synthetic_v2")))
+
+
 class Cli(unittest.TestCase):
     def run_cli(self, paths):
         out = io.StringIO()
