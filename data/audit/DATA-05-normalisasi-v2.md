@@ -106,7 +106,7 @@ Rules LIGHT hanya diambil dari kebiasaan atau larangan yang jelas dan berlaku se
 - **LIGHT:** 266 baris punya rules (266 butir). Sebelum pengecualian klaim hasil, jumlahnya 286. Persona LIGHT berulang di banyak baris, sehingga kalimat uniknya jauh lebih sedikit.
 - **Sampel cek manual kedua:** 15 set rules unik LIGHT (seed `20261211`) ada di `data/samples/DATA-05-rules-sample.md` (diabaikan Git, karena berisi teks dataset). ID-nya: `light:test:00104`, `00118`, `00130`, `00145`, `00167`, `00405`, `00602`, `00831`, `01024`, `01072`, `light:train:00082`, `00231`, `00239`, `02396`, `03877`.
   - Enam ID (`00145`, `00405`, `00602`, `01072` di test, `00082` dan `03877` di train) sudah dinyatakan tepat oleh Dianne pada cek pertama.
-  - Cek awal AI untuk sisanya: berupa kebiasaan, kecuali `light:test:01024`, yang lebih mirip klaim ketahanan diri daripada perilaku. **Keputusan Dianne untuk butir ini: belum.**
+  - Cek awal AI untuk sisanya: berupa kebiasaan, kecuali `light:test:01024`, yang lebih mirip klaim ketahanan diri daripada perilaku. **Keputusan Dianne: dibiarkan sebagai rules; rules dinyatakan oke.**
 
 ## Giliran, aksi, dan `loss`
 
