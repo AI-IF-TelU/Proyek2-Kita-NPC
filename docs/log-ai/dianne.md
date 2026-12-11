@@ -2,6 +2,61 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Dianne.
 
+## 2026-12-11 · DATA-05 · Revisi 3 atas review kedua Darel di PR #17
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code), model Claude Opus 5.5
+- Tindakan AI yang benar-benar dilakukan:
+  - Menyusun rencana, yang disetujui Dianne.
+  - Memeriksa kurung berdiri sendiri di data v1 (baca saja) untuk merancang aturan ucapan vs aksi.
+  - Menulis tes regresi lebih dulu dan menjalankannya pada kode `42c75bd`; dua tes gagal dengan `AssertionError`.
+  - Memperbaiki kode sampai tes lulus.
+  - Menjalankan ulang skrip dan semua pemeriksaan.
+  - Melakukan cek awal atas sampel kurung, lalu memperbarui statistik, laporan, progres, dan log.
+  - Menyiapkan teks pengganti deskripsi PR #17.
+- File repo yang diubah:
+  - `data/scripts/normalize_v2.py`:
+    - `role_is_whole`: `npc_parts` melewati kalimat pertama hanya bila peran mencakup seluruh isinya.
+    - `paren_is_action`: kurung ucapan tidak lagi diubah menjadi aksi.
+    - Statistik `paren_standalone`, sampel kurung (`paren_sample`, diabaikan Git), dan `build` mengembalikan daftar kurung.
+  - `data/tests/test_normalize_v2.py`:
+    - kelas `ReviewPr17Kedua` (3 tes);
+    - fixture peran Zorvak dibuat utuh;
+    - Fixture menulis sampel kurung.
+  - `data/audit/DATA-05-stats.json`, `DATA-05-normalisasi-v2.md`: angka baru, aturan Knowledge dan kurung, sampel, keterbatasan, dan SHA.
+- Tes yang dijalankan:
+  - `ReviewPr17Kedua` pada kode lama: `FAILED (failures=2)`. Tes narasi memang lulus di kode lama; tes itu menjaga agar perbaikan tidak berlebihan.
+  - Setelah perbaikan, `unittest`: 196 tes OK.
+  - `normalize_v2.py` dua kali: exit 0, dan keenam keluaran byte-identik.
+  - `validate_v2.py`: 20.968 baris, 0 ditolak.
+  - `verify_data.py`: `LULUS`.
+  - `check_no_light_text.py`: bersih.
+  - Pemindaian NPC: hanya awalan format `PERSONA_PREFIX`.
+- Commit kode terverifikasi: `3abf173bcf0cc624b307fa9fbcaf6c6b6d18c756` (`fix(data): kalimat peran terpotong dan kurung ucapan (DATA-05)`) di branch `dianne/data-05-kartu-v2`. Author dan committer: Dianne. Sudah di-push, PR: [#17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17).
+
+### Prompt asli tersanitasi
+
+```text
+Revisi kedua DATA-05 atas review Darel di PR #17 (head 42c75bd): dua poin dari
+review pertama terlewat.
+1b. npc_parts: jika peran berhasil diambil, seluruh kalimat pertama dilewati,
+    padahal peran hanya bagian sebelum koma/anak kalimat (ROLE_CUT). Contoh
+    "Mira is the smith of Oakvale, who guards the north gate." kehilangan fakta
+    "guards the north gate". Lewati kalimat pertama hanya jika peran mencakup
+    seluruh isinya; jika ada sisa, masukkan kalimat utuh ke Knowledge.
+4.  _paren_standalone mengubah semua kurung di antara kalimat menjadi aksi,
+    termasuk ucapan seperti "Meet me at dawn. (If you dare.)" (247 pesan: 73 NPC,
+    174 LIGHT). Anggap kurung sebagai aksi hanya jika isinya bukan kalimat ucapan
+    (misalnya tidak diakhiri .!? atau diawali kata kerja huruf kecil seperti
+    sighs/laughs). Cek sampel kecil (kurung yang tetap vs yang diubah) di
+    data/samples dan catat hasilnya di laporan.
+Tes regresi untuk keduanya (gagal di kode lama, lulus setelah perbaikan).
+Jalankan ulang normalize_v2 (2x byte-identik), validator, semua tes,
+verify_data, check_no_light_text, lalu perbarui statistik, laporan, progres,
+log AI. Siapkan teks pengganti deskripsi PR #17 jika ada yang berubah. Satu
+commit fix + push, lalu satu commit docs + push. Buat rencana dulu.
+```
+
 ## 2026-12-11 · DATA-05 · Revisi 2 atas review Darel di PR #17
 
 - Anggota aktif dan peran: Dianne, Data Engineer
