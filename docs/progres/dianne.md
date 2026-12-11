@@ -8,10 +8,53 @@ Baseline 5 Desember 2026. Periksa sumber, versi, dan izin penggunaan data.
 | DATA-02 | Selesai | [Laporan normalisasi](../../data/audit/DATA-02-normalisasi.md) · [statistik](../../data/audit/DATA-02-stats.json) · commit `0b9cbfc`, `5046d80` · [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) ditinjau Darel dan di-merge ke `main` (`0629d73`) · perbaikan atomik dari review akhir: commit `f5c4e8c` · [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4) | Catatan untuk Darel, Yasser, Debby, dan DATA-03 ada di laporan. |
 | DATA-03 | Selesai | [Laporan split](../../data/audit/DATA-03-split.md) · [manifest](../../data/audit/DATA-03-manifest.json) · [statistik](../../data/audit/DATA-03-stats.json) · commit `5822600` · revisi audit lengkap K4/K5 atas review Darel: commit `f703990` · [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4) di-merge ke `main` (`fbfd17d`) | Semua target tercapai tepat. Audit lengkap menunjukkan 0 overlap antarsplit, dan ada 1 pasangan dialog mirip di dalam valid yang dilaporkan. Revisi tokenizer Qwen perlu dicocokkan Darel dengan ML-01. Penguncian dan serah terima di DATA-04. |
 | DATA-04 | Siap ditinjau | [Serah terima](../../data/audit/DATA-04-serah-terima.md) · [lock `data-v1.0`](../../data/audit/data-v1.0.lock.json) · commit `5513272` di branch `dianne/data-04-kunci` · [PR #5](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/5) · Revisi 1 atas review Darel di PR #5: lock `760a41d7…`, **kandidat rilis** `5c9ccbc45a00f6d034b8a400364359cd288e7dd3`. Commit rilis resmi (merge PR #5 di `main`) dicatat di sini saat DATA-04 ditutup. | Menunggu konfirmasi Darel (paket train/valid, `verify_data.py --scope darel` di mesin GPU) dan Yasser (paket test, `--scope yasser`). Langkah Linux/Colab belum diuji. |
+| DATA-05 | Siap ditinjau | [Laporan v2](../../data/audit/DATA-05-normalisasi-v2.md) · [statistik](../../data/audit/DATA-05-stats.json) · [kartu contoh](../../data/audit/DATA-05-kartu-contoh.json) · branch `dianne/data-05-kartu-v2` (belum dikomit) | Menunggu konfirmasi bentuk kartu dari Yasser (QA-05) dan cek Dianne atas 15 contoh rules. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-11 · DATA-05 · Kartu persona kanonik dan normalisasi v2
+
+- **Masukan:**
+  - keluaran DATA-02 v1.0 (`npc_v2` `92005db8…`, `light` `8c052c04…`, keduanya cocok dengan `DATA-02-stats.json`);
+  - `Generated_info.jsonl` dan parquet LIGHT pada revisi terkunci DATA-01 (checksum cocok);
+  - `DATA-03-manifest.json` untuk menjaga anggota valid/test v1.0;
+  - arahan data v2 bagian 1–2.
+- **Keluaran:**
+  - skrip baru `card_v2.py`, `validate_v2.py`, dan `normalize_v2.py`; skrip v1 dan `data-v1.0` tidak diubah;
+  - `data/processed_v2/` (diabaikan Git): 1.689 baris NPC dan 19.278 baris LIGHT, dengan 3 varian kartu, `language: en`, dan `loss` eksplisit;
+  - [laporan](../../data/audit/DATA-05-normalisasi-v2.md), [statistik](../../data/audit/DATA-05-stats.json), dan [kartu contoh](../../data/audit/DATA-05-kartu-contoh.json) untuk QA-05.
+- **Keputusan Dianne (rencana yang disetujui dan tambahan saat tinjauan):**
+  - Rules hanya diambil dari kebiasaan atau larangan yang jelas dan berlaku sekarang; kasus ragu tetap di persona.
+  - 15 contoh rules disimpan di `data/samples/` (diabaikan Git, karena laporan yang di-commit tidak boleh memuat teks dataset).
+  - Giliran dengan lebih dari 1 aksi atau aksi lebih dari 15 kata menjadi konteks (`loss: false`, `action_nonconforming`).
+  - Penanda `loss` LIGHT dan giliran pertama LIGHT diserahkan ke DATA-06.
+- **Keputusan saat pengerjaan (dicatat untuk ditinjau):**
+  - 15 baris LIGHT tanpa satu pun target layak dibuang (`no_loss_target`). Tidak ada yang anggota valid/test v1.0; skrip gagal bila hal itu terjadi.
+  - Bracket placeholder generator NPC v2 (`[player name]`, `[NPC …]`) tidak dianggap aksi. Giliran `assistant` yang memuatnya diberi `loss: false` dengan alasan `placeholder` (126 giliran).
+- **Hasil:**
+  - `loss: false` NPC: `greeting` 1.689, `placeholder` 126, `action_nonconforming` 335. LIGHT: `action_nonconforming` 145.
+  - Median kata target `loss: true`: NPC 57, LIGHT 13 (penanda LIGHT di DATA-06).
+  - 0 percakapan melebihi 2.048 token (maksimum 1.581).
+  - Varian NPC 571/583/535, LIGHT 6.278/6.519/6.481.
+- **Hasil tes:**
+  - `unittest` 191/191, termasuk 41 tes v2 baru.
+  - Dua kali run menghasilkan 5 keluaran yang byte-identik (`npc_v2` `e95a4739…`, `light` `df43fc45…`, statistik `9e39f29f…`, kartu contoh `71bd60ea…`).
+  - `validate_v2.py` menerima 20.967 dari 20.967 baris.
+  - `verify_data.py` `LULUS` untuk lingkup all.
+  - `check_no_light_text.py` bersih untuk semua berkas yang di-commit.
+  - `git check-ignore` memastikan `processed_v2/` dan `samples/` diabaikan.
+- **Temuan saat verifikasi (sudah diperbaiki dan dijaga tes):**
+  - pembulatan rasio cocok dekat yang menghilangkan transform `info_near_match`;
+  - placeholder `[player name]` yang sempat diubah menjadi aksi;
+  - `*[…]*` yang sempat menjadi `**…**`;
+  - fixture tes yang sempat memuat kalimat dataset.
+- **Handoff:**
+  - **Dianne → Yasser:** kartu contoh, `card_v2.py`, dan `validate_v2.py` untuk QA-05. Bentuk kartu perlu dikonfirmasi di progres Yasser.
+  - **Untuk DATA-06 dan DATA-09:** catatan ada di [laporan](../../data/audit/DATA-05-normalisasi-v2.md#handoff).
+- **Commit:** belum dikomit.
+- **Langkah berikut:** Dianne mengecek 15 contoh rules sebelum PR, lalu push, PR, dan konfirmasi Yasser. Setelah itu DATA-06.
 
 ### 2026-12-06 · DATA-04 · Revisi 1: daftar artefak wajib dan checkout bersih (review Darel di PR #5)
 

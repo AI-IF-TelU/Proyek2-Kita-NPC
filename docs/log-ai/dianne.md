@@ -2,6 +2,60 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Dianne.
 
+## 2026-12-11 · DATA-05 · Kartu persona kanonik, validator v2, dan normalisasi v2
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code), model Claude Opus 5.5
+- Tindakan AI yang benar-benar dilakukan:
+  - Membaca aturan repo, arahan data v2, RETRAIN-V2, dan skrip v1, lalu menyusun rencana. Rencana disetujui Dianne dengan empat tambahan.
+  - Membuat branch dari `origin/main`.
+  - Mengukur data lokal untuk merancang aturan: pola aksi, kandidat rules, nama LIGHT, dan isi bracket.
+  - Menulis skrip dan tes, lalu menjalankannya pada fixture dan data asli.
+  - Memperketat aturan rules dua kali setelah cek sampel.
+  - Memperbaiki empat temuan verifikasi: pembulatan rasio cocok dekat, placeholder `[player name]` yang diubah menjadi aksi, `*[…]*` yang menjadi `**…**`, dan fixture yang memuat kalimat dataset.
+  - Menulis laporan, progres, dan log ini.
+- File repo yang diubah:
+  - `data/scripts/card_v2.py` (baru): render dan parse kartu v2 dalam 3 varian, pemilihan varian dari hash, dan kartu contoh fiktif.
+  - `data/scripts/validate_v2.py` (baru): skema v2 (`language`, `loss`, kartu, `template_variant`, `card_source`) dan CLI dengan exit 1 tanpa traceback untuk berkas kosong, rusak, atau hilang.
+  - `data/scripts/normalize_v2.py` (baru): pemetaan `Generated_info`, ekstraksi peran/rules/knowledge, peringkasan ekstraktif, aksi `*…*`, `loss` per alasan, cek 2.048 token, statistik, dan tulis atomik memakai `atomic.py`.
+  - `data/tests/test_card_v2.py`, `test_validate_v2.py`, `test_normalize_v2.py` (baru): 41 tes dengan fixture sintetis.
+  - `data/.gitignore`: tambah `processed_v2/`.
+  - `data/audit/DATA-05-normalisasi-v2.md`, `DATA-05-stats.json`, dan `DATA-05-kartu-contoh.json` (baru).
+- Tes yang dijalankan:
+  - `data/.venv/Scripts/python -I -m unittest discover -s data/tests`: 191 tes OK. Satu tes v2 sempat gagal karena bug pembulatan rasio dan lulus setelah diperbaiki.
+  - `normalize_v2.py` dua kali: exit 0, dan kelima keluaran byte-identik.
+  - Run pertama pada data asli exit 1 (`light: 15 baris tanpa giliran loss:true`) tanpa mengubah berkas. Perilaku ini lalu diubah menjadi membuang baris tersebut dengan pengaman untuk anggota valid/test v1.0.
+  - `validate_v2.py`: 20.967 baris, 0 ditolak.
+  - `verify_data.py`: `LULUS`, lingkup all.
+  - `check_no_light_text.py`: bersih. Satu temuan "What do you sell?" di fixture sudah diganti.
+  - Pemindaian shingle NPC ad-hoc: hanya awalan format `Enter roleplay mode. You are`.
+- Commit kode terverifikasi: **Belum dikomit**.
+
+### Prompt asli tersanitasi
+
+```text
+Saya Dianne, Data Engineer. Kerjakan DATA-05 sesuai checklist dan
+ARAHAN-DATA-V2.md. Buat branch dari main terbaru (bukan dari
+dianne/data-04-tutup). data-v1.0 dan skrip v1 jangan diubah; buat skrip v2
+sebagai berkas baru. Terapkan pelajaran review DATA-02–04 (tulis atomik, input
+buruk exit 1 tanpa traceback, tes regresi). Buat rencana dulu.
+```
+
+```text
+Rencana disetujui dengan tambahan:
+1. Branch dianne/data-04-tutup tidak akan di-PR/merge, abaikan saja.
+2. Rules: hanya kalimat kebiasaan/larangan yang jelas (bukan fakta masa lalu
+   seperti "never knew his father"); kasus ragu tetap di persona. Catat jumlah
+   baris yang punya rules dan tampilkan 15 contoh acak di laporan untuk dicek.
+3. Laporkan di statistik: kata per giliran target loss:true (p10, median, p90)
+   per sumber, jumlah per varian, dan jumlah loss:false per alasan
+   (termasuk action_nonconforming).
+4. Catatan handoff di laporan: DATA-06 harus menangani baris LIGHT yang hanya
+   berisi sapaan bila giliran pertama LIGHT diberi loss:false (validator
+   menolak baris tanpa target), dan DATA-09 merender test dengan varian 1 tetap.
+Perbarui rencana, lalu lanjutkan.
+```
+
 ## 2026-12-06 · DATA-01 · Skrip audit dua sumber data
 
 - Anggota aktif dan peran: Dianne, Data Engineer
