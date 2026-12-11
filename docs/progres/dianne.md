@@ -9,10 +9,50 @@ Baseline 5 Desember 2026. Periksa sumber, versi, dan izin penggunaan data.
 | DATA-03 | Selesai | [Laporan split](../../data/audit/DATA-03-split.md) · [manifest](../../data/audit/DATA-03-manifest.json) · [statistik](../../data/audit/DATA-03-stats.json) · commit `5822600` · revisi audit lengkap K4/K5 atas review Darel: commit `f703990` · [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4) di-merge ke `main` (`fbfd17d`) | Semua target tercapai tepat. Audit lengkap menunjukkan 0 overlap antarsplit, dan ada 1 pasangan dialog mirip di dalam valid yang dilaporkan. Revisi tokenizer Qwen perlu dicocokkan Darel dengan ML-01. Penguncian dan serah terima di DATA-04. |
 | DATA-04 | Siap ditinjau | [Serah terima](../../data/audit/DATA-04-serah-terima.md) · [lock `data-v1.0`](../../data/audit/data-v1.0.lock.json) · commit `5513272` di branch `dianne/data-04-kunci` · [PR #5](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/5) · Revisi 1 atas review Darel di PR #5: lock `760a41d7…`, **kandidat rilis** `5c9ccbc45a00f6d034b8a400364359cd288e7dd3`. Commit rilis resmi (merge PR #5 di `main`) dicatat di sini saat DATA-04 ditutup. | Menunggu konfirmasi Darel (paket train/valid, `verify_data.py --scope darel` di mesin GPU) dan Yasser (paket test, `--scope yasser`). Langkah Linux/Colab belum diuji. |
 | DATA-05 | Siap ditinjau | [Laporan v2](../../data/audit/DATA-05-normalisasi-v2.md) · [statistik](../../data/audit/DATA-05-stats.json) · [kartu contoh](../../data/audit/DATA-05-kartu-contoh.json) · commit `cd59375`, revisi rules `d874a46`, revisi review `9b09f90`, revisi review kedua `3abf173` di branch `dianne/data-05-kartu-v2` · [PR #17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17) | Menunggu tinjauan PR #17 dan konfirmasi bentuk kartu dari Yasser (QA-05). |
+| DATA-06 | Siap ditinjau | [Laporan seleksi](../../data/audit/DATA-06-seleksi-light.md) · [peringkat](../../data/audit/DATA-06-peringkat.csv) · [statistik](../../data/audit/DATA-06-stats.json) · commit `ca39435` di branch `dianne/data-06-seleksi-light` (berbasis DATA-05 `b74db92`). PR ke `main` dicatat di sini setelah dibuat. | Peringkat lengkap untuk Darel (ML-06). Porsi LIGHT dihitung terhadap NPC train v1.0 dan akan dihitung ulang di DATA-09. Bergantung pada merge PR #17. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-11 · DATA-06 · Seleksi mutu LIGHT dan penanda target
+
+- **Masukan:**
+  - keluaran DATA-05 pada `b74db92` (`npc_v2` `2686c14d…`, `light` `797831c9…`, keduanya cocok dengan `DATA-05-stats.json`);
+  - `DATA-03-manifest.json` untuk anggota `data-v1.0`;
+  - tokenizer Qwen `cdbee75f…`;
+  - arahan data v2 bagian 2–3.
+- **Keputusan Dianne (rencana yang disetujui):**
+  - Giliran pertama LIGHT sebelum pesan pemain diberi `loss: false` (`greeting`), sama dengan NPC v2.
+  - Baris valid/test yang kehilangan semua target tetap dipertahankan; giliran target terakhirnya tetap `loss: true` (`loss_kept_heldout`). Cek read-only sebelum pengerjaan menemukan 10 baris seperti itu, sehingga pengerjaan berhenti untuk ditanyakan dulu sesuai instruksi.
+  - Yang diberi peringkat adalah train LIGHT v1.0. Porsi dihitung terhadap NPC train v1.0 (1.350 baris) dan akan dihitung ulang di DATA-09.
+  - PR langsung ke `main`, bukan bertumpuk.
+- **Keluaran:**
+  - skrip `select_light.py` dan tes `test_select_light.py`;
+  - `data/processed_v2/light_d06.jsonl` (diabaikan Git, 2.760 baris, `446d231a…`);
+  - [peringkat](../../data/audit/DATA-06-peringkat.csv) (`0d0cd9c0…`), [statistik](../../data/audit/DATA-06-stats.json) (`abb50fb1…`), dan [laporan](../../data/audit/DATA-06-seleksi-light.md);
+  - `data/.gitattributes` ditambah `*.csv text eol=lf`, agar SHA peringkat sama di semua OS.
+- **Hasil:**
+  - Train: 275 dialog dibuang karena punya kurang dari 3 target; 2.422 dialog diberi peringkat. Skor grounding rata-rata 0,408, median 0,4.
+  - `loss: false` train per alasan: `greeting` 2.419, `short` 817, `duplicate` 13, `punct_or_greeting` 10.
+  - Valid/test: 169 + 169, sama dengan v1.0, dengan 10 fallback.
+  - Median kata target LIGHT: 13 → 15 (train), 16 (valid), 15 (test).
+  - Batas 30% giliran tercapai pada k = 829: porsi token 12,13% dan median kata target gabungan 49.
+- **Hasil tes:**
+  - `unittest` 211/211, termasuk 15 tes baru.
+  - Dua kali run byte-identik untuk keempat keluaran.
+  - `validate_v2.py` menerima 2.760 dari 2.760 baris.
+  - `verify_data.py` `LULUS`.
+  - `check_no_light_text.py` bersih untuk semua berkas yang di-commit.
+  - `git check-ignore` memastikan keluaran JSONL dan sampel diabaikan.
+- **Temuan saat pengerjaan (sudah diperbaiki dan dijaga tes):**
+  - Gerbang awal menganggap 3 anggota train yang dibuang DATA-05 sebagai kesalahan fatal.
+  - Daftar ID train yang dibuang sempat tertimpa variabel lain, sehingga tercatat kosong.
+- **Cek manual:** sampel 10 giliran per alasan (`data/samples/DATA-06-penanda-sample.md`, seed `20261211`) dinyatakan oke oleh Dianne.
+- **Basis:** semula dikerjakan di atas DATA-05 `42c75bd`. Branch di-fast-forward ke `b74db92` sebelum commit dan semua pemeriksaan dijalankan ulang. Satu-satunya perubahan: `light:train:03255` masuk peringkat (276 → 275 dibuang).
+- **Commit:** `ca3943541e059996d35b993b03eab3219a9f46f8` (`feat(data): seleksi mutu LIGHT dan penanda target (DATA-06)`) di branch `dianne/data-06-seleksi-light`. Author dan committer: Dianne.
+- **Handoff:** Dianne → Darel (ML-06): peringkat lengkap dan statistik porsi per potongan; potongan final ditetapkan Darel. Catatan untuk DATA-09 ada di [laporan](../../data/audit/DATA-06-seleksi-light.md#handoff).
+- **Langkah berikut:** push, PR ke `main`, lalu tinjauan setelah PR #17 di-merge. Setelah itu DATA-08.
 
 ### 2026-12-11 · DATA-05 · Revisi 3: review kedua Darel di PR #17
 
