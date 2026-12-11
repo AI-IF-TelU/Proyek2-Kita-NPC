@@ -1,0 +1,234 @@
+{
+  "action_max_words": 15,
+  "card_words_target": [
+    60,
+    180
+  ],
+  "inputs": {
+    "data02_sha256": {
+      "light": "8c052c04e6c3a9487cdaeb8cc94d0b371b84da9454893208fa3fc33ff07a28d0",
+      "npc_v2": "92005db8cc4a076ccc4c34adb7021f7102c8d03675b6d957e21ecfd33f13ad7e"
+    },
+    "raw": {
+      "light_dap_exp": "71a32a9923578c08c93821aaa645d5dbe87531eb",
+      "npc_dialogue_v2": "098599c78366d56e15ba49db0b0484fc0931f302"
+    }
+  },
+  "light": {
+    "actions_converted_messages": {
+      "action_bold_to_star": 27,
+      "action_bracket_to_star": 49,
+      "action_paren_to_star": 138
+    },
+    "assistant_turns": 110466,
+    "card_words": {
+      "max": 180,
+      "median": 115,
+      "min": 67,
+      "n": 19279,
+      "p10": 91,
+      "p90": 154
+    },
+    "cards_over_180": 0,
+    "cards_under_60": 0,
+    "conversation_tokens": {
+      "max": 976,
+      "median": 401,
+      "min": 112,
+      "n": 19279,
+      "p10": 307,
+      "p90": 524
+    },
+    "loss_false_turns": {
+      "action_nonconforming": 144
+    },
+    "loss_true_turns": 110322,
+    "output": {
+      "path": "data/processed_v2/light.jsonl",
+      "sha256": "797831c91255e445e24519b34a7340fec508f583d7271696bc8f2d8ce12ff98d"
+    },
+    "paren_standalone": {
+      "converted": 138,
+      "kept_as_speech": 42
+    },
+    "rows": 19279,
+    "rows_dropped_no_target": 14,
+    "rows_dropped_no_target_ids": [
+      "light:train:09146",
+      "light:train:09776",
+      "light:train:11109",
+      "light:train:11273",
+      "light:train:11389",
+      "light:train:11476",
+      "light:train:11753",
+      "light:train:12811",
+      "light:train:14719",
+      "light:train:15927",
+      "light:train:15941",
+      "light:train:16008",
+      "light:valid:00022",
+      "light:valid:00469"
+    ],
+    "rows_in": 19293,
+    "rows_over_2048": 0,
+    "rows_over_2048_ids": [],
+    "rows_summarized": 441,
+    "rows_with_knowledge": 0,
+    "rows_with_rules": 266,
+    "rules_total": 266,
+    "splits": {
+      "test": 1965,
+      "train": 16339,
+      "valid": 975
+    },
+    "target_words": {
+      "max": 134,
+      "median": 13.0,
+      "min": 1,
+      "n": 110322,
+      "p10": 5,
+      "p90": 28
+    },
+    "template_variant": {
+      "1": 6279,
+      "2": 6519,
+      "3": 6481
+    }
+  },
+  "max_seq_len": 2048,
+  "npc_v2": {
+    "actions_converted_messages": {
+      "action_bracket_to_star": 8,
+      "action_paren_to_star": 67,
+      "action_wrapped_to_star": 22
+    },
+    "assistant_turns": 13504,
+    "card_words": {
+      "max": 185,
+      "median": 166,
+      "min": 133,
+      "n": 1689,
+      "p10": 153,
+      "p90": 177
+    },
+    "cards_over_180": 1,
+    "cards_under_60": 0,
+    "conversation_tokens": {
+      "max": 1602,
+      "median": 1066,
+      "min": 494,
+      "n": 1689,
+      "p10": 904,
+      "p90": 1245
+    },
+    "info_match": {
+      "exact": 1655,
+      "near": 34,
+      "near_min_ratio": 0.966
+    },
+    "loss_false_turns": {
+      "action_nonconforming": 335,
+      "greeting": 1689,
+      "placeholder": 126
+    },
+    "loss_true_turns": 11354,
+    "mood_available": 1689,
+    "mood_kept_after_summary": 15,
+    "output": {
+      "path": "data/processed_v2/npc_v2.jsonl",
+      "sha256": "2686c14daebd760ffa56f03d2ea431f0c6895e64adcaf4b675ca00c056b13a88"
+    },
+    "paren_standalone": {
+      "converted": 70,
+      "kept_as_speech": 6
+    },
+    "role_found": 1461,
+    "rows": 1689,
+    "rows_dropped_no_target": 0,
+    "rows_dropped_no_target_ids": [],
+    "rows_in": 1689,
+    "rows_over_2048": 0,
+    "rows_over_2048_ids": [],
+    "rows_summarized": 1687,
+    "rows_with_knowledge": 1476,
+    "rows_with_rules": 0,
+    "rules_total": 0,
+    "splits": {
+      "unassigned": 1689
+    },
+    "target_words": {
+      "max": 147,
+      "median": 57.0,
+      "min": 1,
+      "n": 11354,
+      "p10": 40,
+      "p90": 79
+    },
+    "template_variant": {
+      "1": 571,
+      "2": 583,
+      "3": 535
+    }
+  },
+  "paren_sample": {
+    "example_ids": {
+      "converted": [
+        "light:test:00952",
+        "light:train:02410",
+        "light:train:02673",
+        "light:train:07635",
+        "light:train:09647",
+        "light:train:09679",
+        "light:train:09679",
+        "light:valid:00391",
+        "npc_v2:01302",
+        "npc_v2:01302"
+      ],
+      "kept_as_speech": [
+        "light:test:00362",
+        "light:test:00471",
+        "light:test:00488",
+        "light:test:01083",
+        "light:train:03255",
+        "light:train:04319",
+        "light:train:04320",
+        "light:train:04844",
+        "light:train:07749",
+        "light:train:09679"
+      ]
+    },
+    "path": "data/samples/DATA-05-paren-sample.md (diabaikan Git)",
+    "seed": 20261211
+  },
+  "rules_sample": {
+    "example_ids": [
+      "light:test:00104",
+      "light:test:00118",
+      "light:test:00130",
+      "light:test:00145",
+      "light:test:00167",
+      "light:test:00405",
+      "light:test:00602",
+      "light:test:00831",
+      "light:test:01024",
+      "light:test:01072",
+      "light:train:00082",
+      "light:train:00231",
+      "light:train:00239",
+      "light:train:02396",
+      "light:train:03877"
+    ],
+    "path": "data/samples/DATA-05-rules-sample.md (diabaikan Git)",
+    "seed": 20261211
+  },
+  "task": "DATA-05",
+  "tokenizer": {
+    "available": true,
+    "chat_template": "render_chat() = chat_template tokenizer_config.json tanpa tools/generation prompt",
+    "note": "Darel perlu mencocokkan revisi ini dengan revisi model di ML-01; jika berbeda, hitung ulang.",
+    "repo": "Qwen/Qwen3-4B-Instruct-2507",
+    "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "tokenizer_config_json_sha256": "a62ff0a2472a0fa1b8eaabcb57c59b58afa42a22831dc141400b6e0cf2b65ce3",
+    "tokenizer_json_sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+  }
+}

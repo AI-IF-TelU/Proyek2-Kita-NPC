@@ -2,6 +2,203 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Dianne.
 
+## 2026-12-11 · DATA-05 · Revisi 3 atas review kedua Darel di PR #17
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code), model Claude Opus 5.5
+- Tindakan AI yang benar-benar dilakukan:
+  - Menyusun rencana, yang disetujui Dianne.
+  - Memeriksa kurung berdiri sendiri di data v1 (baca saja) untuk merancang aturan ucapan vs aksi.
+  - Menulis tes regresi lebih dulu dan menjalankannya pada kode `42c75bd`; dua tes gagal dengan `AssertionError`.
+  - Memperbaiki kode sampai tes lulus.
+  - Menjalankan ulang skrip dan semua pemeriksaan.
+  - Melakukan cek awal atas sampel kurung, lalu memperbarui statistik, laporan, progres, dan log.
+  - Menyiapkan teks pengganti deskripsi PR #17.
+- File repo yang diubah:
+  - `data/scripts/normalize_v2.py`:
+    - `role_is_whole`: `npc_parts` melewati kalimat pertama hanya bila peran mencakup seluruh isinya.
+    - `paren_is_action`: kurung ucapan tidak lagi diubah menjadi aksi.
+    - Statistik `paren_standalone`, sampel kurung (`paren_sample`, diabaikan Git), dan `build` mengembalikan daftar kurung.
+  - `data/tests/test_normalize_v2.py`:
+    - kelas `ReviewPr17Kedua` (3 tes);
+    - fixture peran Zorvak dibuat utuh;
+    - Fixture menulis sampel kurung.
+  - `data/audit/DATA-05-stats.json`, `DATA-05-normalisasi-v2.md`: angka baru, aturan Knowledge dan kurung, sampel, keterbatasan, dan SHA.
+- Tes yang dijalankan:
+  - `ReviewPr17Kedua` pada kode lama: `FAILED (failures=2)`. Tes narasi memang lulus di kode lama; tes itu menjaga agar perbaikan tidak berlebihan.
+  - Setelah perbaikan, `unittest`: 196 tes OK.
+  - `normalize_v2.py` dua kali: exit 0, dan keenam keluaran byte-identik.
+  - `validate_v2.py`: 20.968 baris, 0 ditolak.
+  - `verify_data.py`: `LULUS`.
+  - `check_no_light_text.py`: bersih.
+  - Pemindaian NPC: hanya awalan format `PERSONA_PREFIX`.
+- Commit kode terverifikasi: `3abf173bcf0cc624b307fa9fbcaf6c6b6d18c756` (`fix(data): kalimat peran terpotong dan kurung ucapan (DATA-05)`) di branch `dianne/data-05-kartu-v2`. Author dan committer: Dianne. Sudah di-push, PR: [#17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17).
+
+### Prompt asli tersanitasi
+
+```text
+Revisi kedua DATA-05 atas review Darel di PR #17 (head 42c75bd): dua poin dari
+review pertama terlewat.
+1b. npc_parts: jika peran berhasil diambil, seluruh kalimat pertama dilewati,
+    padahal peran hanya bagian sebelum koma/anak kalimat (ROLE_CUT). Contoh
+    "Mira is the smith of Oakvale, who guards the north gate." kehilangan fakta
+    "guards the north gate". Lewati kalimat pertama hanya jika peran mencakup
+    seluruh isinya; jika ada sisa, masukkan kalimat utuh ke Knowledge.
+4.  _paren_standalone mengubah semua kurung di antara kalimat menjadi aksi,
+    termasuk ucapan seperti "Meet me at dawn. (If you dare.)" (247 pesan: 73 NPC,
+    174 LIGHT). Anggap kurung sebagai aksi hanya jika isinya bukan kalimat ucapan
+    (misalnya tidak diakhiri .!? atau diawali kata kerja huruf kecil seperti
+    sighs/laughs). Cek sampel kecil (kurung yang tetap vs yang diubah) di
+    data/samples dan catat hasilnya di laporan.
+Tes regresi untuk keduanya (gagal di kode lama, lulus setelah perbaikan).
+Jalankan ulang normalize_v2 (2x byte-identik), validator, semua tes,
+verify_data, check_no_light_text, lalu perbarui statistik, laporan, progres,
+log AI. Siapkan teks pengganti deskripsi PR #17 jika ada yang berubah. Satu
+commit fix + push, lalu satu commit docs + push. Buat rencana dulu.
+```
+
+## 2026-12-11 · DATA-05 · Revisi 2 atas review Darel di PR #17
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code), model Claude Opus 5.5
+- Tindakan AI yang benar-benar dilakukan:
+  - Menyusun rencana, yang disetujui Dianne.
+  - Menulis dua tes regresi lebih dulu dan menjalankannya pada kode `c331b50`; keduanya gagal dengan `AssertionError`.
+  - Memperbaiki kode sampai tes lulus.
+  - Menjalankan ulang skrip dan semua pemeriksaan, cek tambahan bahwa setiap kartu ≤ 180 kata di ketiga varian, lalu memperbarui statistik, laporan, progres, dan log.
+  - Menyiapkan teks pengganti bagian Handoff di deskripsi PR #17.
+- File repo yang diubah:
+  - `data/scripts/normalize_v2.py`:
+    - `npc_parts` melewati kalimat pertama biografi hanya bila peran diambil darinya.
+    - `fit_card(parts)` meringkas sekali sampai muat di ketiga varian (`card_words_max`), tidak lagi per varian terpilih.
+  - `data/tests/test_normalize_v2.py`: kelas `ReviewPr17` (2 tes regresi) dan penyesuaian pemanggilan `fit_card`.
+  - `data/audit/DATA-05-stats.json`, `DATA-05-normalisasi-v2.md`: angka baru, aturan Knowledge dan peringkasan, serta handoff QA-05 (`parse_card` + varian 1; `validate_v2.py` tidak untuk baris QA mentah).
+- Tes yang dijalankan:
+  - `ReviewPr17` pada kode lama: `FAILED (failures=2)`.
+  - Setelah perbaikan, `unittest`: 193 tes OK.
+  - `normalize_v2.py` dua kali: exit 0, dan kelima keluaran byte-identik.
+  - `validate_v2.py`: 20.967 baris, 0 ditolak.
+  - `verify_data.py`: `LULUS`.
+  - `check_no_light_text.py`: bersih.
+  - Cek ketiga varian: 1 kartu NPC di atas 180 kata (kartu yang sudah diketahui), 0 di LIGHT.
+- Commit kode terverifikasi: `9b09f90e32761ea96e66db9345aeabf97578067d` (`fix(data): knowledge kalimat pertama dan ringkasan seragam tiga varian (DATA-05)`) di branch `dianne/data-05-kartu-v2`. Author dan committer: Dianne. Sudah di-push, PR: [#17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17).
+
+### Prompt asli tersanitasi
+
+```text
+Saya Dianne, Data Engineer. Revisi DATA-05 atas review Darel di PR #17
+(c331b50), di branch dianne/data-05-kartu-v2.
+1. normalize_v2.py ~205–220: kalimat pertama biografi NPC selalu dilewati untuk
+   Knowledge walau peran gagal diambil. Contoh: biografi satu kalimat "Her
+   silver key opens the bell tower" kehilangan fakta. Lewati kalimat itu hanya
+   jika isinya memang dipakai sebagai peran di kartu.
+2. fit_card ~126–155 meringkas per panjang varian terpilih, sehingga isi tiga
+   varian bisa berbeda (fakta hilang di varian 2 tapi ada di 1 dan 3). Ringkas
+   isi sekali dengan batas yang muat di ketiga varian, baru render.
+3. Perjelas handoff QA-05 di laporan dan deskripsi PR: untuk kasus inferensi,
+   Yasser memvalidasi kartu dengan card_v2.parse_card dan memastikan varian 1;
+   jangan jalankan validate_v2.py pada baris QA mentah (system+user saja).
+Tambah tes regresi untuk kasus 1 dan 2 (gagal di kode lama, lulus setelah
+perbaikan; termasuk cek isi ketiga varian sama). Jalankan ulang normalize_v2
+(2x byte-identik), validator, semua tes, verify_data, check_no_light_text, dan
+perbarui statistik, laporan, progres, log AI. Satu commit fix, lalu push ke
+branch yang sama dan satu commit docs. Buat rencana dulu.
+```
+
+```text
+Lanjut sesuai rencana.
+```
+
+## 2026-12-11 · DATA-05 · Revisi rules setelah cek sampel
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code), model Claude Opus 5.5
+- Tindakan AI yang benar-benar dilakukan:
+  - Mengosongkan rules NPC v2 dan menambahkan pengecualian klaim hasil pada rules LIGHT.
+  - Menyesuaikan tes, menjalankan ulang skrip dan semua pemeriksaan, lalu memperbarui laporan, progres, dan log.
+  - Melakukan cek awal atas sampel rules kedua.
+- File repo yang diubah:
+  - `data/scripts/normalize_v2.py`: `npc_parts` tidak lagi mengekstrak rules; `NOT_VERB` ditambah `win`/`succeed`/`prevail`; fungsi `name_tokens` yang tidak terpakai dihapus.
+  - `data/tests/test_normalize_v2.py`: tes kartu NPC tanpa rules dan kasus klaim hasil. Satu fixture placeholder diganti karena sama dengan giliran pemain NPC v2 (pemindaian shingle).
+  - `docs/log-ai/dianne.md`: entri DATA-05 sebelumnya mengutip ucapan LIGHT 4 kata (temuan `check_no_light_text.py`); kutipan diganti deskripsi.
+  - `data/audit/DATA-05-stats.json`, `DATA-05-normalisasi-v2.md`: angka dan bagian rules diperbarui.
+- Tes yang dijalankan:
+  - `unittest`: 191 tes OK.
+  - `normalize_v2.py` dua kali: exit 0, dan kelima keluaran byte-identik.
+  - `validate_v2.py`: 20.967 baris, 0 ditolak.
+  - `verify_data.py`: `LULUS`.
+  - `check_no_light_text.py`: bersih.
+- Commit kode terverifikasi: `d874a46a2b10d218b148a8fb864437f559f1ccaf` (`fix(data): kosongkan rules NPC v2 dan kecualikan klaim hasil (DATA-05)`) di branch `dianne/data-05-kartu-v2`. Author dan committer: Dianne. Sudah di-push, PR: [#17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17).
+
+### Prompt asli tersanitasi
+
+```text
+Hasil cek 15 contoh rules:
+- LIGHT: 6 dari 7 tepat, pertahankan. (light:test:01106 "[DISANITASI: kutipan
+  teks LIGHT 5 kata]" adalah klaim hasil, bukan perilaku; kalau mudah, kecualikan kalimat
+  tentang hasil/kemenangan, kalau tidak, biarkan.)
+- NPC: 8 contoh semuanya kalimat deskripsi panjang (pola "Though/While/Despite
+  ..."), bukan aturan eksplisit. Untuk NPC v2, kosongkan rules dan biarkan
+  kalimat itu tetap di persona (arahan: kosongkan bila tidak ada aturan eksplisit).
+Jalankan ulang normalize_v2 (2x, byte-identik), validator, tes, dan
+check_no_light_text. Perbarui statistik, laporan, progres, dan log AI. Belum
+di-push, jadi buat commit baru di branch yang sama. Jangan push dulu.
+```
+
+## 2026-12-11 · DATA-05 · Kartu persona kanonik, validator v2, dan normalisasi v2
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code), model Claude Opus 5.5
+- Tindakan AI yang benar-benar dilakukan:
+  - Membaca aturan repo, arahan data v2, RETRAIN-V2, dan skrip v1, lalu menyusun rencana. Rencana disetujui Dianne dengan empat tambahan.
+  - Membuat branch dari `origin/main`.
+  - Mengukur data lokal untuk merancang aturan: pola aksi, kandidat rules, nama LIGHT, dan isi bracket.
+  - Menulis skrip dan tes, lalu menjalankannya pada fixture dan data asli.
+  - Memperketat aturan rules dua kali setelah cek sampel.
+  - Memperbaiki empat temuan verifikasi: pembulatan rasio cocok dekat, placeholder `[player name]` yang diubah menjadi aksi, `*[…]*` yang menjadi `**…**`, dan fixture yang memuat kalimat dataset.
+  - Menulis laporan, progres, dan log ini.
+- File repo yang diubah:
+  - `data/scripts/card_v2.py` (baru): render dan parse kartu v2 dalam 3 varian, pemilihan varian dari hash, dan kartu contoh fiktif.
+  - `data/scripts/validate_v2.py` (baru): skema v2 (`language`, `loss`, kartu, `template_variant`, `card_source`) dan CLI dengan exit 1 tanpa traceback untuk berkas kosong, rusak, atau hilang.
+  - `data/scripts/normalize_v2.py` (baru): pemetaan `Generated_info`, ekstraksi peran/rules/knowledge, peringkasan ekstraktif, aksi `*…*`, `loss` per alasan, cek 2.048 token, statistik, dan tulis atomik memakai `atomic.py`.
+  - `data/tests/test_card_v2.py`, `test_validate_v2.py`, `test_normalize_v2.py` (baru): 41 tes dengan fixture sintetis.
+  - `data/.gitignore`: tambah `processed_v2/`.
+  - `data/audit/DATA-05-normalisasi-v2.md`, `DATA-05-stats.json`, dan `DATA-05-kartu-contoh.json` (baru).
+- Tes yang dijalankan:
+  - `data/.venv/Scripts/python -I -m unittest discover -s data/tests`: 191 tes OK. Satu tes v2 sempat gagal karena bug pembulatan rasio dan lulus setelah diperbaiki.
+  - `normalize_v2.py` dua kali: exit 0, dan kelima keluaran byte-identik.
+  - Run pertama pada data asli exit 1 (`light: 15 baris tanpa giliran loss:true`) tanpa mengubah berkas. Perilaku ini lalu diubah menjadi membuang baris tersebut dengan pengaman untuk anggota valid/test v1.0.
+  - `validate_v2.py`: 20.967 baris, 0 ditolak.
+  - `verify_data.py`: `LULUS`, lingkup all.
+  - `check_no_light_text.py`: bersih. Satu temuan (pertanyaan pendek 4 kata di fixture yang sama persis dengan ucapan LIGHT) sudah diganti.
+  - Pemindaian shingle NPC ad-hoc: hanya awalan format `Enter roleplay mode. You are`.
+- Commit kode terverifikasi: `cd59375767246bf0822a9abd61931566fbbc6f40` (`feat(data): kartu persona kanonik, validator v2, dan normalisasi v2 (DATA-05)`) di branch `dianne/data-05-kartu-v2`. Author dan committer: Dianne. Sudah di-push, PR: [#17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17).
+
+### Prompt asli tersanitasi
+
+```text
+Saya Dianne, Data Engineer. Kerjakan DATA-05 sesuai checklist dan
+ARAHAN-DATA-V2.md. Buat branch dari main terbaru (bukan dari
+dianne/data-04-tutup). data-v1.0 dan skrip v1 jangan diubah; buat skrip v2
+sebagai berkas baru. Terapkan pelajaran review DATA-02–04 (tulis atomik, input
+buruk exit 1 tanpa traceback, tes regresi). Buat rencana dulu.
+```
+
+```text
+Rencana disetujui dengan tambahan:
+1. Branch dianne/data-04-tutup tidak akan di-PR/merge, abaikan saja.
+2. Rules: hanya kalimat kebiasaan/larangan yang jelas (bukan fakta masa lalu
+   seperti "never knew his father"); kasus ragu tetap di persona. Catat jumlah
+   baris yang punya rules dan tampilkan 15 contoh acak di laporan untuk dicek.
+3. Laporkan di statistik: kata per giliran target loss:true (p10, median, p90)
+   per sumber, jumlah per varian, dan jumlah loss:false per alasan
+   (termasuk action_nonconforming).
+4. Catatan handoff di laporan: DATA-06 harus menangani baris LIGHT yang hanya
+   berisi sapaan bila giliran pertama LIGHT diberi loss:false (validator
+   menolak baris tanpa target), dan DATA-09 merender test dengan varian 1 tetap.
+Perbarui rencana, lalu lanjutkan.
+```
+
 ## 2026-12-06 · DATA-01 · Skrip audit dua sumber data
 
 - Anggota aktif dan peran: Dianne, Data Engineer
