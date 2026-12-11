@@ -5,7 +5,9 @@ K7 (arahan data v2 bagian 5): tidak ada nama, kebiasaan, barang, atau tempat dar
   - Jaccard bigram token >= 0,5 terhadap kartu kasus, dihitung untuk SETIAP pasangan (tanpa jalan pintas).
 Entitas yang diekstrak per kartu: nama NPC, nama pemberi barang (nama), peran, kebiasaan, barang, tempat.
 Peristiwa syarat masuk tidak termasuk daftar K7 arahan, jadi tidak dicocokkan persis (tetap ikut Jaccard
-lewat teks kartu utuh).
+lewat teks kartu utuh). Kartu v2 (dev set QA-05) berteks bebas: barang dan tempat diambil sebagai bigram
+kata isi dari Knowledge dan World (review Darel PR #19).
+Kartu di-dedup, tetapi giliran dikumpulkan dari SEMUA baris kasus (review Darel PR #19).
 
 Modul murni tanpa dependensi; dipakai DATA-08 (synth_filter.py, synth_spec.py) dan DATA-09.
 """
@@ -33,6 +35,16 @@ CASE_ID = re.compile(r"^Jawab dalam bahasa Indonesia sebagai (?P<name>[^,]+), (?
                      r"(?P<habit>[^.]+)\. Kamu mewarisi (?P<item>.+?) dari (?P<giver>[^.]+)\. Syarat masuk ke "
                      r"(?P<place>.+?): (?P<event>[^.]+)\. Tetap dalam dunia cerita\.$")
 ARTICLE = re.compile(r"^(?:the|a|an)\s+")
+SENTENCE = re.compile(r"[.!?;:]+")
+# Kata fungsi yang tidak menjadi bagian bigram kata isi (daftar tetap, tanpa dependensi).
+FUNCTION_WORDS = frozenset("""
+a about above after all also an and any are as at be been before being below between both but by can could
+did do does down during each few for from had has have having he her here hers him his how if in into is it
+its just keeps keep carries carry knows know may more most much must my near never no nor not now of off on once
+only or other our out over own same she should so some such than that the their them then there these they this
+those through to too under until up upon very was we were what when where which while who whom why will with
+would yet you your
+""".split())
 
 
 class K7Error(ValueError):
@@ -53,6 +65,16 @@ def _entity(kind: str, value: str) -> str:
     return ARTICLE.sub("", v) if kind in ("role", "item", "place") else v
 
 
+def content_bigrams(text: str) -> list[str]:
+    """Bigram dua kata isi berurutan (>= 3 huruf, bukan kata fungsi) di dalam satu kalimat."""
+    out = []
+    for sent in SENTENCE.split(text.lower()):
+        toks = TOKEN.findall(sent)
+        out += [f"{a} {b}" for a, b in zip(toks, toks[1:])
+                if len(a) >= 3 and len(b) >= 3 and a not in FUNCTION_WORDS and b not in FUNCTION_WORDS]
+    return sorted(set(out))
+
+
 def card_entities(system: str) -> dict[str, str] | None:
     """Entitas satu kartu: template QA-01 (EN/ID) atau kartu v2 (dev set QA-05). None bila tidak dikenal."""
     m = CASE_EN.match(system) or CASE_ID.match(system)
@@ -68,12 +90,15 @@ def card_entities(system: str) -> dict[str, str] | None:
         out["role"] = _entity("role", role)
     for i, r in enumerate(fields.get("rules") or []):
         out[f"habit_{i}"] = norm(r)
+    for key in ("knowledge", "world"):
+        for i, bg in enumerate(content_bigrams(fields.get(key) or "")):
+            out[f"{key}_{i}"] = bg
     return out
 
 
 def load_cards(path: Path) -> list[dict]:
     """[{id, system, entities}] dari JSONL berisi `messages[0]` system. Tipe dicek sebelum isi."""
-    cards, seen = [], set()
+    cards, by_system = [], {}
     with open(path, encoding="utf-8") as f:
         for n, line in enumerate(f, 1):
             if not line.strip():
@@ -90,12 +115,13 @@ def load_cards(path: Path) -> list[dict]:
             ents = card_entities(system)
             if ents is None:
                 raise K7Error(f"{path.name} baris {n}: format kartu tidak dikenal")
-            if system not in seen:
-                seen.add(system)
-                cards.append({"id": str(row.get("test_id") or row.get("example_id") or f"{path.name}:{n}"),
-                              "system": system, "entities": ents,
-                              "turns": [m["content"] for m in msgs[1:]
-                                        if isinstance(m, dict) and isinstance(m.get("content"), str)]})
+            turns = [m["content"] for m in msgs[1:] if isinstance(m, dict) and isinstance(m.get("content"), str)]
+            if system in by_system:  # kartu sama: giliran baris ini tetap dikumpulkan
+                by_system[system]["turns"] += turns
+                continue
+            by_system[system] = {"id": str(row.get("test_id") or row.get("example_id") or f"{path.name}:{n}"),
+                                 "system": system, "entities": ents, "turns": turns}
+            cards.append(by_system[system])
     if not cards:
         raise K7Error(f"{path.name}: tidak ada kartu")
     return cards

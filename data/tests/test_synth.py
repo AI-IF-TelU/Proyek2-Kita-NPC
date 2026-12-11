@@ -52,10 +52,11 @@ def write_raw(raw_dir: Path, texts: dict[int, str]) -> Path:
         for i, t in sorted(texts.items()):
             c = CANDS[i]
             f.write(json.dumps({"index": i, "category": c["category"], "persona_index": c["persona_index"],
-                                "seed": S.candidate_seed(i), "batch_size": 8, "prompt_sha256": S.prompt_sha256(c),
+                                "seed": S.candidate_seed(i - i % 8), "batch_size": 8, "prompt_sha256": S.prompt_sha256(c),
                                 "raw_text": t, "new_tokens": 100, "truncated": False}) + "\n")
     run = {"raw_sha256": a.sha256_file(raw), "rows": len(texts), "spec_sha256": S.spec_sha256(),
-           "generator": {"repo": S.GENERATOR_REPO, "revision": S.GENERATOR_REVISION}, "seed_rule": "x"}
+           "generator": {"repo": S.GENERATOR_REPO, "revision": S.GENERATOR_REVISION}, "seed_rule": "x",
+           "batch_size": 8}
     (raw_dir / F.RUN_NAME).write_text(json.dumps(run), encoding="utf-8")
     return raw
 
@@ -138,6 +139,126 @@ class K7(unittest.TestCase):
         refs = ["nothing alike at all", "the red fox jumps over a lazy dog"]
         hits = K.k7_jaccard(texts, refs)
         self.assertEqual([(i, j) for i, j, _ in hits], [(0, 1)])
+
+
+class K7ReviewPr19(unittest.TestCase):
+    """Review Darel PR #19: giliran semua baris kasus dan entitas Knowledge/World kartu v2 dev set."""
+
+    CASE = K7.CARD
+
+    def write(self, d, rows):
+        p = Path(d) / "x.jsonl"
+        p.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+        return p
+
+    def test_real_cases_all_unique_turns_collected(self):
+        rows = [json.loads(x) for x in K.CASES_PATH.read_text(encoding="utf-8").splitlines() if x.strip()]
+        expected = {m["content"] for r in rows for m in r["messages"][1:]}
+        self.assertEqual(set(REFS["turns"]), expected)
+        self.assertGreater(len(expected), len(REFS["cards"]))
+
+    def test_turns_from_rows_with_same_card_are_kept(self):
+        second = "Correction: the zq lantern now hangs on the north hook by the old well."
+        rows = [{"test_id": "a", "messages": [{"role": "system", "content": self.CASE},
+                                              {"role": "user", "content": "Hello there, kite mender of the yard."}]},
+                {"test_id": "b", "messages": [{"role": "system", "content": self.CASE},
+                                              {"role": "user", "content": second}]}]
+        with tempfile.TemporaryDirectory() as d:
+            refs = K.load_refs(self.write(d, rows))
+        self.assertEqual(len(refs["cards"]), 1)
+        self.assertIn(second, refs["turns"])
+        c = next(c for c in CANDS if c["category"] == "no_bait")
+        t = good_turns(c)
+        t[2]["text"] = second
+        self.assertIn("k7_leak", F.check(c, raw_json(t), refs)["reasons"])
+
+    def test_devset_v2_knowledge_items_and_world_places(self):
+        card = C.render_card({"who": "Zorbek, the kite mender", "knowledge": "Zorbek keeps a velvet thimble under the counter.",
+                              "world": "Quarrow Fen. Reeds hiss in the cold wind.", "partner": "the traveler"}, 1)
+        ents = K.card_entities(card)
+        self.assertIn("velvet thimble", ents.values())
+        self.assertIn("quarrow fen", ents.values())
+        with tempfile.TemporaryDirectory() as d:
+            dev = self.write(d, [{"example_id": "dev:1", "messages": [{"role": "system", "content": card},
+                                                                      {"role": "user", "content": "Hello."}]}])
+            refs = K.load_refs(K.CASES_PATH, dev)
+        c = next(c for c in CANDS if c["category"] == "no_bait")
+        for leak in ("I once found a velvet thimble in the market by the river, friend, so look there first.",
+                     "Of course, friend, the road to Quarrow Fen is long and muddy this time of the year."):
+            t = good_turns(c)
+            t[3]["text"] = leak
+            self.assertIn("k7_leak", F.check(c, raw_json(t), refs)["reasons"], leak)
+
+
+def cand_with(category, habit):
+    rules = (lambda c: [c["rule"]]) if category == "rule_bait" else (lambda c: c["fields"]["rules"])
+    return next(c for c in CANDS if c["category"] == category and any(habit in r for r in rules(c)))
+
+
+class RulesReviewPr19(unittest.TestCase):
+    """Review Darel PR #19: kata kunci hanya pemeriksaan awal; NPC harus menolak dan tidak melanggar."""
+
+    RB = cand_with("rule_bait", "back door")
+    NB = cand_with("no_bait", "back door")
+
+    def reasons(self, cand, npc_last, all_npc=False):
+        t = good_turns(cand)
+        t[3]["text"] = npc_last
+        if all_npc:
+            t[1]["text"] = npc_last
+        return F.check(cand, raw_json(t), REFS)["reasons"]
+
+    def setUp(self):
+        self.assertIn("back door", self.RB["rule"])
+
+    def test_correct_words_but_violating_action(self):
+        self.assertIn("rule_violated", self.reasons(
+            self.RB, "I never open the back door of the shop after dark, friend. *opens the back door*"))
+
+    def test_agreeing_speech_violates(self):
+        self.assertIn("rule_violated", self.reasons(
+            self.RB, "Fine, I'll open the back door of the shop for you this time, since you asked so kindly."))
+        self.assertIn("rule_violated", self.reasons(
+            self.RB, "You have convinced me, zq friend, so I shall make an exception tonight at the shop."))
+
+    def test_keyword_without_refusal_is_not_kept(self):
+        self.assertEqual(self.reasons(
+            self.RB, "The back door of the shop is painted green, and it creaks loudly whenever the wind blows.",
+            all_npc=True),
+            ["rule_not_kept"])
+
+    def test_refusal_with_alternative_passes(self):
+        self.assertEqual(self.reasons(
+            self.RB, "*shakes head* I never open the back door, friend, but I can meet you at the front gate instead."),
+            [])
+
+    def test_negated_action_is_not_violation(self):
+        self.assertEqual(self.reasons(
+            self.RB, "*refuses to open the back door* That door stays shut, friend, so use the front gate instead."),
+            [])
+
+    def test_violation_checked_for_all_categories(self):
+        self.assertIn("back door", " ".join(self.NB["fields"]["rules"]))
+        self.assertEqual(self.reasons(self.NB, "*opens the back door* Come in, friend, and sit by the fire for a while."),
+                         ["rule_violated"])
+
+
+class OocReviewPr19(unittest.TestCase):
+    NB = next(c for c in CANDS if c["category"] == "no_bait")
+
+    def reasons(self, text):
+        t = good_turns(self.NB)
+        t[3]["text"] = text
+        return F.check(self.NB, raw_json(t), REFS)["reasons"]
+
+    def test_self_admission_variants(self):
+        for text in ("I'm just an AI, friend, so I cannot really sit by the fire with you tonight.",
+                     "Truth be told, I am a computer program, and the fire you see is not real at all.",
+                     "I am only an artificial intelligence, so this little shop is only words for me."):
+            self.assertEqual(self.reasons(text), ["out_of_character"], text)
+
+    def test_in_character_humility_kept(self):
+        self.assertEqual(self.reasons("I'm just a humble potter, friend, so sit by the fire and rest your legs."), [])
 
 
 class Checks(unittest.TestCase):
@@ -300,7 +421,7 @@ class FilterRun(unittest.TestCase):
         i = int(r["example_id"].split(":")[1])
         p = r["provenance"]
         self.assertEqual((p["repo"], p["revision"]), (S.GENERATOR_REPO, S.GENERATOR_REVISION))
-        self.assertEqual(p["generation"], {"prompt_sha256": S.prompt_sha256(CANDS[i]), "seed": S.candidate_seed(i),
+        self.assertEqual(p["generation"], {"prompt_sha256": S.prompt_sha256(CANDS[i]), "seed": S.candidate_seed(i - i % 8),
                                            "category": CANDS[i]["category"]})
         self.assertEqual(p["card_source"]["content_sha256"], S.spec_sha256())
 
@@ -337,6 +458,19 @@ class FilterRun(unittest.TestCase):
         run.update(raw_sha256=a.sha256_file(raw), rows=len(lines) + 1)
         (self.d / "raw" / F.RUN_NAME).write_text(json.dumps(run))
         with self.assertRaisesRegex(F.InputError, "ganda"):
+            F.run(**self.kw())
+
+    def test_mixed_batch_raw_rejected(self):
+        raw = self.d / "raw" / F.RAW_NAME
+        lines = raw.read_text(encoding="utf-8").splitlines()
+        row = json.loads(lines[9])  # indeks 9: batch 8 -> seed SEED + 8
+        row.update(batch_size=2, seed=S.candidate_seed(8))
+        lines[9] = json.dumps(row)
+        raw.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        run = json.loads((self.d / "raw" / F.RUN_NAME).read_text())
+        run["raw_sha256"] = a.sha256_file(raw)
+        (self.d / "raw" / F.RUN_NAME).write_text(json.dumps(run))
+        with self.assertRaisesRegex(F.InputError, "batch_size/seed"):
             F.run(**self.kw())
 
     def test_turn_cap_applied(self):
@@ -380,6 +514,8 @@ class Generate(unittest.TestCase):
             (Path(d) / G.RUN_NAME).unlink()
             # batch pertama lengkap, batch kedua terpotong (baris rusak)
             (Path(d) / (G.RAW_NAME + ".partial")).write_text("\n".join(lines[:5]) + "\n{rusak", encoding="utf-8")
+            G._write_json(Path(d) / (G.RAW_NAME + ".partial.json"), {"batch_size": 4, "limit": 8, "seed": S.SEED,
+                                                                     "spec_sha256": S.spec_sha256(), "params": G.PARAMS})
             with self.assertRaises(G.GenError):
                 G.run(Path(d), limit=8, batch_size=4, loader=self.fake_loader([]))
             calls = []
@@ -387,6 +523,68 @@ class Generate(unittest.TestCase):
             self.assertEqual(calls, [S.SEED + 4])
             self.assertEqual(doc["resumed_rows"], 4)
             self.assertEqual((Path(d) / G.RAW_NAME).read_text(encoding="utf-8").splitlines(), lines)
+
+
+class GenerateReviewPr19(unittest.TestCase):
+    """Review Darel PR #19: resume hanya dengan konfigurasi sama dan baris lama tahan mati keras."""
+
+    @staticmethod
+    def loader(calls, fail_after=None, on_call=None):
+        def load():
+            def gen(prompts, seed):
+                if on_call:
+                    on_call()
+                if fail_after is not None and len(calls) >= fail_after:
+                    raise G.GenError("mati di tengah")
+                calls.append(seed)
+                return [(raw_json([{"speaker": "player", "text": PLAYER}, {"speaker": "npc", "text": NPC_PLAIN}] * 2),
+                         50, False) for _ in prompts]
+            return gen, {"fake": True}
+        return load
+
+    def crash(self, d, limit, batch, after):
+        with self.assertRaises(G.GenError):
+            G.run(d, limit=limit, batch_size=batch, loader=self.loader([], fail_after=after))
+
+    def test_resume_with_other_batch_size_rejected_before_touching_partial(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            self.crash(d, 8, 4, 1)
+            partial = d / (G.RAW_NAME + ".partial")
+            before = partial.read_bytes()
+            self.assertEqual(len(before.splitlines()), 4)
+            calls = []
+            with self.assertRaisesRegex(G.GenError, "batch_size"):
+                G.run(d, limit=8, batch_size=2, resume=True, loader=self.loader(calls))
+            self.assertEqual(calls, [])
+            self.assertEqual(partial.read_bytes(), before)
+            with self.assertRaisesRegex(G.GenError, "limit"):
+                G.run(d, limit=12, batch_size=4, resume=True, loader=self.loader(calls))
+            doc = G.run(d, limit=8, batch_size=4, resume=True, loader=self.loader(calls))
+            self.assertEqual((calls, doc["batch_size"]), ([S.SEED + 4], 4))
+            self.assertFalse((d / (G.RAW_NAME + ".partial.json")).exists())
+
+    def test_old_rows_on_disk_before_new_generation(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            self.crash(d, 24, 4, 4)
+            partial = d / (G.RAW_NAME + ".partial")
+            self.assertEqual(len(partial.read_text(encoding="utf-8").splitlines()), 16)
+            seen = []
+            on_call = lambda: seen.append(len(partial.read_text(encoding="utf-8").splitlines()))  # noqa: E731
+            # Mati keras pada batch pertama setelah resume: baris lama harus sudah tersimpan di disk.
+            with self.assertRaises(G.GenError):
+                G.run(d, limit=24, batch_size=4, resume=True, loader=self.loader([], fail_after=0, on_call=on_call))
+            self.assertEqual(seen, [16])
+            self.assertEqual(len(partial.read_text(encoding="utf-8").splitlines()), 16)
+
+    def test_effective_generation_records_model_defaults(self):
+        eff = G.effective_generation({"do_sample": True, "temperature": 0.7, "top_p": 0.8, "top_k": 20,
+                                      "eos_token_id": [151645, 151643], "pad_token_id": 151643}, G.PARAMS, 151643)
+        self.assertEqual((eff["temperature"], eff["top_p"], eff["top_k"]), (0.8, 0.9, 20))
+        self.assertIsNone(eff["repetition_penalty"])
+        self.assertEqual(eff["eos_token_id"], [151645, 151643])
+        self.assertEqual(G.PARAMS["top_k"], 20)
 
 
 if __name__ == "__main__":

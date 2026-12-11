@@ -108,6 +108,10 @@ class SyntheticRules(unittest.TestCase):
             row = synth_row()
             row["provenance"]["generation"][key] = bad
             self.assertIn("bad_provenance", V.row_errors(row), (key, bad))
+        for bad in (["rule_bait"], {"x": 1}):  # review PR #19: tipe tak-hashable tidak boleh TypeError
+            row = synth_row()
+            row["provenance"]["generation"]["category"] = bad
+            self.assertIn("bad_provenance", V.row_errors(row))
         row = synth_row()
         row["provenance"]["generation"]["extra"] = 1
         self.assertIn("bad_provenance", V.row_errors(row))

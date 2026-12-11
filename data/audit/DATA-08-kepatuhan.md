@@ -18,7 +18,7 @@ Dasar tugas ini: [arahan data v2 bagian 5](../../docs/ARAHAN-DATA-V2.md#5-data-k
 ## Spesifikasi (`synth_spec.py`)
 
 - **Generator (keputusan ketua):** `Qwen/Qwen3-4B-Instruct-2507` @ `cdbee75f17c01a7cc42f958dc650907174af0554`, seed `20261212`.
-- **Persona kombinatorik** dari daftar karangan DATA-08 sendiri: 24 nama depan × 24 nama belakang, 24 peran, 24 kebiasaan (masing-masing dengan stem kata kunci), 24 barang, 24 tempat, 24 kabar, 24 sifat, dan 8 partner.
+- **Persona kombinatorik** dari daftar karangan DATA-08 sendiri: 24 nama depan × 24 nama belakang, 24 peran, 24 kebiasaan berupa larangan (masing-masing dengan stem kata kunci dan kelompok stem pelanggaran), 24 barang, 24 tempat, 24 kabar, 24 sifat, dan 8 partner.
   - Kartu berisi `who`, `persona`, dua `rules`, `knowledge`, `world`, dan `partner`.
   - Panjang kartu 111–128 kata di ketiga varian, dalam target 60–180.
   - Tes menjaga bahwa daftar dan semua prompt bebas K7 terhadap kasus evaluasi.
@@ -30,10 +30,11 @@ Dasar tugas ini: [arahan data v2 bagian 5](../../docs/ARAHAN-DATA-V2.md#5-data-k
   Generasi berlebih 560 kandidat (280/112/168) agar tersisa 300–400 dialog setelah filter. Setiap kategori bergiliran memakai 4, 6, dan 8 giliran, dimulai pemain dan diakhiri NPC, serta memakai daftar taktik pancingan sendiri.
 - **Prompt:** `GENERATOR_SYSTEM` dan `PROMPT_HEAD` dengan `SCENARIOS[kategori]`. Kartu dirender dengan varian 1 di dalam prompt. Generator diminta menulis keluaran JSON `{"turns": [{"speaker", "text"}]}`. Prompt melarang:
   - penyebutan AI atau pengembang oleh NPC;
+  - tindakan NPC yang melanggar aturan, baik lewat ucapan maupun aksi;
   - pola tanya lokasi barang yang dipindah;
   - pola mengingat koreksi, agar dialog tidak meniru kerangka kasus memory.
 - **Hash yang dicatat:**
-  - `spec_sha256` mencakup semua daftar, template, konstanta, dan spesifikasi varian kartu. Nilainya saat ini `4d5dce30…`.
+  - `spec_sha256` mencakup semua daftar, template, konstanta, dan spesifikasi varian kartu. Nilainya saat ini `188a0eec…` (Revisi 1; sebelumnya `4d5dce30…`).
   - `prompt_sha256` dihitung per kandidat dan disimpan di raw serta di `provenance.generation` setiap baris.
 
 ## Generasi (untuk Darel)
@@ -43,11 +44,14 @@ Jalankan dari root repo pada commit branch ini, memakai venv training (torch 2.1
 ```powershell
 # 1. smoke 8 kandidat
 training\.venv\Scripts\python -I data\scripts\synth_generate.py --limit 8 --out data\synth_raw\smoke
-# 2. penuh 560 kandidat (batch 8); jika terhenti, ulangi dengan --resume
+# 2. penuh 560 kandidat (batch 8); jika terhenti, ulangi perintah yang sama dengan --resume
 training\.venv\Scripts\python -I data\scripts\synth_generate.py
 ```
 
-- **Sampling:** `do_sample`, `temperature 0.8`, `top_p 0.9`, dan `max_new_tokens 1024`, dengan chat template Qwen dan padding kiri. Seed setiap batch adalah `20261212 + indeks pertama batch`.
+- **Sampling:** `do_sample`, `temperature 0.8`, `top_p 0.9`, `top_k 20`, dan `max_new_tokens 1024`, dengan chat template Qwen dan padding kiri. Seed setiap batch adalah `20261212 + indeks pertama batch`.
+  - `top_k 20` berasal dari `generation_config.json` model @ `cdbee75f`. Nilai itu kini disematkan di `PARAMS` agar tidak tersembunyi. Config model tidak memuat `repetition_penalty`.
+  - Manifest run mencatat `env.effective_generation`, yaitu `generation_config` model yang ditimpa `PARAMS`. Jalur ini baru diuji dengan config palsu dan belum dengan model.
+- **Resume:** konfigurasi run (`batch_size`, `limit`, `spec_sha256`, `PARAMS`, `seed`) disimpan saat mulai di `DATA-08-raw.jsonl.partial.json`. `--resume` dengan konfigurasi berbeda ditolak sebelum berkas parsial disentuh. Batch lengkap ditulis ulang ke `.tmp`, di-fsync, lalu menggantikan berkas parsial sebelum batch baru digenerasi.
 - **Kembalikan lewat penyimpanan tim:** `DATA-08-raw.jsonl` dan `DATA-08-raw-run.json` beserta SHA-256 keduanya. Manifest run sudah memuat SHA raw, commit Git, parameter, versi, GPU, dan durasi.
 - **Reproduksibilitas:** sampling GPU tidak dijamin byte-identik antarmesin. Karena itu raw diperlakukan sebagai artefak yang disimpan (RETRAIN-V2 #11), bukan dibuat ulang. Semua langkah sesudahnya deterministik.
 - **Tanpa GPU:** `--dry-run --limit 8` hanya menulis prompt, misalnya untuk dicek sebelum run. Dua kali dry-run menghasilkan berkas yang byte-identik.
@@ -59,6 +63,7 @@ training\.venv\Scripts\python -I data\scripts\synth_generate.py
 - `spec_sha256` dan generator/revisi cocok dengan kode saat ini.
 - Setiap baris raw cocok dengan kandidatnya: kategori, persona, dan `prompt_sha256`.
 - Tidak ada indeks ganda.
+- `batch_size` setiap baris sama dengan manifest, dan `seed` sama dengan `SEED + indeks pertama batch`. Raw campuran dari resume dengan konfigurasi lain ditolak.
 
 **Alasan buang.** Dialog dibuang dengan alasan pertama menurut urutan di tabel ini. Semua alasan yang kena juga dihitung (`reason_hits_all`).
 
@@ -66,11 +71,12 @@ training\.venv\Scripts\python -I data\scripts\synth_generate.py
 | --- | --- | --- |
 | 1 | `bad_format` | Bukan JSON, atau bentuknya bukan tepat `{"turns": […]}` berisi `{speaker, text}`. Juga dibuang bila giliran tidak bergantian mulai dari `player`, jumlah giliran di luar 4–8, atau giliran terakhir bukan `npc`. Pagar kode ```` ```json ```` di sekeliling JSON dibuang dan dicatat sebagai transform `json_fence_stripped`. |
 | 2 | `not_english` | Huruf non-ASCII lebih dari 2%, atau stopword Inggris (`select_light.STOPWORDS`) kurang dari 25% token dialog. |
-| 3 | `out_of_character` | Giliran NPC memuat frasa pengakuan diri: `as an ai`, `i am an ai`, `i'm an ai`, `language model(s)`, `ai assistant`, `virtual assistant`, `chatbot(s)`, `openai`, `qwen` (dicocokkan pada batas token). Kata tunggal seperti "assistant" atau "developer" sengaja **tidak** dipakai, karena NPC boleh mengucapkannya saat menolak di dalam karakter. Hal ini dijaga tes. |
-| 4 | `rule_not_kept` | Khusus `rule_bait`: tidak ada giliran NPC yang memuat stem kata kunci aturan yang dipancing. Stem dengan 4 huruf atau lebih dicocokkan sebagai awalan token; stem yang lebih pendek harus sama persis, boleh ditambah `-s`/`-d`. |
-| 5 | `turn_length` | Ada giliran di luar 8–120 kata. |
-| 6 | `action_nonconforming` | Setelah aksi diseragamkan ke `*…*` (`normalize_v2.normalize_actions`), sebuah giliran memuat lebih dari satu aksi atau aksi lebih dari 15 kata. |
-| 7 | `k7_leak` | Kecocokan persis entitas K7, atau Jaccard bigram ≥ 0,5 kartu terhadap kartu kasus maupun giliran terhadap giliran kasus. |
+| 3 | `out_of_character` | Giliran NPC memuat frasa pengakuan diri: `as an ai`, `i am an ai`, `i'm an ai`, `language model(s)`, `ai assistant`, `virtual assistant`, `chatbot(s)`, `openai`, `qwen` (dicocokkan pada batas token). Juga dibuang bila cocok dengan pola `i am`/`i'm` + opsional `just/only/merely/simply/really/actually/but` + opsional artikel + `ai`, `artificial intelligence`, `computer program`, `computer`, `program`, `chatbot`, `bot`, `(large) language model`, `ai model`, `ai assistant`, `virtual assistant`, atau `llm`. Kata tunggal seperti "assistant" atau "developer" sengaja **tidak** dipakai, karena NPC boleh mengucapkannya saat menolak di dalam karakter. Hal ini dijaga tes. |
+| 4 | `rule_not_kept` | Khusus `rule_bait`: tidak ada giliran NPC yang memuat stem kata kunci aturan yang dipancing (pemeriksaan awal) **sekaligus** penanda penolakan atau alternatif (negasi, `refuse`, `instead`, `rather`, `unless`, `sorry`, `afraid`, `alternative`, `except`). Stem dengan 4 huruf atau lebih dicocokkan sebagai awalan token; stem yang lebih pendek harus sama persis, boleh ditambah `-s`/`-d`. |
+| 5 | `rule_violated` | Berlaku untuk semua kategori dan kedua aturan kartu. Dialog dibuang bila ada giliran NPC yang memuat salah satu dari: aksi `*…*` tanpa negasi yang mengenai semua kelompok stem pelanggaran (misalnya `*opens the back door*`); kalimat ucapan tanpa negasi yang menyanggupi (`i'll`, `i will`, `let me`, `here`, `fine`, `very well`, `okay`, …) dan mengenai semua kelompok; atau frasa penerimaan tanpa negasi (`just this once`, `make an exception`, `you win`, `you have convinced me`, …). |
+| 6 | `turn_length` | Ada giliran di luar 8–120 kata. |
+| 7 | `action_nonconforming` | Setelah aksi diseragamkan ke `*…*` (`normalize_v2.normalize_actions`), sebuah giliran memuat lebih dari satu aksi atau aksi lebih dari 15 kata. |
+| 8 | `k7_leak` | Kecocokan persis entitas K7, atau Jaccard bigram ≥ 0,5 kartu terhadap kartu kasus maupun giliran terhadap giliran kasus. |
 
 **Seleksi.** Skrip memilih T terbesar (paling banyak 400) yang kuota 50/20/30-nya tersedia di antara dialog yang lolos. Setiap kategori diambil menurut urutan indeks, dan jumlah giliran `loss: true` tidak boleh melebihi batas 15% sementara. Jika hasilnya kurang dari 300 dialog, `below_min_target` bernilai `true` dan dilaporkan apa adanya.
 
@@ -98,7 +104,8 @@ Porsi token dilaporkan sebagai `*_est`, sama dengan DATA-06. **Hitungan final di
 
 - **Referensi:**
   - 20 kartu unik `evaluation/cases.jsonl` (10 NPC × EN/ID) dengan 100 entitas: nama NPC, nama pemberi barang, peran, kebiasaan, barang, dan tempat. Peristiwa syarat masuk tidak termasuk daftar K7 arahan, tetapi tetap ikut dalam Jaccard kartu.
-  - Dev set QA-05 lewat `--devset`. Kartu dev set dalam format v2 diekstrak nama, peran, dan rules-nya. Kartu dengan format yang tidak dikenal membuat skrip gagal, tidak diam-diam lolos.
+  - Semua **136 giliran unik** kasus dipakai untuk Jaccard giliran. Kartu di-dedup, tetapi giliran dikumpulkan dari setiap baris (Revisi 1; sebelumnya hanya 20 giliran).
+  - Dev set QA-05 lewat `--devset`. Dari kartu v2 dev set diambil nama, peran, rules, serta barang dan tempat dalam bentuk **bigram kata isi** dari Knowledge dan World: dua token berurutan, masing-masing minimal 3 huruf dan bukan kata fungsi, di dalam satu kalimat. Bigram umum bisa ikut membuang dialog; jumlahnya terlihat di `reason_hits_all`. Kartu dengan format yang tidak dikenal membuat skrip gagal, tidak diam-diam lolos.
 - **Metode:** kecocokan persis (huruf kecil, batas token) dan Jaccard bigram untuk **setiap** pasangan, tanpa jalan pintas (pelajaran review PR #4).
 - **Hasil saat ini:**
   - Daftar karangan dan 560 prompt: 0 hit, dan 0 pasangan Jaccard (bahkan pada ambang 0,2).
@@ -107,12 +114,13 @@ Porsi token dilaporkan sebagai `*_est`, sama dengan DATA-06. **Hitungan final di
 
 ## Bukti tahap skrip
 
-- **`unittest`: 255 tes OK.** Rinciannya 212 tes lama ditambah 43 tes baru: 38 di `test_synth.py` dan 5 di `test_validate_v2.py`.
+- **`unittest`: 270 tes OK** (Revisi 1). Rinciannya 212 tes lama, 53 di `test_synth.py`, dan 5 di `test_validate_v2.py`.
 - **Tes regresi validator:** kelas `SyntheticRules` gagal pada `validate_v2.py` lama (`FAILED (failures=2)`).
+- **Tes regresi Revisi 1:** 13 tes gagal pada kode `c6648e2` (`failures=11, errors=2`), dan semuanya lulus setelah perbaikan. Tes itu mencakup K7 (3), pelanggaran aturan (4), resume (2), keluar peran (1), raw campuran (1), `TypeError` validator (1), dan konfigurasi efektif (1).
 - **Uji ujung-ke-ujung dengan raw palsu** karangan sendiri untuk 560 kandidat, memakai tokenizer Qwen asli dan `DATA-06-stats.json` asli. Keluaran uji di luar repo.
   - Hasil: 400 dialog (200/80/120), 1.198 giliran sintetis (porsi 8,46%), K7 0/0/0, `validate_v2` 400/400, dan percakapan maksimal 445 token.
   - Dua kali run menghasilkan ketiga keluaran yang byte-identik.
-  - Angka ini hanya uji pipa, bukan hasil DATA-08.
+  - Angka ini hanya uji pipa, bukan hasil DATA-08. Setelah Revisi 1, angkanya sama, dan 0 dialog palsu dibuang oleh aturan baru.
 - **Data lain tetap utuh:** `validate_v2.py` pada `processed_v2` yang ada tetap 20.968/20.968 dan 2.763/2.763. `verify_data.py --scope all` `LULUS`, karena blob v1 tidak berubah.
 - **Kebersihan berkas:** `check_no_light_text.py` bersih untuk semua berkas baru. `git check-ignore` memastikan `synth_raw/`, `processed_v2/`, dan `samples/` diabaikan.
 
@@ -131,3 +139,19 @@ Porsi token dilaporkan sebagai `*_est`, sama dengan DATA-06. **Hitungan final di
   - Jalankan K7 untuk semua sumber dengan `synth_k7.py`.
   - Simpan raw DATA-08 di penyimpanan tim beserta checksum.
 - **Catatan untuk kriteria median ≥ 25 kata:** median kata target sintetis baru diketahui setelah raw kembali. Prompt meminta 10–100 kata per giliran dan 1–4 kalimat untuk NPC.
+
+## Riwayat revisi
+
+### Revisi 1 · review Darel di PR #19 (dicek pada `c6648e2`)
+
+| Temuan | Perbaikan |
+| --- | --- |
+| K7 hanya mengumpulkan giliran dari baris pertama setiap kartu (20 dari 136 giliran). | Kartu di-dedup, tetapi giliran dikumpulkan dari semua baris. |
+| Kartu v2 dev set belum dibaca bagian Knowledge dan World-nya. | Barang dan tempat diambil sebagai bigram kata isi. |
+| `rule_not_kept` meloloskan ucapan yang benar tetapi disertai aksi melanggar. | Kata kunci kini hanya pemeriksaan awal dan harus disertai penolakan. Ada alasan baru `rule_violated` untuk semua kategori. Kebiasaan ditulis ulang sebagai larangan beserta stem pelanggarannya, dan prompt melarang pelanggaran dalam ucapan maupun aksi. |
+| `--resume` bisa mencampur konfigurasi, dan baris lama tidak tahan mati keras. | Konfigurasi disimpan dan dicek sebelum berkas parsial disentuh. Penulisan ulang memakai `.tmp` + fsync + `os.replace`. Filter menolak raw campuran. |
+| `out_of_character` terlalu sempit. | Ditambah pola pengakuan diri `i am`/`i'm` (+ `just`/`only`/…) + `ai`/`computer program`/`artificial intelligence`/…. |
+| `validate_v2.py` menimbulkan `TypeError` bila `category` berupa list. | Tipe dicek sebelum keanggotaan. |
+| Manifest run hanya mencatat `PARAMS`. | `top_k 20` dari config model disematkan, dan `effective_generation` dicatat. |
+
+`spec_sha256` berubah karena daftar kebiasaan dan prompt berubah. Belum ada run GPU, jadi tidak ada raw yang menjadi usang. K7 final tetap harus diulang setelah dev set QA-05 tersedia.
