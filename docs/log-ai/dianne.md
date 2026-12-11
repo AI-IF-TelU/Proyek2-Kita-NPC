@@ -21,7 +21,7 @@ Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau meng
   - `validate_v2.py`: 20.967 baris, 0 ditolak.
   - `verify_data.py`: `LULUS`.
   - `check_no_light_text.py`: bersih.
-- Commit kode terverifikasi: **Belum dikomit**.
+- Commit kode terverifikasi: `d874a46a2b10d218b148a8fb864437f559f1ccaf` (`fix(data): kosongkan rules NPC v2 dan kecualikan klaim hasil (DATA-05)`) di branch `dianne/data-05-kartu-v2`. Author dan committer: Dianne. Belum di-push.
 
 ### Prompt asli tersanitasi
 
