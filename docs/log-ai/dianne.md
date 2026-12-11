@@ -23,7 +23,7 @@ Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau meng
   - `validate_v2.py`: 2.760 baris, 0 ditolak.
   - `verify_data.py`: `LULUS`.
   - `check_no_light_text.py`: bersih.
-- Commit kode terverifikasi: `ca3943541e059996d35b993b03eab3219a9f46f8` (`feat(data): seleksi mutu LIGHT dan penanda target (DATA-06)`) di branch `dianne/data-06-seleksi-light`. Author dan committer: Dianne.
+- Commit kode terverifikasi: `ca3943541e059996d35b993b03eab3219a9f46f8` (`feat(data): seleksi mutu LIGHT dan penanda target (DATA-06)`) di branch `dianne/data-06-seleksi-light`. Author dan committer: Dianne. Sudah di-push, PR: [#18](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/18) ke `main`. Judul dan deskripsinya disiapkan AI, lalu PR-nya dibuat oleh Dianne.
 
 ### Prompt asli tersanitasi
 
@@ -59,6 +59,11 @@ check_no_light_text. Perbarui angka di laporan dan sampel penanda. Jangan commit
 ```text
 Angka dan sampel DATA-06 oke. Silakan buat dua commit (feat, lalu docs), lalu push
 branch dan siapkan judul serta deskripsi PR dengan base main (bukan bertumpuk).
+```
+
+```text
+PR sudah dibuat: https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/18
+Catat di progres dan log AI dalam satu commit docs, lalu push.
 ```
 
 ## 2026-12-11 · DATA-05 · Revisi 3 atas review kedua Darel di PR #17
