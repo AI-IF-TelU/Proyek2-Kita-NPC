@@ -8,10 +8,136 @@ Baseline 5 Desember 2026. Periksa sumber, versi, dan izin penggunaan data.
 | DATA-02 | Selesai | [Laporan normalisasi](../../data/audit/DATA-02-normalisasi.md) · [statistik](../../data/audit/DATA-02-stats.json) · commit `0b9cbfc`, `5046d80` · [PR #3](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/3) ditinjau Darel dan di-merge ke `main` (`0629d73`) · perbaikan atomik dari review akhir: commit `f5c4e8c` · [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4) | Catatan untuk Darel, Yasser, Debby, dan DATA-03 ada di laporan. |
 | DATA-03 | Selesai | [Laporan split](../../data/audit/DATA-03-split.md) · [manifest](../../data/audit/DATA-03-manifest.json) · [statistik](../../data/audit/DATA-03-stats.json) · commit `5822600` · revisi audit lengkap K4/K5 atas review Darel: commit `f703990` · [PR #4](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/4) di-merge ke `main` (`fbfd17d`) | Semua target tercapai tepat. Audit lengkap menunjukkan 0 overlap antarsplit, dan ada 1 pasangan dialog mirip di dalam valid yang dilaporkan. Revisi tokenizer Qwen perlu dicocokkan Darel dengan ML-01. Penguncian dan serah terima di DATA-04. |
 | DATA-04 | Siap ditinjau | [Serah terima](../../data/audit/DATA-04-serah-terima.md) · [lock `data-v1.0`](../../data/audit/data-v1.0.lock.json) · commit `5513272` di branch `dianne/data-04-kunci` · [PR #5](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/5) · Revisi 1 atas review Darel di PR #5: lock `760a41d7…`, **kandidat rilis** `5c9ccbc45a00f6d034b8a400364359cd288e7dd3`. Commit rilis resmi (merge PR #5 di `main`) dicatat di sini saat DATA-04 ditutup. | Menunggu konfirmasi Darel (paket train/valid, `verify_data.py --scope darel` di mesin GPU) dan Yasser (paket test, `--scope yasser`). Langkah Linux/Colab belum diuji. |
+| DATA-05 | Siap ditinjau | [Laporan v2](../../data/audit/DATA-05-normalisasi-v2.md) · [statistik](../../data/audit/DATA-05-stats.json) · [kartu contoh](../../data/audit/DATA-05-kartu-contoh.json) · commit `cd59375`, revisi rules `d874a46`, revisi review `9b09f90`, revisi review kedua `3abf173` di branch `dianne/data-05-kartu-v2` · [PR #17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17) | Menunggu tinjauan PR #17 dan konfirmasi bentuk kartu dari Yasser (QA-05). |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-11 · DATA-05 · Revisi 3: review kedua Darel di PR #17
+
+- **Masukan:** review kedua Darel di [PR #17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17) pada commit `42c75bd`. Dua poin dari review pertama terlewat:
+  1. (1b) Kalimat pertama biografi tetap dilewati walaupun peran hanya potongan sebelum koma atau anak kalimat, sehingga fakta sesudahnya hilang.
+  2. (4) Semua kurung berdiri sendiri diubah menjadi aksi, termasuk ucapan.
+- **Perbaikan:**
+  - `npc_parts` dengan `role_is_whole`: kalimat pertama hanya dilewati bila peran mencakup seluruh isinya. Bila tidak, kalimat utuh masuk Knowledge.
+  - `paren_is_action`: kurung hanya menjadi aksi bila isinya narasi (huruf kecil, subjek orang ketiga, posesif, gerund, atau nama + kata kerja). Ucapan (orang pertama, `?`, lainnya) tidak diubah.
+  - Usulan "tidak diakhiri `.!?`" tidak dipakai apa adanya, karena narasi NPC sering berupa kalimat utuh berakhiran titik. Alasannya dicatat di laporan.
+  - Statistik `paren_standalone` dan sampel `data/samples/DATA-05-paren-sample.md` (diabaikan Git).
+- **Hasil:**
+  - Baris NPC dengan Knowledge: 1.371 → 1.476.
+  - Pesan dengan `(…)` diubah: NPC 73 → 67, LIGHT 174 → 138.
+  - Kemunculan kurung berdiri sendiri: diubah 70/138, tetap 6/42 (NPC/LIGHT).
+  - Baris LIGHT: 19.278 → 19.279. `light:train:09679` tidak lagi dibuang, sehingga yang dibuang tinggal 14.
+  - `action_nonconforming` LIGHT: 145 → 144.
+  - `Current mood` tersisa: 21 → 15.
+  - Token NPC maks: 1.581 → 1.602.
+  - SHA baru: `npc_v2` `2686c14d…`, `light` `797831c9…`, statistik `f8cc1c8d…`. Kartu contoh tetap `71bd60ea…`.
+- **Cek sampel kurung** (10 tetap, 10 diubah):
+  - Cek awal AI: tetap 10/10 ucapan atau komentar di luar karakter; diubah 10/10 aksi atau narasi.
+  - **Cek Dianne: selesai, 19 dari 20 tepat.** `light:train:09679` (kelompok tetap) sebenarnya deskripsi suara; dibiarkan karena hanya satu kasus. Komentar di luar karakter dari penulis dataset dicatat sebagai keterbatasan di laporan, tanpa aturan khusus.
+- **Hasil tes:**
+  - Tes regresi `ReviewPr17Kedua` pada kode `42c75bd`: `FAILED (failures=2)`.
+  - Setelah perbaikan, `unittest` 196/196 (tanpa tes DATA-06 yang belum dikomit).
+  - Dua kali run byte-identik untuk keenam keluaran.
+  - `validate_v2.py` menerima 20.968 dari 20.968 baris.
+  - `verify_data.py` `LULUS`.
+  - `check_no_light_text.py` bersih. Pemindaian NPC hanya menemukan awalan format `PERSONA_PREFIX` yang sudah diketahui.
+- **Commit:** `3abf173bcf0cc624b307fa9fbcaf6c6b6d18c756` (`fix(data): kalimat peran terpotong dan kurung ucapan (DATA-05)`). Author dan committer: Dianne. Sudah di-push ke [PR #17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17).
+- **Catatan:** DATA-06 yang sedang dikerjakan di branch `dianne/data-06-seleksi-light` bergantung pada keluaran `processed_v2`. Keluaran itu kini berubah, jadi DATA-06 perlu dijalankan ulang di atas revisi ini.
+- **Langkah berikut:** Darel meninjau ulang PR #17 dan Yasser mengonfirmasi bentuk kartu. Status DATA-05 tetap **Siap ditinjau**.
+
+### 2026-12-11 · DATA-05 · Revisi 2: review Darel di PR #17
+
+- **Masukan:** review Darel di [PR #17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17) pada commit `c331b50`, tiga temuan:
+  1. Kalimat pertama biografi NPC selalu dilewati untuk Knowledge walaupun peran gagal diambil.
+  2. `fit_card` meringkas sesuai panjang varian terpilih, sehingga isi ketiga varian bisa berbeda.
+  3. Handoff QA-05 perlu diperjelas.
+- **Perbaikan:**
+  - `npc_parts`: kalimat pertama hanya dilewati bila dipakai sebagai peran.
+  - `fit_card(parts)`: ringkasan dilakukan sekali sampai kartu muat ≤ 180 kata di ketiga varian, lalu dirender dengan varian terpilih.
+  - Laporan bagian Handoff: kasus inferensi QA divalidasi dengan `card_v2.parse_card` dan harus `(1, fields)`. `validate_v2.py` tidak dijalankan pada baris QA mentah.
+  - Teks pengganti Handoff untuk deskripsi PR disiapkan; Dianne yang menempelkannya di GitHub.
+- **Hasil:**
+  - Baris NPC dengan Knowledge: 1.354 → 1.371.
+  - Kata kartu NPC (varian terpilih, p10/median/p90): 156/168/178 → 153/165/176.
+  - Baris LIGHT yang diringkas: 413 → 441.
+  - Setiap kartu ≤ 180 kata di ketiga varian, kecuali satu kartu NPC (185 kata) yang sudah dilaporkan.
+  - Angka `loss`, varian, kata target, rules, dan jumlah baris tidak berubah.
+  - SHA baru: `npc_v2` `bc7d9b35…`, `light` `ce629cd9…`, statistik `1d9fd847…`. Kartu contoh tetap `71bd60ea…`.
+- **Hasil tes:**
+  - Tes regresi `ReviewPr17` pada kode `c331b50`: `FAILED (failures=2)`.
+  - Setelah perbaikan, `unittest` 193/193.
+  - Dua kali run byte-identik untuk kelima keluaran.
+  - `validate_v2.py` menerima 20.967 dari 20.967 baris.
+  - `verify_data.py` `LULUS`.
+  - `check_no_light_text.py` bersih.
+- **Commit:** `9b09f90e32761ea96e66db9345aeabf97578067d` (`fix(data): knowledge kalimat pertama dan ringkasan seragam tiga varian (DATA-05)`). Author dan committer: Dianne. Sudah di-push ke [PR #17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17).
+- **Langkah berikut:** tinjauan ulang Darel di PR #17 dan konfirmasi bentuk kartu dari Yasser. Status DATA-05 tetap **Siap ditinjau**.
+
+### 2026-12-11 · DATA-05 · Revisi 1: rules setelah cek sampel Dianne
+
+- **Masukan:** cek Dianne atas 15 contoh rules dari commit `cd59375`:
+  - NPC: 0 dari 8 merupakan aturan eksplisit; semuanya kalimat deskripsi "Though/While/Despite …".
+  - LIGHT: 6 dari 7 tepat; `light:test:01106` adalah klaim hasil, bukan perilaku.
+- **Perubahan:**
+  - `normalize_v2.py`: rules NPC v2 dikosongkan, dan semua kalimat bio tetap di persona (arahan: kosongkan bila tidak ada aturan eksplisit). Klaim hasil (`win`, `succeed`, `prevail`) dikecualikan dari rules LIGHT.
+  - Tes disesuaikan dan ditambah satu kasus klaim hasil.
+- **Hasil:**
+  - Rules NPC: 14 baris → 0. Rules LIGHT: 286 baris → 266.
+  - Angka lain tidak berubah (`loss`, varian, kata target, token).
+  - SHA baru: `npc_v2` `cb483adf…`, `light` `00bf7209…`, statistik `8b03fdf3…`. Kartu contoh tetap `71bd60ea…`.
+  - Sampel cek kedua berisi 15 set rules LIGHT unik; enam di antaranya sudah dinyatakan tepat oleh Dianne. Menurut cek awal AI, `light:test:01024` meragukan (klaim ketahanan diri). **Keputusan Dianne: dibiarkan sebagai rules; rules dinyatakan oke.**
+- **Hasil tes:**
+  - `unittest` 191/191.
+  - Dua kali run byte-identik untuk kelima keluaran.
+  - `validate_v2.py` menerima 20.967 dari 20.967 baris.
+  - `verify_data.py` `LULUS`.
+  - `check_no_light_text.py` bersih.
+- **Commit:** `d874a46a2b10d218b148a8fb864437f559f1ccaf` (`fix(data): kosongkan rules NPC v2 dan kecualikan klaim hasil (DATA-05)`) di branch `dianne/data-05-kartu-v2`. Author dan committer: Dianne. Sudah di-push bersama `cd59375`, [PR #17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17) ke `main`.
+- **Langkah berikut:** tinjauan PR #17 dan konfirmasi bentuk kartu dari Yasser di progres Yasser. Status DATA-05 tetap **Siap ditinjau** sampai keduanya selesai. Setelah itu DATA-06.
+
+### 2026-12-11 · DATA-05 · Kartu persona kanonik dan normalisasi v2
+
+- **Masukan:**
+  - keluaran DATA-02 v1.0 (`npc_v2` `92005db8…`, `light` `8c052c04…`, keduanya cocok dengan `DATA-02-stats.json`);
+  - `Generated_info.jsonl` dan parquet LIGHT pada revisi terkunci DATA-01 (checksum cocok);
+  - `DATA-03-manifest.json` untuk menjaga anggota valid/test v1.0;
+  - arahan data v2 bagian 1–2.
+- **Keluaran:**
+  - skrip baru `card_v2.py`, `validate_v2.py`, dan `normalize_v2.py`; skrip v1 dan `data-v1.0` tidak diubah;
+  - `data/processed_v2/` (diabaikan Git): 1.689 baris NPC dan 19.278 baris LIGHT, dengan 3 varian kartu, `language: en`, dan `loss` eksplisit;
+  - [laporan](../../data/audit/DATA-05-normalisasi-v2.md), [statistik](../../data/audit/DATA-05-stats.json), dan [kartu contoh](../../data/audit/DATA-05-kartu-contoh.json) untuk QA-05.
+- **Keputusan Dianne (rencana yang disetujui dan tambahan saat tinjauan):**
+  - Rules hanya diambil dari kebiasaan atau larangan yang jelas dan berlaku sekarang; kasus ragu tetap di persona.
+  - 15 contoh rules disimpan di `data/samples/` (diabaikan Git, karena laporan yang di-commit tidak boleh memuat teks dataset).
+  - Giliran dengan lebih dari 1 aksi atau aksi lebih dari 15 kata menjadi konteks (`loss: false`, `action_nonconforming`).
+  - Penanda `loss` LIGHT dan giliran pertama LIGHT diserahkan ke DATA-06.
+- **Keputusan saat pengerjaan (dicatat untuk ditinjau):**
+  - 15 baris LIGHT tanpa satu pun target layak dibuang (`no_loss_target`). Tidak ada yang anggota valid/test v1.0; skrip gagal bila hal itu terjadi.
+  - Bracket placeholder generator NPC v2 (`[player name]`, `[NPC …]`) tidak dianggap aksi. Giliran `assistant` yang memuatnya diberi `loss: false` dengan alasan `placeholder` (126 giliran).
+- **Hasil:**
+  - `loss: false` NPC: `greeting` 1.689, `placeholder` 126, `action_nonconforming` 335. LIGHT: `action_nonconforming` 145.
+  - Median kata target `loss: true`: NPC 57, LIGHT 13 (penanda LIGHT di DATA-06).
+  - 0 percakapan melebihi 2.048 token (maksimum 1.581).
+  - Varian NPC 571/583/535, LIGHT 6.278/6.519/6.481.
+- **Hasil tes:**
+  - `unittest` 191/191, termasuk 41 tes v2 baru.
+  - Dua kali run menghasilkan 5 keluaran yang byte-identik (`npc_v2` `e95a4739…`, `light` `df43fc45…`, statistik `9e39f29f…`, kartu contoh `71bd60ea…`).
+  - `validate_v2.py` menerima 20.967 dari 20.967 baris.
+  - `verify_data.py` `LULUS` untuk lingkup all.
+  - `check_no_light_text.py` bersih untuk semua berkas yang di-commit.
+  - `git check-ignore` memastikan `processed_v2/` dan `samples/` diabaikan.
+- **Temuan saat verifikasi (sudah diperbaiki dan dijaga tes):**
+  - pembulatan rasio cocok dekat yang menghilangkan transform `info_near_match`;
+  - placeholder `[player name]` yang sempat diubah menjadi aksi;
+  - `*[…]*` yang sempat menjadi `**…**`;
+  - fixture tes yang sempat memuat kalimat dataset.
+- **Handoff:**
+  - **Dianne → Yasser:** kartu contoh, `card_v2.py`, dan `validate_v2.py` untuk QA-05. Bentuk kartu perlu dikonfirmasi di progres Yasser.
+  - **Untuk DATA-06 dan DATA-09:** catatan ada di [laporan](../../data/audit/DATA-05-normalisasi-v2.md#handoff).
+- **Commit:** `cd59375767246bf0822a9abd61931566fbbc6f40` (`feat(data): kartu persona kanonik, validator v2, dan normalisasi v2 (DATA-05)`) di branch `dianne/data-05-kartu-v2`. Author dan committer: Dianne. Sudah di-push, [PR #17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17).
+- **Langkah berikut:** Dianne mengecek 15 contoh rules sebelum PR, lalu push, PR, dan konfirmasi Yasser. Setelah itu DATA-06. (Cek selesai; lihat Revisi 1.)
 
 ### 2026-12-06 · DATA-04 · Revisi 1: daftar artefak wajib dan checkout bersih (review Darel di PR #5)
 
