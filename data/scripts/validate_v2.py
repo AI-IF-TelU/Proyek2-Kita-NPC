@@ -40,7 +40,7 @@ def _index_ok(x) -> bool:
 def generation_ok(gen) -> bool:
     return (isinstance(gen, dict) and set(gen) == GENERATION_FIELDS
             and isinstance(gen["prompt_sha256"], str) and len(gen["prompt_sha256"]) == 64
-            and _index_ok(gen["seed"]) and gen["category"] in SYNTH_CATEGORIES)
+            and _index_ok(gen["seed"]) and isinstance(gen["category"], str) and gen["category"] in SYNTH_CATEGORIES)
 
 
 def provenance_ok(prov, source=None) -> bool:

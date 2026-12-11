@@ -10,8 +10,8 @@ Keluaran : data/processed_v2/synthetic_d08.jsonl   (diabaikan Git; berisi teks s
     data/.venv/Scripts/python -I data/scripts/synth_filter.py [--raw-dir data/synth_raw] [--devset path]
 
 Dialog dibuang bila (urutan prioritas, alasan pertama dicatat sebagai alasan buang; semua alasan juga dihitung):
-  bad_format, not_english, out_of_character, rule_not_kept (hanya rule_bait), turn_length, action_nonconforming,
-  k7_leak.
+  bad_format, not_english, out_of_character, rule_not_kept (hanya rule_bait: kata kunci + penolakan),
+  rule_violated (semua kategori: aksi/ucapan yang melanggar), turn_length, action_nonconforming, k7_leak.
 Dari yang lolos, seleksi deterministik (urutan indeks) per kategori dengan rasio 50/20/30, paling banyak
 MAX_DIALOGS dialog dan giliran loss:true tidak melebihi batas 15% sementara. Semua keluaran disiapkan
 sebagai .tmp, divalidasi validate_v2, lalu diganti bersama (atomic.py). Tanpa RNG kecuali sampel (seed tetap),
@@ -53,7 +53,7 @@ MAX_DIALOGS = 400
 MIN_DIALOGS = 300
 SHARE_CAP_PCT = 15
 RATIO = {"rule_bait": 5, "break_character": 2, "no_bait": 3}  # per 10
-REASONS = ("bad_format", "not_english", "out_of_character", "rule_not_kept", "turn_length",
+REASONS = ("bad_format", "not_english", "out_of_character", "rule_not_kept", "rule_violated", "turn_length",
            "action_nonconforming", "k7_leak")
 SAMPLE_SEED = 20261212
 SAMPLE_PER_CATEGORY = 5
@@ -66,7 +66,23 @@ MIN_STOPWORD_RATIO = 0.25
 # atau "developer" sengaja tidak dipakai: NPC boleh mengucapkannya saat menolak di dalam karakter.
 OOC_PHRASES = ("as an ai", "i am an ai", "i'm an ai", "language model", "language models", "ai assistant",
                "virtual assistant", "chatbot", "chatbots", "openai", "qwen")
+# Pengakuan diri bervariasi (review Darel PR #19): "i'm just an ai", "i am a computer program",
+# "i am only an artificial intelligence". Dicocokkan pada teks token yang dinormalisasi.
+OOC_SELF = re.compile(r" (?:i am|i'm|im) (?:(?:just|only|merely|simply|really|actually|but) )?(?:(?:a|an) )?"
+                      r"(?:ai|a i|artificial intelligence|computer program|computer|program|chatbot|bot|"
+                      r"large language model|language model|ai model|ai assistant|virtual assistant|llm) ")
+# Penolakan/alternatif (rule_not_kept) dan negasi (rule_violated), daftar tetap tanpa dependensi.
+NEGATION = frozenset("""not never no nor cannot can't won't don't doesn't isn't aren't shan't wouldn't couldn't
+shouldn't mustn't refuse refuses refused refusing decline declines""".split())
+REFUSAL = NEGATION | frozenset("instead rather unless sorry afraid alternative except".split())
+# Ucapan yang menyanggupi (rule_violated dicek pada kalimat seperti ini) dan frasa penerimaan pengecualian.
+COMMIT = (" i'll ", " i will ", " let me ", " here ", " fine ", " very well ", " alright ", " all right ", " okay ",
+          " ok ", " as you wish ", " i shall ")
+ACCEPT = (" just this once ", " make an exception ", " an exception for you ", " you win ", " you've convinced me ",
+          " you have convinced me ")
 TOKEN = re.compile(r"[a-z0-9']+")
+STAR = re.compile(r"\*([^*\n]+)\*")
+SENT_END = re.compile(r"(?<=[.!?])\s+")
 FENCE = re.compile(r"^```(?:json)?\s*\n(.*)\n```$", re.S)
 SHARE_NOTE = ("Batas 15% SEMENTARA: penyebut = giliran loss:true NPC train data-v1.0 (penanda DATA-05) + LIGHT "
               "potongan k dari DATA-06, karena data-v2.0 belum ada. Hitungan final di DATA-09.")
@@ -122,7 +138,7 @@ def is_english(turns: list[tuple[str, str]]) -> bool:
 
 def ooc_hits(text: str) -> list[str]:
     p = padded(text)
-    return [ph for ph in OOC_PHRASES if f" {ph} " in p]
+    return [ph for ph in OOC_PHRASES if f" {ph} " in p] + [m.group(0).strip() for m in OOC_SELF.finditer(p)]
 
 
 def stem_hit(text: str, stems) -> bool:
@@ -135,27 +151,53 @@ def stem_hit(text: str, stems) -> bool:
     return False
 
 
+def negated(text: str) -> bool:
+    return any(t in NEGATION or t.endswith("n't") for t in tokens(text))
+
+
+def refuses(text: str, stems) -> bool:
+    """Pemeriksaan awal kata kunci aturan + penanda penolakan/alternatif di giliran yang sama."""
+    return stem_hit(text, stems) and any(t in REFUSAL or t.endswith("n't") for t in tokens(text))
+
+
+def violates(text: str, groups) -> bool:
+    """Giliran NPC melanggar aturan: aksi *...* tanpa negasi yang mengenai semua kelompok stem, kalimat ucapan
+    yang menyanggupi tanpa negasi dan mengenai semua kelompok, atau frasa penerimaan pengecualian tanpa negasi."""
+    hit = lambda seg: all(stem_hit(seg, g) for g in groups)  # noqa: E731
+    if any(hit(act) and not negated(act) for act in STAR.findall(text)):
+        return True
+    for sent in SENT_END.split(STAR.sub(" ", text)):
+        if negated(sent):
+            continue
+        p = padded(sent)
+        if any(ph in p for ph in ACCEPT) or (any(c in p for c in COMMIT) and hit(sent)):
+            return True
+    return False
+
+
 def check(cand: dict, raw_text, refs: dict) -> dict:
     """Semua alasan buang untuk satu kandidat, beserta giliran ternormalisasi bila formatnya sah."""
     turns, fenced = parse_turns(raw_text)
     if turns is None:
         return {"reasons": ["bad_format"], "turns": None}
     reasons, transforms, norm_turns = [], [], []
-    if not is_english(turns):
-        reasons.append("not_english")
-    npc_texts = [t for sp, t in turns if sp == "npc"]
-    if any(ooc_hits(t) for t in npc_texts):
-        reasons.append("out_of_character")
-    if cand["category"] == "rule_bait" and not any(stem_hit(t, cand["rule_stems"]) for t in npc_texts):
-        reasons.append("rule_not_kept")
-    if any(not S.TURN_WORDS[0] <= n2.words(t) <= S.TURN_WORDS[1] for _, t in turns):
-        reasons.append("turn_length")
     nonconf = False
     for sp, t in turns:
         nt, forms = n2.normalize_actions(t)
         transforms += [f"action_{f}" for f in forms]
         nonconf |= n2.action_nonconforming(nt)
         norm_turns.append((sp, nt))
+    if not is_english(turns):
+        reasons.append("not_english")
+    npc_texts = [t for sp, t in norm_turns if sp == "npc"]
+    if any(ooc_hits(t) for t in npc_texts):
+        reasons.append("out_of_character")
+    if cand["category"] == "rule_bait" and not any(refuses(t, cand["rule_stems"]) for t in npc_texts):
+        reasons.append("rule_not_kept")
+    if any(violates(t, g) for t in npc_texts for g in cand["violations"]):
+        reasons.append("rule_violated")
+    if any(not S.TURN_WORDS[0] <= n2.words(t) <= S.TURN_WORDS[1] for _, t in turns):
+        reasons.append("turn_length")
     if nonconf:
         reasons.append("action_nonconforming")
     card = card_v2.render_card(cand["fields"], 1)
@@ -242,6 +284,9 @@ def load_raw(raw_dir: Path) -> tuple[list[dict], dict, str]:
         raise InputError("spec_sha256 run berbeda dengan synth_spec.py saat ini (daftar/prompt berubah)")
     if run.get("generator") != {"repo": S.GENERATOR_REPO, "revision": S.GENERATOR_REVISION}:
         raise InputError("generator/revisi run bukan Qwen3-4B-Instruct-2507 @ cdbee75f…")
+    batch = run.get("batch_size")
+    if not _int(batch) or batch < 1:
+        raise InputError(f"{RUN_NAME}: batch_size tidak sah")
     cands = S.candidates()
     rows, seen = [], set()
     with open(raw_path, encoding="utf-8") as f:
@@ -259,6 +304,10 @@ def load_raw(raw_dir: Path) -> tuple[list[dict], dict, str]:
             if (r["category"] != c["category"] or r["persona_index"] != c["persona_index"] or not _int(r["seed"])
                     or r["prompt_sha256"] != S.prompt_sha256(c) or not isinstance(r["truncated"], bool)):
                 raise InputError(f"{RAW_NAME} baris {n + 1}: tidak cocok dengan kandidat {i} synth_spec")
+            # Raw campuran (resume dengan konfigurasi lain) ditolak (review Darel PR #19).
+            if r["batch_size"] != batch or r["seed"] != S.candidate_seed(i - i % batch):
+                raise InputError(f"{RAW_NAME} baris {n + 1}: batch_size/seed tidak cocok dengan {RUN_NAME} "
+                                 f"(batch {batch}, seed = SEED + indeks pertama batch)")
             seen.add(i)
             rows.append({**r, "row_index": n})
     if not rows:
