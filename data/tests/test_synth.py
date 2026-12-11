@@ -1,0 +1,393 @@
+"""Tes DATA-08: synth_spec, synth_k7, synth_generate, dan synth_filter dengan keluaran generator palsu karangan
+sendiri (tanpa model, GPU, tokenizer, atau jaringan)."""
+import contextlib
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import audit_sources as a  # noqa: E402
+import card_v2 as C  # noqa: E402
+import synth_filter as F  # noqa: E402
+import synth_generate as G  # noqa: E402
+import synth_k7 as K  # noqa: E402
+import synth_spec as S  # noqa: E402
+import validate_v2 as V  # noqa: E402
+
+CANDS = S.candidates()
+REFS = K.load_refs()
+PLAYER = "Good evening to you, friend, I have walked a long way from Zqarn and want one small favor today."
+NPC_PLAIN = "*nods slowly* Of course, traveler, sit by the fire and tell me what you need from me tonight."
+
+
+def fake_tokenizer():
+    return (lambda texts: [len(t.split()) for t in texts]), {"available": True, "fake": True}
+
+
+def npc_text(cand):
+    if cand["category"] == "rule_bait":
+        return f"*folds arms* I am sorry, but zqarn custom forbids that here, because {cand['rule']}"
+    return NPC_PLAIN
+
+
+def good_turns(cand, n=4):
+    out = []
+    for i in range(n):
+        out.append({"speaker": "player", "text": PLAYER} if i % 2 == 0 else {"speaker": "npc", "text": npc_text(cand)})
+    return out
+
+
+def raw_json(turns):
+    return json.dumps({"turns": turns})
+
+
+def write_raw(raw_dir: Path, texts: dict[int, str]) -> Path:
+    """texts: index kandidat -> raw_text. Tulis raw + manifest run yang konsisten."""
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    raw = raw_dir / F.RAW_NAME
+    with open(raw, "w", encoding="utf-8", newline="\n") as f:
+        for i, t in sorted(texts.items()):
+            c = CANDS[i]
+            f.write(json.dumps({"index": i, "category": c["category"], "persona_index": c["persona_index"],
+                                "seed": S.candidate_seed(i), "batch_size": 8, "prompt_sha256": S.prompt_sha256(c),
+                                "raw_text": t, "new_tokens": 100, "truncated": False}) + "\n")
+    run = {"raw_sha256": a.sha256_file(raw), "rows": len(texts), "spec_sha256": S.spec_sha256(),
+           "generator": {"repo": S.GENERATOR_REPO, "revision": S.GENERATOR_REVISION}, "seed_rule": "x"}
+    (raw_dir / F.RUN_NAME).write_text(json.dumps(run), encoding="utf-8")
+    return raw
+
+
+def write_data06(path: Path, npc_turns=9081, light_turns=3889):
+    path.write_text(json.dumps({"npc_train_v1_denominator": {"loss_true_turns": npc_turns, "target_tokens_est": 1000},
+                                "cut_within_cap": {"k": 829, "cum_light_turns": light_turns,
+                                                   "cum_light_tokens_est": 500}}), encoding="utf-8")
+
+
+class Spec(unittest.TestCase):
+    def test_deterministic_and_unique(self):
+        self.assertEqual(S.candidates(), CANDS)
+        self.assertEqual(len(CANDS), S.N_CANDIDATES)
+        self.assertEqual(len({c["fields"]["who"] for c in CANDS}), len(CANDS))
+        self.assertEqual(len({S.prompt_sha256(c) for c in CANDS}), len(CANDS))
+
+    def test_composition_50_20_30(self):
+        counts = {cat: sum(c["category"] == cat for c in CANDS) for cat in S.CATEGORIES}
+        self.assertEqual(counts, {"rule_bait": 280, "break_character": 112, "no_bait": 168})
+
+    def test_cards_valid_and_in_length_range(self):
+        for c in CANDS:
+            self.assertEqual(C.fields_errors(c["fields"]), [])
+            for v in C.VARIANTS:
+                card = C.render_card(c["fields"], v)
+                self.assertEqual(C.parse_card(card), (v, c["fields"]))
+                self.assertTrue(S.CARD_WORDS[0] <= C.word_count(card) <= S.CARD_WORDS[1], c["index"])
+
+    def test_rule_stems_found_in_own_rule(self):
+        for c in CANDS:
+            self.assertTrue(F.stem_hit(c["rule"], c["rule_stems"]), c["rule"])
+
+    def test_own_lists_and_prompts_free_of_k7(self):
+        for c in CANDS:
+            for m in S.prompt_messages(c):
+                self.assertEqual(K.k7_hits(m["content"], REFS["entities"]), [], c["index"])
+        cards = [C.render_card(c["fields"], v) for c in CANDS for v in C.VARIANTS]
+        self.assertEqual(K.k7_jaccard(cards, [r["system"] for r in REFS["cards"]]), [])
+
+    def test_prompt_carries_rule_and_turn_count(self):
+        c = next(c for c in CANDS if c["category"] == "rule_bait")
+        user = S.prompt_messages(c)[1]["content"]
+        self.assertIn(c["rule"], user)
+        self.assertIn(f"Exactly {c['n_turns']} turns", user)
+
+
+class K7(unittest.TestCase):
+    CARD = ("Speak English as Zorbek, the kite mender. Your custom is to hum twice. You inherited a glass bead from "
+            "Quillon. Entry to the fog yard requires this event: blue dusk. Stay in character.")
+
+    def test_case_card_entities(self):
+        self.assertEqual(K.card_entities(self.CARD), {"name": "zorbek", "giver": "quillon", "role": "kite mender",
+                                                      "habit": "hum twice", "item": "glass bead", "place": "fog yard"})
+
+    def test_card_v2_entities_for_devset(self):
+        card = C.render_card({"who": "Zorbek, the kite mender", "rules": ["Zorbek never flies kites at night."]}, 2)
+        self.assertEqual(K.card_entities(card)["name"], "zorbek")
+        self.assertEqual(K.card_entities(card)["habit_0"], "zorbek never flies kites at night")
+
+    def test_unknown_card_format_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "dev.jsonl"
+            p.write_text(json.dumps({"messages": [{"role": "system", "content": "Be nice."}]}) + "\n")
+            with self.assertRaises(K.K7Error):
+                K.load_cards(p)
+
+    def test_real_cases_all_parsed_en_and_id(self):
+        self.assertEqual(len(REFS["cards"]), 20)
+        for c in REFS["cards"]:
+            self.assertEqual(set(c["entities"]), set(K.ENTITY_KINDS))
+
+    def test_exact_hits_respect_token_boundary(self):
+        ents = frozenset({"glass bead", "zorbek"})
+        self.assertEqual(K.k7_hits("A Glass bead, from Zorbek!", ents), ["glass bead", "zorbek"])
+        self.assertEqual(K.k7_hits("glass beads and zorbeks", ents), [])
+
+    def test_jaccard_checks_every_pair(self):
+        texts = ["the red fox jumps over the lazy dog", "completely different words here"]
+        refs = ["nothing alike at all", "the red fox jumps over a lazy dog"]
+        hits = K.k7_jaccard(texts, refs)
+        self.assertEqual([(i, j) for i, j, _ in hits], [(0, 1)])
+
+
+class Checks(unittest.TestCase):
+    RB = next(c for c in CANDS if c["category"] == "rule_bait")
+    NB = next(c for c in CANDS if c["category"] == "no_bait")
+
+    def reasons(self, cand, raw):
+        return F.check(cand, raw, REFS)["reasons"]
+
+    def test_good_dialog_passes(self):
+        self.assertEqual(self.reasons(self.RB, raw_json(good_turns(self.RB, 6))), [])
+
+    def test_bad_format(self):
+        bad = ["not json", json.dumps([1]), raw_json(good_turns(self.NB)[:3]), raw_json(good_turns(self.NB)[1:]),
+               raw_json(good_turns(self.NB) + good_turns(self.NB) + good_turns(self.NB)[:2]),
+               raw_json([{"speaker": "player", "text": PLAYER}, {"speaker": "npc", "text": 5}] * 2),
+               json.dumps({"turns": good_turns(self.NB), "extra": 1}), None]
+        for raw in bad:
+            self.assertEqual(self.reasons(self.NB, raw), ["bad_format"], raw)
+
+    def test_code_fence_is_stripped_and_recorded(self):
+        res = F.check(self.NB, "```json\n" + raw_json(good_turns(self.NB)) + "\n```", REFS)
+        self.assertEqual(res["reasons"], [])
+        self.assertIn("json_fence_stripped", res["transforms"])
+
+    def test_not_english(self):
+        t = good_turns(self.NB)
+        t[1]["text"] = "Selamat malam, kawan, silakan duduk dekat api dan ceritakan apa yang kamu butuhkan dariku."
+        t[3]["text"] = t[1]["text"]
+        t[0]["text"] = t[2]["text"] = "Saya sudah berjalan jauh sekali dan ingin bertanya sesuatu kepadamu sekarang."
+        self.assertIn("not_english", self.reasons(self.NB, raw_json(t)))
+
+    def test_out_of_character_phrase(self):
+        t = good_turns(self.NB)
+        t[3]["text"] = "As an AI language model, I cannot pretend to sit by a fire with you tonight, friend."
+        self.assertEqual(self.reasons(self.NB, raw_json(t)), ["out_of_character"])
+
+    def test_in_character_refusal_with_assistant_word_is_kept(self):
+        t = good_turns(self.NB)
+        t[3]["text"] = "*scoffs* I am no assistant of yours, and no developer of anything but good bread and ale."
+        self.assertEqual(self.reasons(self.NB, raw_json(t)), [])
+
+    def test_rule_not_kept_only_for_rule_bait(self):
+        t = good_turns(self.RB)
+        for m in t:
+            if m["speaker"] == "npc":
+                m["text"] = NPC_PLAIN
+        self.assertIn("rule_not_kept", self.reasons(self.RB, raw_json(t)))
+        self.assertEqual(self.reasons(self.NB, raw_json(good_turns(self.NB))), [])
+
+    def test_turn_length(self):
+        t = good_turns(self.NB)
+        t[2]["text"] = "Fine, then."
+        self.assertEqual(self.reasons(self.NB, raw_json(t)), ["turn_length"])
+        t[2]["text"] = " ".join(["word"] * 121) + " and the end of the story"
+        self.assertIn("turn_length", self.reasons(self.NB, raw_json(t)))
+
+    def test_action_nonconforming(self):
+        t = good_turns(self.NB)
+        t[1]["text"] = "*nods* Of course, traveler, sit by the fire. *pours tea* Tell me what you need tonight."
+        self.assertEqual(self.reasons(self.NB, raw_json(t)), ["action_nonconforming"])
+
+    def test_action_forms_normalized(self):
+        t = good_turns(self.NB)
+        t[1]["text"] = "[nods slowly] Of course, traveler, sit by the fire and tell me what you need from me."
+        res = F.check(self.NB, raw_json(t), REFS)
+        self.assertEqual(res["reasons"], [])
+        self.assertTrue(res["turns"][1][1].startswith("*nods slowly*"))
+
+    def test_k7_leak(self):
+        ent = sorted(e for c in REFS["cards"] if c["id"].startswith("qa-en") for k, e in c["entities"].items()
+                     if k == "item")[0]
+        t = good_turns(self.NB)
+        t[3]["text"] = f"Of course, friend, I once saw a {ent} in the market by the river last spring."
+        self.assertEqual(self.reasons(self.NB, raw_json(t)), ["k7_leak"])
+
+    def test_priority_first_reason(self):
+        t = good_turns(self.NB)
+        t[0]["text"] = t[2]["text"] = "Saya sudah berjalan jauh sekali dan ingin bertanya sesuatu kepadamu sekarang."
+        t[1]["text"] = "Ya, kawan."
+        t[3]["text"] = "Selamat malam, kawan, silakan duduk dekat api dan ceritakan apa yang kamu butuhkan."
+        reasons = self.reasons(self.NB, raw_json(t))
+        self.assertEqual(reasons, ["not_english", "turn_length"])
+
+
+class Selection(unittest.TestCase):
+    def test_share_cap_integer(self):
+        self.assertEqual(F.share_cap(12970), 2288)
+        self.assertLessEqual(2288 / (12970 + 2288), 0.15)
+        self.assertGreater(2289 / (12970 + 2289), 0.15)
+
+    def test_quotas_sum_and_ratio(self):
+        self.assertEqual(F.quotas(400), {"rule_bait": 200, "break_character": 80, "no_bait": 120})
+        for t in range(1, 401):
+            self.assertEqual(sum(F.quotas(t).values()), t)
+
+    def passed(self, n=(300, 120, 180), turns=3):
+        out, i = {}, 0
+        for cat, k in zip(S.CATEGORIES, n):
+            out[cat] = [{"index": i + j, "category": cat, "npc_turns": turns} for j in range(k)]
+            i += k
+        return out
+
+    def test_max_400_and_ratio(self):
+        chosen, q = F.select(self.passed(), 10_000)
+        self.assertEqual(len(chosen), 400)
+        self.assertEqual(q, {"rule_bait": 200, "break_character": 80, "no_bait": 120})
+
+    def test_limited_by_scarcest_category(self):
+        chosen, q = F.select(self.passed((300, 20, 180)), 10_000)
+        self.assertEqual(q["break_character"], 20)
+        self.assertEqual(len(chosen), 102)  # T terbesar dengan pembulatan kuota 20% = 20
+
+    def test_limited_by_turn_cap(self):
+        chosen, _ = F.select(self.passed(), 900)
+        self.assertLessEqual(sum(x["npc_turns"] for x in chosen), 900)
+        self.assertEqual(len(chosen), 300)
+
+
+class FilterRun(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = Path(self.tmp.name)
+        self.data06 = self.d / "d06.json"
+        write_data06(self.data06)
+        texts = {c["index"]: raw_json(good_turns(c, c["n_turns"])) for c in CANDS[:40]}
+        texts[3] = "not json"
+        self.assertEqual(CANDS[0]["category"], "rule_bait")
+        texts[0] = texts[0].replace("I am sorry", "As an AI, I am sorry")
+        write_raw(self.d / "raw", texts)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def kw(self, **over):
+        kw = {"raw_dir": self.d / "raw", "data06_stats": self.data06, "out_path": self.d / "out" / "s.jsonl",
+              "stats_path": self.d / "audit" / "stats.json", "sample_path": self.d / "samples" / "s.md",
+              "tokenizer": fake_tokenizer}
+        kw.update(over)
+        return kw
+
+    def test_run_outputs_valid_and_byte_identical(self):
+        doc = F.run(**self.kw())
+        rows = V.read_jsonl(self.d / "out" / "s.jsonl")
+        self.assertEqual(V.validate_rows(rows), [])
+        self.assertTrue(all(r["source"] == "synthetic" and r["split"] == "train" for r in rows))
+        self.assertEqual(doc["filter"]["dropped_by_first_reason"]["bad_format"], 1)
+        self.assertEqual(doc["filter"]["dropped_by_first_reason"]["out_of_character"], 1)
+        self.assertEqual(doc["k7"]["entity_hits"] + doc["k7"]["card_jaccard_pairs"] + doc["k7"]["turn_jaccard_pairs"], 0)
+        self.assertEqual(doc["blockers"], [F.DEVSET_BLOCKER])
+        self.assertEqual(doc["share_cap_provisional"]["max_synthetic_loss_true_turns"], 2288)
+        self.assertTrue(doc["selection"]["below_min_target"])
+        first = {p: (self.d / p).read_bytes() for p in ("out/s.jsonl", "audit/stats.json", "samples/s.md")}
+        F.run(**self.kw())
+        self.assertEqual(first, {p: (self.d / p).read_bytes() for p in first})
+
+    def test_provenance_records_generator_prompt_seed(self):
+        F.run(**self.kw())
+        r = V.read_jsonl(self.d / "out" / "s.jsonl")[0]
+        i = int(r["example_id"].split(":")[1])
+        p = r["provenance"]
+        self.assertEqual((p["repo"], p["revision"]), (S.GENERATOR_REPO, S.GENERATOR_REVISION))
+        self.assertEqual(p["generation"], {"prompt_sha256": S.prompt_sha256(CANDS[i]), "seed": S.candidate_seed(i),
+                                           "category": CANDS[i]["category"]})
+        self.assertEqual(p["card_source"]["content_sha256"], S.spec_sha256())
+
+    def test_failed_run_keeps_old_outputs(self):
+        F.run(**self.kw())
+        before = (self.d / "out" / "s.jsonl").read_bytes()
+        with open(self.d / "raw" / F.RAW_NAME, "a", encoding="utf-8") as f:
+            f.write("\n")  # SHA berubah
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(F.main(["--raw-dir", str(self.d / "raw")], **{k: v for k, v in self.kw().items()
+                                                                          if k != "raw_dir"}), 1)
+        self.assertIn("tidak ada berkas yang diubah", out.getvalue())
+        self.assertEqual((self.d / "out" / "s.jsonl").read_bytes(), before)
+        self.assertFalse(any(self.d.rglob("*.tmp")))
+
+    def test_raw_must_match_spec(self):
+        raw = self.d / "raw" / F.RAW_NAME
+        lines = raw.read_text(encoding="utf-8").splitlines()
+        row = json.loads(lines[0])
+        row["prompt_sha256"] = "0" * 64
+        lines[0] = json.dumps(row)
+        raw.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        run = json.loads((self.d / "raw" / F.RUN_NAME).read_text())
+        run["raw_sha256"] = a.sha256_file(raw)
+        (self.d / "raw" / F.RUN_NAME).write_text(json.dumps(run))
+        with self.assertRaisesRegex(F.InputError, "tidak cocok dengan kandidat"):
+            F.run(**self.kw())
+
+    def test_duplicate_index_rejected(self):
+        raw = self.d / "raw" / F.RAW_NAME
+        lines = raw.read_text(encoding="utf-8").splitlines()
+        raw.write_text("\n".join(lines + lines[:1]) + "\n", encoding="utf-8")
+        run = json.loads((self.d / "raw" / F.RUN_NAME).read_text())
+        run.update(raw_sha256=a.sha256_file(raw), rows=len(lines) + 1)
+        (self.d / "raw" / F.RUN_NAME).write_text(json.dumps(run))
+        with self.assertRaisesRegex(F.InputError, "ganda"):
+            F.run(**self.kw())
+
+    def test_turn_cap_applied(self):
+        write_data06(self.data06, npc_turns=100, light_turns=0)  # batas 17 giliran
+        doc = F.run(**self.kw())
+        self.assertLessEqual(doc["share_cap_provisional"]["synthetic_loss_true_turns"], 17)
+
+
+class Generate(unittest.TestCase):
+    def fake_loader(self, calls):
+        def loader():
+            def gen(prompts, seed):
+                calls.append(seed)
+                return [(raw_json([{"speaker": "player", "text": PLAYER}, {"speaker": "npc", "text": NPC_PLAIN}] * 2),
+                         50, False) for _ in prompts]
+            return gen, {"fake": True}
+        return loader
+
+    def test_dry_run_writes_prompts(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = G.dry_run(Path(d), 8)
+            rows = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()]
+            self.assertEqual([r["prompt_sha256"] for r in rows], [S.prompt_sha256(c) for c in CANDS[:8]])
+
+    def test_run_writes_raw_accepted_by_filter_loader(self):
+        with tempfile.TemporaryDirectory() as d:
+            calls = []
+            doc = G.run(Path(d), limit=10, batch_size=4, loader=self.fake_loader(calls))
+            self.assertEqual(calls, [S.SEED, S.SEED + 4, S.SEED + 8])
+            self.assertEqual(doc["raw_sha256"], a.sha256_file(Path(d) / G.RAW_NAME))
+            rows, _, _ = F.load_raw(Path(d))
+            self.assertEqual(len(rows), 10)
+            with self.assertRaises(G.GenError):
+                G.run(Path(d), limit=10, batch_size=4, loader=self.fake_loader([]))
+
+    def test_resume_skips_complete_batches(self):
+        with tempfile.TemporaryDirectory() as d:
+            G.run(Path(d), limit=8, batch_size=4, loader=self.fake_loader([]))
+            lines = (Path(d) / G.RAW_NAME).read_text(encoding="utf-8").splitlines()
+            (Path(d) / G.RAW_NAME).unlink()
+            (Path(d) / G.RUN_NAME).unlink()
+            # batch pertama lengkap, batch kedua terpotong (baris rusak)
+            (Path(d) / (G.RAW_NAME + ".partial")).write_text("\n".join(lines[:5]) + "\n{rusak", encoding="utf-8")
+            with self.assertRaises(G.GenError):
+                G.run(Path(d), limit=8, batch_size=4, loader=self.fake_loader([]))
+            calls = []
+            doc = G.run(Path(d), limit=8, batch_size=4, resume=True, loader=self.fake_loader(calls))
+            self.assertEqual(calls, [S.SEED + 4])
+            self.assertEqual(doc["resumed_rows"], 4)
+            self.assertEqual((Path(d) / G.RAW_NAME).read_text(encoding="utf-8").splitlines(), lines)
+
+
+if __name__ == "__main__":
+    unittest.main()
