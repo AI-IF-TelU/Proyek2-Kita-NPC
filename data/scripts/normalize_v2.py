@@ -123,12 +123,18 @@ def split_rules(persona_sents: list[str], names: set[str] = frozenset()) -> tupl
 
 # ---------- kartu ----------
 
-def fit_card(parts: dict, variant: int) -> tuple[dict, bool]:
-    """Bangun fields dari kalimat; ringkas ekstraktif bila > CARD_WORDS[1] kata.
+def card_words_max(fields: dict) -> int:
+    """Panjang kartu terpanjang di antara ketiga varian."""
+    return max(card_v2.word_count(card_v2.render_card(fields, v)) for v in card_v2.VARIANTS)
 
-    `parts`: who, partner (str), rules (list), persona/knowledge/world (list kalimat). Yang dibuang
-    hanya kalimat terakhir dari field terpanjang (world, knowledge, persona); persona dan world
-    minimal satu kalimat, knowledge boleh habis. Tidak ada kalimat yang dikarang atau diubah.
+
+def fit_card(parts: dict) -> tuple[dict, bool]:
+    """Bangun fields dari kalimat; ringkas ekstraktif sampai muat CARD_WORDS[1] kata di KETIGA varian.
+
+    Ringkasan dilakukan sekali untuk semua varian (review PR #17), sehingga isi kartu tidak bergantung
+    pada varian terpilih. `parts`: who, partner (str), rules (list), persona/knowledge/world (list
+    kalimat). Yang dibuang hanya kalimat terakhir dari field terpanjang (world, knowledge, persona);
+    persona dan world minimal satu kalimat, knowledge boleh habis. Tidak ada kalimat yang dikarang.
     """
     sents = {k: list(parts.get(k) or []) for k in ("persona", "knowledge", "world")}
     floor = {"persona": 1, "knowledge": 0, "world": 1}
@@ -145,7 +151,7 @@ def fit_card(parts: dict, variant: int) -> tuple[dict, bool]:
         return f
 
     fields, summarized = build(), False
-    while card_v2.word_count(card_v2.render_card(fields, variant)) > CARD_WORDS[1]:
+    while card_words_max(fields) > CARD_WORDS[1]:
         cands = [k for k in ("world", "knowledge", "persona") if len(sents[k]) > floor[k]]
         if not cands:
             break
@@ -214,8 +220,9 @@ def npc_parts(name: str, info: dict) -> tuple[dict, dict]:
         persona.append(f"Current mood: {ext['emotion']}.")
         flags["mood"] = True
     seen = set(persona) | set(rules)
+    # Kalimat pertama dilewati hanya bila isinya dipakai sebagai peran (review PR #17).
     # Kalimat utuh saja: Extracted Info kadang terpotong di tengah kalimat.
-    knowledge = [x for x in bio[1:] if x[-1:] in ".!?" and x not in seen]
+    knowledge = [x for x in (bio[1:] if role else bio) if x[-1:] in ".!?" and x not in seen]
     return ({"who": card_v2.who(name, role), "persona": persona, "rules": rules, "knowledge": knowledge,
              "world": sentences(info.get("Location Description", "")), "partner": NPC_PARTNER}, flags)
 
@@ -384,7 +391,7 @@ def build(rows: dict[str, list[dict]], info_rows: list[dict], light_raw: dict[st
                                "content_sha256": prov["content_sha256"]}
                 extra = []
             variant = card_v2.variant_for(r["example_id"])
-            fields, summarized = fit_card(parts, variant)
+            fields, summarized = fit_card(parts)
             st["mood_kept"] += "Current mood: " in fields.get("persona", "")
             card = card_v2.render_card(fields, variant)
             turns, t_actions, r_reasons = convert_turns(src, r["messages"][1:])

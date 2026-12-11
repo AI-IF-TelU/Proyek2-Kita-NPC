@@ -2,6 +2,58 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Dianne.
 
+## 2026-12-11 · DATA-05 · Revisi 2 atas review Darel di PR #17
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code), model Claude Opus 5.5
+- Tindakan AI yang benar-benar dilakukan:
+  - Menyusun rencana, yang disetujui Dianne.
+  - Menulis dua tes regresi lebih dulu dan menjalankannya pada kode `c331b50`; keduanya gagal dengan `AssertionError`.
+  - Memperbaiki kode sampai tes lulus.
+  - Menjalankan ulang skrip dan semua pemeriksaan, cek tambahan bahwa setiap kartu ≤ 180 kata di ketiga varian, lalu memperbarui statistik, laporan, progres, dan log.
+  - Menyiapkan teks pengganti bagian Handoff di deskripsi PR #17.
+- File repo yang diubah:
+  - `data/scripts/normalize_v2.py`:
+    - `npc_parts` melewati kalimat pertama biografi hanya bila peran diambil darinya.
+    - `fit_card(parts)` meringkas sekali sampai muat di ketiga varian (`card_words_max`), tidak lagi per varian terpilih.
+  - `data/tests/test_normalize_v2.py`: kelas `ReviewPr17` (2 tes regresi) dan penyesuaian pemanggilan `fit_card`.
+  - `data/audit/DATA-05-stats.json`, `DATA-05-normalisasi-v2.md`: angka baru, aturan Knowledge dan peringkasan, serta handoff QA-05 (`parse_card` + varian 1; `validate_v2.py` tidak untuk baris QA mentah).
+- Tes yang dijalankan:
+  - `ReviewPr17` pada kode lama: `FAILED (failures=2)`.
+  - Setelah perbaikan, `unittest`: 193 tes OK.
+  - `normalize_v2.py` dua kali: exit 0, dan kelima keluaran byte-identik.
+  - `validate_v2.py`: 20.967 baris, 0 ditolak.
+  - `verify_data.py`: `LULUS`.
+  - `check_no_light_text.py`: bersih.
+  - Cek ketiga varian: 1 kartu NPC di atas 180 kata (kartu yang sudah diketahui), 0 di LIGHT.
+- Commit kode terverifikasi: **Belum dikomit**.
+
+### Prompt asli tersanitasi
+
+```text
+Saya Dianne, Data Engineer. Revisi DATA-05 atas review Darel di PR #17
+(c331b50), di branch dianne/data-05-kartu-v2.
+1. normalize_v2.py ~205–220: kalimat pertama biografi NPC selalu dilewati untuk
+   Knowledge walau peran gagal diambil. Contoh: biografi satu kalimat "Her
+   silver key opens the bell tower" kehilangan fakta. Lewati kalimat itu hanya
+   jika isinya memang dipakai sebagai peran di kartu.
+2. fit_card ~126–155 meringkas per panjang varian terpilih, sehingga isi tiga
+   varian bisa berbeda (fakta hilang di varian 2 tapi ada di 1 dan 3). Ringkas
+   isi sekali dengan batas yang muat di ketiga varian, baru render.
+3. Perjelas handoff QA-05 di laporan dan deskripsi PR: untuk kasus inferensi,
+   Yasser memvalidasi kartu dengan card_v2.parse_card dan memastikan varian 1;
+   jangan jalankan validate_v2.py pada baris QA mentah (system+user saja).
+Tambah tes regresi untuk kasus 1 dan 2 (gagal di kode lama, lulus setelah
+perbaikan; termasuk cek isi ketiga varian sama). Jalankan ulang normalize_v2
+(2x byte-identik), validator, semua tes, verify_data, check_no_light_text, dan
+perbarui statistik, laporan, progres, log AI. Satu commit fix, lalu push ke
+branch yang sama dan satu commit docs. Buat rencana dulu.
+```
+
+```text
+Lanjut sesuai rencana.
+```
+
 ## 2026-12-11 · DATA-05 · Revisi rules setelah cek sampel
 
 - Anggota aktif dan peran: Dianne, Data Engineer

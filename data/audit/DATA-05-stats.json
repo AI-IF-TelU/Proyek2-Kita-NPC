@@ -37,7 +37,7 @@
       "min": 112,
       "n": 19278,
       "p10": 307,
-      "p90": 525
+      "p90": 524
     },
     "loss_false_turns": {
       "action_nonconforming": 145
@@ -45,7 +45,7 @@
     "loss_true_turns": 110315,
     "output": {
       "path": "data/processed_v2/light.jsonl",
-      "sha256": "00bf7209d1a94950f9ece5a13f08186e18fcf4e68638a304df2b37b270ab67eb"
+      "sha256": "ce629cd945d3108ab94d890cdac110eeace9e4a1c45e0ca76cb8ae3984fdaf98"
     },
     "rows": 19278,
     "rows_dropped_no_target": 15,
@@ -69,7 +69,7 @@
     "rows_in": 19293,
     "rows_over_2048": 0,
     "rows_over_2048_ids": [],
-    "rows_summarized": 413,
+    "rows_summarized": 441,
     "rows_with_knowledge": 0,
     "rows_with_rules": 266,
     "rules_total": 266,
@@ -102,21 +102,21 @@
     "assistant_turns": 13504,
     "card_words": {
       "max": 185,
-      "median": 168,
-      "min": 135,
+      "median": 165,
+      "min": 133,
       "n": 1689,
-      "p10": 156,
-      "p90": 178
+      "p10": 153,
+      "p90": 176
     },
     "cards_over_180": 1,
     "cards_under_60": 0,
     "conversation_tokens": {
       "max": 1581,
-      "median": 1066,
+      "median": 1064,
       "min": 494,
       "n": 1689,
-      "p10": 908,
-      "p90": 1246
+      "p10": 903,
+      "p90": 1245
     },
     "info_match": {
       "exact": 1655,
@@ -130,10 +130,10 @@
     },
     "loss_true_turns": 11354,
     "mood_available": 1689,
-    "mood_kept_after_summary": 23,
+    "mood_kept_after_summary": 21,
     "output": {
       "path": "data/processed_v2/npc_v2.jsonl",
-      "sha256": "cb483adf79e40db333af60faee4efaad8e00a385e9de767b06991ffc6daf726d"
+      "sha256": "bc7d9b35903c8e79dbe4e593cceb09884036ce6de9ebcfe105551fdfbd86c08e"
     },
     "role_found": 1461,
     "rows": 1689,
@@ -143,7 +143,7 @@
     "rows_over_2048": 0,
     "rows_over_2048_ids": [],
     "rows_summarized": 1687,
-    "rows_with_knowledge": 1354,
+    "rows_with_knowledge": 1371,
     "rows_with_rules": 0,
     "rules_total": 0,
     "splits": {

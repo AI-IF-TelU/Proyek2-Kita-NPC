@@ -29,9 +29,9 @@ Berkas yang dihasilkan:
 
 | Berkas | Git | SHA-256 |
 | --- | --- | --- |
-| `data/processed_v2/npc_v2.jsonl` | diabaikan (teks data) | `cb483adf79e40db333af60faee4efaad8e00a385e9de767b06991ffc6daf726d` |
-| `data/processed_v2/light.jsonl` | diabaikan (teks data) | `00bf7209d1a94950f9ece5a13f08186e18fcf4e68638a304df2b37b270ab67eb` |
-| [`DATA-05-stats.json`](DATA-05-stats.json) | di-commit (angka saja) | `8b03fdf346ff00c2fac0d496b41a4616325cf402ba53f980318e312390568449` |
+| `data/processed_v2/npc_v2.jsonl` | diabaikan (teks data) | `bc7d9b35903c8e79dbe4e593cceb09884036ce6de9ebcfe105551fdfbd86c08e` |
+| `data/processed_v2/light.jsonl` | diabaikan (teks data) | `ce629cd945d3108ab94d890cdac110eeace9e4a1c45e0ca76cb8ae3984fdaf98` |
+| [`DATA-05-stats.json`](DATA-05-stats.json) | di-commit (angka saja) | `1d9fd847a2a71c7234233655208172df48b1d4209ef6a6201eb1d8aca5142dc0` |
 | [`DATA-05-kartu-contoh.json`](DATA-05-kartu-contoh.json) | di-commit (persona fiktif) | `71bd60eaef2ba29587ed563f29978c0a7f9a0843ea252660b5676939c6b32cb3` |
 | `data/samples/DATA-05-rules-sample.md` | diabaikan (teks data) | — |
 
@@ -76,7 +76,7 @@ Pemetaan sumber mengikuti tabel arahan:
 | nama, peran | Nama dari `You are …` di system v1. Peran dari kalimat pertama `Character Biography` (Extracted Info) berbentuk `<nama> is a/an/the …`, dipotong sebelum koma atau anak kalimat, 2–12 kata. Jika tidak ada, peran dihilangkan. | `self_name` sebagai nama sekaligus peran. Artikel yang sudah ada dipertahankan; selain itu ditulis `the {self_name}`. Semua `self_name` LIGHT berhuruf kecil. |
 | persona | Kalimat `Character Bio`, ditambah `Current mood: {Current Emotion}.` | `self_persona` |
 | rules | Kosong (lihat bagian Rules) | Kalimat persona yang lolos aturan di bawah, dipindahkan apa adanya |
-| knowledge | Kalimat utuh `Character Biography` selain kalimat pertama yang tidak duplikat. `Sample Question/response` tidak dipakai. | Kosong |
+| knowledge | Kalimat utuh `Character Biography` yang tidak duplikat. Kalimat pertama hanya dilewati bila isinya dipakai sebagai peran (review PR #17). `Sample Question/response` tidak dipakai. | Kosong |
 | world | `Location Description` | `setting.name` + `setting.description` |
 | partner | `the traveler` | `partner_name` |
 
@@ -84,7 +84,7 @@ Boilerplate `Enter roleplay mode` dan `Roleplaying Instructions` hilang dengan s
 
 **Pemetaan NPC ke `Generated_info`:** 1.655 cocok persis setelah spasi dinormalisasi dan 34 cocok dekat (rasio difflib minimum 0,966, dengan kandidat bernama sama). Hasilnya 1:1. DATA-01 mencatat 1.654 cocok persis dan 35 cocok dekat. Selisih satu baris kemungkinan berasal dari normalisasi spasi di v2, karena DATA-01 hanya memakai `strip`; hal ini belum diverifikasi per baris. Baris cocok dekat diberi transform `info_near_match`.
 
-**Peringkasan ekstraktif:** jika kartu lebih dari 180 kata, kalimat terakhir dari field terpanjang (world, knowledge, atau persona) dibuang sampai kartu muat. Persona dan world disisakan minimal satu kalimat. Tidak ada kalimat yang dikarang atau diubah.
+**Peringkasan ekstraktif:** jika kartu lebih dari 180 kata di salah satu dari ketiga varian, kalimat terakhir dari field terpanjang (world, knowledge, atau persona) dibuang sampai kartu muat di **ketiga** varian. Ringkasan dilakukan sekali, lalu fields yang sama dirender dengan varian terpilih, sehingga isi kartu tidak bergantung pada varian (review PR #17). Persona dan world disisakan minimal satu kalimat. Tidak ada kalimat yang dikarang atau diubah. Cek pada keluaran: setiap kartu ≤ 180 kata di ketiga varian, kecuali satu kartu NPC (lihat Statistik).
 
 ### Rules
 
@@ -141,15 +141,15 @@ Rincian lengkap ada di [`DATA-05-stats.json`](DATA-05-stats.json).
 | --- | ---: | ---: |
 | Baris masuk → keluar | 1.689 → 1.689 | 19.293 → 19.278 |
 | Varian 1 / 2 / 3 | 571 / 583 / 535 | 6.278 / 6.519 / 6.481 |
-| Kata kartu (p10 / median / p90) | 156 / 168 / 178 | 91 / 115 / 154 |
+| Kata kartu, varian terpilih (p10 / median / p90) | 153 / 165 / 176 | 91 / 115 / 154 |
 | Kartu < 60 / > 180 kata | 0 / 1 | 0 / 0 |
-| Baris diringkas | 1.687 | 413 |
+| Baris diringkas | 1.687 | 441 |
 | Peran ditemukan | 1.461 | — |
-| Baris dengan knowledge | 1.354 | 0 |
-| `Current mood` tersisa setelah peringkasan | 23 dari 1.689 | — |
+| Baris dengan knowledge | 1.371 | 0 |
+| `Current mood` tersisa setelah peringkasan | 21 dari 1.689 | — |
 | Giliran `assistant` / `loss: true` | 13.504 / 11.354 | 110.460 / 110.315 |
 | Kata per giliran target `loss: true` (p10 / median / p90) | 40 / 57 / 79 | 5 / 13 / 28 |
-| Token percakapan (median / maks) | 1.066 / 1.581 | 401 / 976 |
+| Token percakapan (median / maks) | 1.064 / 1.581 | 401 / 976 |
 
 Ada satu kartu NPC dengan 185 kata. Kartu ini tidak bisa diringkas lebih jauh tanpa mengosongkan persona atau world, sehingga dicatat saja. `Current mood` adalah kalimat terakhir persona, jadi paling sering terbuang saat peringkasan.
 
@@ -161,7 +161,10 @@ Tidak ada yang termasuk anggota valid atau test `data-v1.0`; skrip akan gagal bi
 
 ## Handoff
 
-- **Yasser (QA-05):** kartu final ada di [`DATA-05-kartu-contoh.json`](DATA-05-kartu-contoh.json), berisi field, 3 rendering, aturan varian, dan skema baris. `card_v2.py` dipakai untuk render dan parse, dan `validate_v2.py` untuk validasi. Kasus EN dirender dengan varian 1 melalui `card_v2.render_card(fields, 1)`, dengan `who = card_v2.who(name, role)`. Mohon konfirmasi bentuk kartu di progres Yasser; ini syarat selesai DATA-05.
+- **Yasser (QA-05):** kartu final ada di [`DATA-05-kartu-contoh.json`](DATA-05-kartu-contoh.json), berisi field, 3 rendering, aturan varian, dan skema baris. Mohon konfirmasi bentuk kartu di progres Yasser; ini syarat selesai DATA-05.
+  - **Render:** kasus EN dirender dengan varian 1 lewat `card_v2.render_card(fields, 1)`, dengan `who = card_v2.who(name, role)`.
+  - **Validasi kasus inferensi QA:** gunakan `card_v2.parse_card(system)`. Hasilnya harus `(1, fields)`, yaitu kartu sah **dan** varian 1. Hasil `None` berarti kartu tidak sah.
+  - **Jangan jalankan `validate_v2.py` pada baris QA mentah** (hanya `system` + `user`). Validator itu untuk baris latih/test berskema v2 lengkap (`language`, `loss`, provenance, dan giliran `assistant` terakhir), sehingga baris QA pasti ditolak.
 - **DATA-06:**
   - Penanda `loss` LIGHT (≤ 5 kata, duplikat, sapaan generik) belum diterapkan di DATA-05, sehingga median kata target LIGHT masih 13.
   - Jika giliran pertama LIGHT, yang selalu muncul tanpa pesan pemain, juga diberi `loss: false`, baris LIGHT yang hanya berisi sapaan pembuka (81 / 5 / 3 baris `opening_only` di train/valid/test v1.0) tidak punya target. Validator akan menolak baris seperti itu, jadi DATA-06 harus membuangnya dari train dan menangani anggota valid/test-nya tanpa mengubah keanggotaan.
@@ -170,7 +173,8 @@ Tidak ada yang termasuk anggota valid atau test `data-v1.0`; skrip akan gagal bi
 
 ## Tes
 
-- `unittest`: 191 tes OK (150 tes v1 lama dan 41 tes v2 baru). Semua fixture sintetis.
+- `unittest`: 193 tes OK (150 tes v1 lama dan 43 tes v2 baru). Semua fixture sintetis.
+  - Regresi review Darel di PR #17 (`ReviewPr17`): kalimat pertama biografi tanpa peran tetap masuk Knowledge, dan isi kartu sama di ketiga varian (lewat `build()`, ketiga varian ≤ 180 kata). Keduanya gagal pada kode `c331b50` (`AssertionError`) dan lulus setelah perbaikan.
   - `test_card_v2.py`: round-trip 3 varian; varian 1 sama dengan template arahan; field kosong dihilangkan; kartu tidak sah ditolak; rumus varian; kartu contoh valid, berada di rentang 60–180 kata, dan namanya tidak muncul di `evaluation/cases.jsonl`.
   - `test_validate_v2.py`: setiap aturan tolak di atas, tipe yang salah tanpa crash, `example_id` duplikat, dan CLI exit 1 untuk berkas kosong, rusak, non-UTF-8, atau hilang.
   - `test_normalize_v2.py`: bentuk aksi, ucapan yang tidak berubah, placeholder, `loss` per alasan, rules positif dan ragu, peringkasan ekstraktif, pemetaan info persis/dekat/gagal, dan run ganda byte-identik. Juga diuji bahwa input buruk menghasilkan exit 1 tanpa traceback, tanpa berkas yang berubah, dan tanpa sisa `.tmp`/`.bak`. Kasus input buruk mencakup kegagalan di sumber kedua, baris tanpa target yang dibuang, dan baris terlindungi yang membuat proses gagal.
