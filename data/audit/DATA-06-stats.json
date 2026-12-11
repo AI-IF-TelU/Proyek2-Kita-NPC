@@ -2,56 +2,60 @@
   "cut_all": {
     "combined_target_words": {
       "max": 147,
-      "median": 29,
+      "median": 29.0,
       "min": 1,
-      "n": 20261,
+      "n": 20282,
       "p10": 9,
       "p90": 70
     },
-    "cum_light_tokens": 238875,
-    "cum_light_turns": 11180,
+    "cum_light_tokens_est": 239096,
+    "cum_light_turns": 11201,
     "grounding_at_cut": 0.0,
-    "k": 2422,
-    "light_share_tokens": 0.255644,
-    "light_share_turns": 0.551799
+    "k": 2425,
+    "light_share_tokens_est": 0.25582,
+    "light_share_turns": 0.552263
   },
   "cut_within_cap": {
     "combined_target_words": {
       "max": 147,
-      "median": 49,
+      "median": 49.0,
       "min": 1,
-      "n": 12969,
+      "n": 12970,
       "p10": 14,
       "p90": 75
     },
-    "cum_light_tokens": 96033,
-    "cum_light_turns": 3888,
+    "cum_light_tokens_est": 96017,
+    "cum_light_turns": 3889,
     "grounding_at_cut": 0.5,
     "k": 829,
-    "light_share_tokens": 0.121321,
-    "light_share_turns": 0.299792
+    "light_share_tokens_est": 0.121303,
+    "light_share_turns": 0.299846
   },
-  "duplicate_texts_in_corpus": 730,
+  "duplicate_texts_per_split": {
+    "test": 1,
+    "train": 65,
+    "valid": 2
+  },
   "grounding": {
     "histogram": {
       "0.0-0.1": 387,
       "0.1-0.2": 0,
-      "0.2-0.3": 552,
-      "0.3-0.4": 65,
-      "0.4-0.5": 458,
-      "0.5-0.6": 142,
-      "0.6-0.7": 418,
-      "0.7-0.8": 81,
+      "0.2-0.3": 554,
+      "0.3-0.4": 64,
+      "0.4-0.5": 460,
+      "0.5-0.6": 141,
+      "0.6-0.7": 421,
+      "0.7-0.8": 79,
       "0.8-0.9": 207,
       "0.9-1.0": 112
     },
-    "mean": 0.408251,
-    "n": 2422,
+    "mean": 0.408007,
+    "n": 2425,
     "pdist": {
       "max": 1.0,
       "median": 0.4,
       "min": 0.0,
-      "n": 2422,
+      "n": 2425,
       "p10": 0.0,
       "p90": 0.8
     }
@@ -113,28 +117,28 @@
       }
     },
     "train": {
-      "assistant_turns": 14448,
+      "assistant_turns": 14464,
       "loss_false_data05": 9,
       "loss_false_data06": {
-        "duplicate": 13,
-        "greeting": 2419,
+        "duplicate": 1,
+        "greeting": 2422,
         "punct_or_greeting": 10,
-        "short": 817
+        "short": 821
       },
       "loss_false_data06_rows_in": {
-        "duplicate": 18,
+        "duplicate": 2,
         "greeting": 2693,
         "punct_or_greeting": 17,
         "short": 1101
       },
-      "loss_true_turns": 11180,
+      "loss_true_turns": 11201,
       "rows_in": 2697,
-      "rows_out": 2422,
+      "rows_out": 2425,
       "target_words_after": {
         "max": 120,
-        "median": 15.0,
+        "median": 15,
         "min": 6,
-        "n": 11180,
+        "n": 11201,
         "p10": 8,
         "p90": 30
       },
@@ -186,7 +190,7 @@
   "npc_train_v1_denominator": {
     "loss_true_turns": 9081,
     "rows": 1350,
-    "target_tokens": 695530,
+    "target_tokens_est": 695530,
     "target_words": {
       "max": 147,
       "median": 57,
@@ -199,18 +203,18 @@
   "outputs": {
     "light_d06": {
       "path": "data/processed_v2/light_d06.jsonl",
-      "rows": 2760,
-      "sha256": "446d231aabd0a7dd14f95d8083eae64d1b81735f52fe2ae108528418b1985de4"
+      "rows": 2763,
+      "sha256": "b5d6bf12cfeea71a2afa3309f18e29f755bc972201d31ed9770e0d9f4cdd5733"
     },
     "ranking": {
       "path": "data/audit/DATA-06-peringkat.csv",
-      "rows": 2422,
-      "sha256": "0d0cd9c05a4a98b51c2b38e71dfebff727765bcd3bbd265520e3da944c1d5c4f"
+      "rows": 2425,
+      "sha256": "6b8f170b58a76ad9ddb879ebea95cbe6053b72dc852d2cabe0bc53149940564f"
     }
   },
   "recompute_note": "Porsi dihitung terhadap NPC train data-v1.0 (1.350 baris, penanda DATA-05) karena data DATA-08 belum ada. Angka ini akan dihitung ulang di DATA-09 dengan NPC train v2 dan data sintetis.",
   "rules": {
-    "duplicate_scope": "giliran assistant seluruh korpus LIGHT DATA-05 (semua split)",
+    "duplicate_scope": "giliran assistant anggota LIGHT data-v1.0 pada split yang sama",
     "greetings": {
       "n": 33,
       "sha256": "6c22cf98af871ccff2ba869ef85d0d8510c686488db7ee1862859913714731a3"
@@ -230,10 +234,11 @@
       "n": 174,
       "sha256": "5d72b4bb1b0fca7c52f444c133a4a47a0938ec262d7dd0e7e36501f9b769f2ff"
     },
-    "target_tokens": "token isi giliran loss:true tanpa token template"
+    "target_tokens_est": "estimasi: token isi giliran loss:true, tanpa chat template dan tanpa mask"
   },
   "share_cap": 0.3,
   "task": "DATA-06",
+  "token_estimate_note": "Kolom/kunci *_est adalah estimasi: token isi giliran loss:true saja, tanpa chat template dan tanpa mask training. Porsi giliran pasti; porsi token final dihitung di DATA-09 dan ML-06 (review Darel PR #18).",
   "tokenizer": {
     "available": true,
     "chat_template": "render_chat() = chat_template tokenizer_config.json tanpa tools/generation prompt",
@@ -248,7 +253,7 @@
     "light:train:11753",
     "light:train:14719"
   ],
-  "train_dropped_lt_min_targets": 275,
+  "train_dropped_lt_min_targets": 272,
   "train_dropped_lt_min_targets_ids": [
     "light:train:00050",
     "light:train:00052",
@@ -386,7 +391,6 @@
     "light:train:06279",
     "light:train:06292",
     "light:train:06320",
-    "light:train:06379",
     "light:train:06481",
     "light:train:06499",
     "light:train:06525",
@@ -401,7 +405,6 @@
     "light:train:06863",
     "light:train:06962",
     "light:train:07069",
-    "light:train:07160",
     "light:train:07179",
     "light:train:07393",
     "light:train:07431",
@@ -472,7 +475,6 @@
     "light:train:12858",
     "light:train:12904",
     "light:train:13021",
-    "light:train:13027",
     "light:train:13054",
     "light:train:13127",
     "light:train:13229",

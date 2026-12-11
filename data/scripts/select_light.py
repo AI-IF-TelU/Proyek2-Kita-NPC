@@ -14,12 +14,15 @@ Penanda (giliran assistant LIGHT yang masih loss:true di DATA-05; alasan pertama
   greeting          giliran assistant sebelum ada pesan user (keputusan Dianne, sama dengan NPC v2)
   punct_or_greeting setelah normalisasi kosong, atau semua tokennya sapaan generik
   short             <= 5 kata
-  duplicate         teks ternormalisasi muncul > 1x di antara giliran assistant korpus LIGHT DATA-05
+  duplicate         teks ternormalisasi muncul > 1x di antara giliran assistant anggota v1.0 pada split
+                    yang sama (review Darel PR #18: split lain dan baris non-anggota tidak memengaruhi)
 Teks tidak diubah. Train v1.0 dengan < 3 target dibuang; valid/test v1.0 tidak pernah dibuang: bila semua
 targetnya hilang, giliran target DATA-05 terakhir tetap loss:true (`loss_kept_heldout`, keputusan Dianne).
 
 Porsi LIGHT per potongan dihitung terhadap NPC train data-v1.0 (1.350 baris, penanda DATA-05), karena data
-DATA-08 belum ada. DATA-09 menghitung ulang porsi ini. Tanpa RNG kecuali sampel cek (seed tetap), sehingga
+DATA-08 belum ada. DATA-09 menghitung ulang porsi ini.
+Porsi token (*_est) adalah estimasi tanpa chat template dan mask; hitungan final di DATA-09/ML-06.
+Tanpa RNG kecuali sampel cek (seed tetap), sehingga
 dua kali run byte-identik. Kode keluar 1 tanpa traceback untuk input buruk; tidak ada berkas yang diubah.
 """
 from __future__ import annotations
@@ -59,6 +62,9 @@ SHARE_CAP = 0.30
 SAMPLE_SEED = 20261211
 SAMPLE_PER_REASON = 10
 REASONS = ("greeting", "punct_or_greeting", "short", "duplicate")
+TOKEN_ESTIMATE_NOTE = ("Kolom/kunci *_est adalah estimasi: token isi giliran loss:true saja, tanpa chat template "
+                       "dan tanpa mask training. Porsi giliran pasti; porsi token final dihitung di DATA-09 dan ML-06 "
+                       "(review Darel PR #18).")
 RECOMPUTE_NOTE = ("Porsi dihitung terhadap NPC train data-v1.0 (1.350 baris, penanda DATA-05) karena data DATA-08 "
                   "belum ada. Angka ini akan dihitung ulang di DATA-09 dengan NPC train v2 dan data sintetis.")
 
@@ -245,7 +251,10 @@ def build(rows: dict[str, list[dict]], members: dict, counter) -> dict:
         raise InputError(f"{len(npc_missing)} anggota NPC train data-v1.0 tidak ada di masukan DATA-05 "
                          f"(mis. {npc_missing[0]})")
 
-    counts = assistant_counts(rows["light"])
+    # Duplikat per split, hanya dari anggota v1.0 split itu (review Darel PR #18): valid/test dan baris
+    # non-anggota tidak memengaruhi penanda train, dan sebaliknya.
+    counts = {sp: assistant_counts([light_by_id[x] for x in xs if x in light_by_id])
+              for sp, xs in members["light"].items()}
     kept, dropped_train, fallback_ids, samples = [], [], [], collections.defaultdict(list)
     per = {sp: {"rows_in": 0, "rows_out": 0, "assistant_turns": 0, "loss_true_turns": 0,
                 "loss_false_data05": 0, "loss_false_data06": collections.Counter(),
@@ -258,7 +267,7 @@ def build(rows: dict[str, list[dict]], members: dict, counter) -> dict:
         st = per[sp]
         st["rows_in"] += 1
         st["target_words_before"] += [n2.words(t) for t in target_texts(r)]
-        new, marked, fallback = mark_row(r, counts, heldout=sp != "train")
+        new, marked, fallback = mark_row(r, counts[sp], heldout=sp != "train")
         st["loss_false_data06_rows_in"].update(x for _, x in marked)
         for i, reason in marked:
             samples[reason].append((r["example_id"], i))
@@ -280,32 +289,32 @@ def build(rows: dict[str, list[dict]], members: dict, counter) -> dict:
         kept.append(new)
     check_kept(kept, rows["light"], members["light"])
 
-    # Token target: isi giliran loss:true (tanpa token template), tokenizer Qwen.
+    # Token target (estimasi): isi giliran loss:true tanpa chat template dan mask, tokenizer Qwen.
     train = [r for r in kept if r["split"] == "train"]
     light_tok = token_totals(train, counter)
     npc_rows = [npc_by_id[x] for x in sorted(npc_train)]
     npc_tok = token_totals(npc_rows, counter)
     npc = {"rows": len(npc_rows), "loss_true_turns": sum(len(target_texts(r)) for r in npc_rows),
-           "target_tokens": sum(npc_tok), "target_words": [n2.words(t) for r in npc_rows for t in target_texts(r)]}
+           "target_tokens_est": sum(npc_tok), "target_words": [n2.words(t) for r in npc_rows for t in target_texts(r)]}
 
     ranked = []
     for r, tok in zip(train, light_tok):
         score, hit, n = grounding(r)
         ranked.append({"example_id": r["example_id"], "grounding": score, "grounded_turns": hit,
-                       "loss_true_turns": n, "target_tokens": tok,
+                       "loss_true_turns": n, "target_tokens_est": tok,
                        "target_words": sum(n2.words(t) for t in target_texts(r)),
                        "_words": [n2.words(t) for t in target_texts(r)]})
     ranked.sort(key=lambda x: (-x["grounding"], -x["loss_true_turns"], x["example_id"]))
     cum_t = cum_k = 0
     for k, x in enumerate(ranked, 1):
         cum_t += x["loss_true_turns"]
-        cum_k += x["target_tokens"]
-        x.update({"rank": k, "cum_light_turns": cum_t, "cum_light_tokens": cum_k,
+        cum_k += x["target_tokens_est"]
+        x.update({"rank": k, "cum_light_turns": cum_t, "cum_light_tokens_est": cum_k,
                   "light_share_turns": cum_t / (cum_t + npc["loss_true_turns"]),
-                  "light_share_tokens": cum_k / (cum_k + npc["target_tokens"])})
+                  "light_share_tokens_est": cum_k / (cum_k + npc["target_tokens_est"])})
     return {"kept": kept, "per_split": per, "dropped_train": dropped_train, "fallback_ids": fallback_ids,
             "ranked": ranked, "npc": npc, "samples": samples, "train_dropped_data05": missing,
-            "duplicate_texts": sum(1 for c in counts.values() if c > 1)}
+            "duplicate_texts": {sp: sum(1 for c in cs.values() if c > 1) for sp, cs in counts.items()}}
 
 
 def check_kept(kept: list[dict], original: list[dict], light_members: dict) -> None:
@@ -342,14 +351,14 @@ def token_totals(rows: list[dict], counter) -> list[int]:
 
 def best_cut(ranked: list[dict]) -> int:
     """k terbesar dengan porsi giliran dan token LIGHT keduanya <= SHARE_CAP (porsi naik monoton)."""
-    ok = [x["rank"] for x in ranked if x["light_share_turns"] <= SHARE_CAP and x["light_share_tokens"] <= SHARE_CAP]
+    ok = [x["rank"] for x in ranked if x["light_share_turns"] <= SHARE_CAP and x["light_share_tokens_est"] <= SHARE_CAP]
     return max(ok) if ok else 0
 
 
 # ---------- keluaran ----------
 
-RANK_COLUMNS = ("rank", "example_id", "grounding", "grounded_turns", "loss_true_turns", "target_tokens",
-                "target_words", "cum_light_turns", "cum_light_tokens", "light_share_turns", "light_share_tokens")
+RANK_COLUMNS = ("rank", "example_id", "grounding", "grounded_turns", "loss_true_turns", "target_tokens_est",
+                "target_words", "cum_light_turns", "cum_light_tokens_est", "light_share_turns", "light_share_tokens_est")
 
 
 def rank_csv(ranked: list[dict]) -> str:
@@ -375,9 +384,9 @@ def stats_doc(res: dict, in_shas: dict, tok_info: dict) -> dict:
             return {"k": 0}
         x = ranked[k - 1]
         light_words = [w for y in ranked[:k] for w in y["_words"]]
-        return {"k": k, **{c: x[c] for c in ("cum_light_turns", "cum_light_tokens")},
+        return {"k": k, **{c: x[c] for c in ("cum_light_turns", "cum_light_tokens_est")},
                 "light_share_turns": round(x["light_share_turns"], 6),
-                "light_share_tokens": round(x["light_share_tokens"], 6),
+                "light_share_tokens_est": round(x["light_share_tokens_est"], 6),
                 "grounding_at_cut": round(x["grounding"], 6),
                 "combined_target_words": n2.pdist(npc["target_words"] + light_words)}
 
@@ -393,7 +402,7 @@ def stats_doc(res: dict, in_shas: dict, tok_info: dict) -> dict:
         "task": "DATA-06",
         "inputs": {"data05_sha256": in_shas, "manifest": "data/audit/DATA-03-manifest.json"},
         "rules": {"reasons_priority": list(REASONS), "short_max_words": SHORT_MAX_WORDS,
-                  "duplicate_scope": "giliran assistant seluruh korpus LIGHT DATA-05 (semua split)",
+                  "duplicate_scope": "giliran assistant anggota LIGHT data-v1.0 pada split yang sama",
                   "greetings": {"n": len(GREETINGS), "sha256": list_sha(GREETINGS)},
                   "stopwords": {"n": len(STOPWORDS), "sha256": list_sha(STOPWORDS)},
                   "min_targets_train": MIN_TARGETS,
@@ -401,10 +410,10 @@ def stats_doc(res: dict, in_shas: dict, tok_info: dict) -> dict:
                   "grounding": "proporsi giliran loss:true yang memuat kata isi (>= 3 huruf, bukan stopword) "
                                "dari persona, rules, atau world kartu",
                   "rank_order": "grounding turun, loss_true_turns turun, example_id naik",
-                  "target_tokens": "token isi giliran loss:true tanpa token template"},
+                  "target_tokens_est": "estimasi: token isi giliran loss:true, tanpa chat template dan tanpa mask"},
         "tokenizer": tok_info,
         "light": per,
-        "duplicate_texts_in_corpus": res["duplicate_texts"],
+        "duplicate_texts_per_split": res["duplicate_texts"],
         "train_v1_members": len(res["train_dropped_data05"]) + res["per_split"]["train"]["rows_in"],
         "train_dropped_data05_no_loss_target_ids": res["train_dropped_data05"],
         "train_dropped_lt_min_targets": len(res["dropped_train"]),
@@ -415,9 +424,10 @@ def stats_doc(res: dict, in_shas: dict, tok_info: dict) -> dict:
                       "pdist": {k: (round(v, 6) if isinstance(v, float) else v)
                                 for k, v in n2.pdist(scores).items()} if scores else {"n": 0},
                       "histogram": histogram(scores)},
-        "npc_train_v1_denominator": {k: npc[k] for k in ("rows", "loss_true_turns", "target_tokens")}
+        "npc_train_v1_denominator": {k: npc[k] for k in ("rows", "loss_true_turns", "target_tokens_est")}
         | {"target_words": n2.pdist(npc["target_words"])},
         "share_cap": SHARE_CAP,
+        "token_estimate_note": TOKEN_ESTIMATE_NOTE,
         "cut_within_cap": at(cut),
         "cut_all": at(len(ranked)),
         "recompute_note": RECOMPUTE_NOTE,
