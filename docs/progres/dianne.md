@@ -10,11 +10,42 @@ Baseline 5 Desember 2026. Periksa sumber, versi, dan izin penggunaan data.
 | DATA-04 | Siap ditinjau | [Serah terima](../../data/audit/DATA-04-serah-terima.md) · [lock `data-v1.0`](../../data/audit/data-v1.0.lock.json) · commit `5513272` di branch `dianne/data-04-kunci` · [PR #5](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/5) · Revisi 1 atas review Darel di PR #5: lock `760a41d7…`, **kandidat rilis** `5c9ccbc45a00f6d034b8a400364359cd288e7dd3`. Commit rilis resmi (merge PR #5 di `main`) dicatat di sini saat DATA-04 ditutup. | Menunggu konfirmasi Darel (paket train/valid, `verify_data.py --scope darel` di mesin GPU) dan Yasser (paket test, `--scope yasser`). Langkah Linux/Colab belum diuji. |
 | DATA-05 | Siap ditinjau | [Laporan v2](../../data/audit/DATA-05-normalisasi-v2.md) · [statistik](../../data/audit/DATA-05-stats.json) · [kartu contoh](../../data/audit/DATA-05-kartu-contoh.json) · commit `cd59375`, revisi rules `d874a46`, revisi review `9b09f90`, revisi review kedua `3abf173` di branch `dianne/data-05-kartu-v2` · [PR #17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17) | Menunggu tinjauan PR #17 dan konfirmasi bentuk kartu dari Yasser (QA-05). |
 | DATA-06 | Siap ditinjau | [Laporan seleksi](../../data/audit/DATA-06-seleksi-light.md) · [peringkat](../../data/audit/DATA-06-peringkat.csv) · [statistik](../../data/audit/DATA-06-stats.json) · commit `ca39435`, revisi review `c9030be` di branch `dianne/data-06-seleksi-light` (berbasis DATA-05 `b74db92`) · [PR #18](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/18) ke `main` | Peringkat lengkap untuk Darel (ML-06). Porsi LIGHT dihitung terhadap NPC train v1.0 dan akan dihitung ulang di DATA-09. Bergantung pada merge PR #17. |
-| DATA-08 | Sedang dikerjakan | [Laporan](../../data/audit/DATA-08-kepatuhan.md) · skrip `synth_spec.py`, `synth_generate.py`, `synth_filter.py`, `synth_k7.py` · commit `c9cfabc`, docs `c6648e2` di branch `dianne/data-08-kepatuhan` (dari `main` `588c243`) · [PR #19](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/19) ke `main` | Penghambat: (a) Darel menjalankan `synth_generate.py` di PC GPU dan mengembalikan raw + manifest run; (b) dev set QA-05 (Yasser) belum ada, K7 sementara terhadap `cases.jsonl` saja. |
+| DATA-08 | Sedang dikerjakan | [Laporan](../../data/audit/DATA-08-kepatuhan.md) · skrip `synth_spec.py`, `synth_generate.py`, `synth_filter.py`, `synth_k7.py` · commit `c9cfabc`, docs `c6648e2`, revisi review `310cb25` di branch `dianne/data-08-kepatuhan` (dari `main` `588c243`) · [PR #19](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/19) ke `main` | Penghambat: (a) Darel menjalankan `synth_generate.py` di PC GPU dan mengembalikan raw + manifest run; (b) dev set QA-05 (Yasser) belum ada, K7 sementara terhadap `cases.jsonl` saja. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-11 · DATA-08 · Revisi 1: review Darel di PR #19
+
+- **Masukan:** review Darel di [PR #19](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/19), dicek pada `c6648e2`, sebelum merge dan sebelum run penuh.
+  - **Perlu diperbaiki:**
+    1. K7 melewatkan 116 dari 136 giliran unik QA-01, dan kartu v2 dev set belum dibaca Knowledge/World-nya.
+    2. `rule_not_kept` meloloskan ucapan yang benar tetapi disertai aksi melanggar.
+    3. `--resume` bisa mencampur konfigurasi, dan baris lama tidak tahan mati keras.
+    4. `out_of_character` terlalu sempit.
+  - **Kecil:**
+    - `TypeError` di `validate_v2.py` untuk `category` berupa list.
+    - Konfigurasi sampling efektif belum dicatat.
+- **Keputusan Dianne (rencana yang disetujui):**
+  - `rule_violated` berlaku untuk semua kategori.
+  - Barang/tempat kartu v2 dev set diambil sebagai bigram kata isi dari Knowledge/World.
+  - Kebiasaan ditulis ulang sebagai larangan beserta stem pelanggaran.
+  - `top_k 20` (dari `generation_config.json` model @ `cdbee75f`) disematkan di `PARAMS`.
+- **Perbaikan:** `synth_k7.py`, `synth_filter.py`, `synth_spec.py`, `synth_generate.py`, dan `validate_v2.py`. Rinciannya ada di [laporan](../../data/audit/DATA-08-kepatuhan.md#revisi-1--review-darel-di-pr-19-dicek-pada-c6648e2).
+- **Hasil:**
+  - K7 kini memakai 136 giliran kasus.
+  - `spec_sha256` `4d5dce30…` → `188a0eec…`. Belum ada run GPU, jadi tidak ada raw yang menjadi usang.
+  - Uji pipa raw palsu tetap 400 dialog, porsi 8,46%, K7 0, `validate_v2` 400/400, dan dua kali run byte-identik.
+- **Hasil tes:**
+  - Tes regresi pada kode `c6648e2`: `FAILED (failures=11, errors=2)` dari 13 tes. Tes itu mencakup K7 (3), pelanggaran aturan (4), resume (2), keluar peran (1), raw campuran (1), `TypeError` (1), dan konfigurasi efektif (1).
+  - Setelah perbaikan, `unittest` 270/270.
+  - Dry-run prompt dua kali: byte-identik.
+  - `validate_v2.py` pada `processed_v2`: 20.968/20.968 dan 2.763/2.763.
+  - `verify_data.py` `LULUS`.
+  - `check_no_light_text.py` bersih. Satu frasa fixture sempat cocok dengan 6-gram LIGHT, lalu kalimatnya diganti.
+- **Commit:** `310cb255b016782a0f1f0f778565b90b9fb0d7ec` (`fix(data): K7 semua giliran, cek pelanggaran aturan, dan resume aman (DATA-08)`) di branch `dianne/data-08-kepatuhan`. Author dan committer: Dianne.
+- **Langkah berikut:** tinjauan ulang Darel di PR #19. Generasi GPU memakai head baru, bukan `c6648e2`. K7 final diulang setelah dev set QA-05 tersedia. Status tetap **Sedang dikerjakan**.
 
 ### 2026-12-11 · DATA-08 · Tahap skrip: generator, filter, render, dan K7
 
