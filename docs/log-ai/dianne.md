@@ -29,7 +29,7 @@ Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau meng
   - `verify_data.py`: `LULUS`, lingkup all.
   - `check_no_light_text.py`: bersih. Satu temuan "What do you sell?" di fixture sudah diganti.
   - Pemindaian shingle NPC ad-hoc: hanya awalan format `Enter roleplay mode. You are`.
-- Commit kode terverifikasi: **Belum dikomit**.
+- Commit kode terverifikasi: `cd59375767246bf0822a9abd61931566fbbc6f40` (`feat(data): kartu persona kanonik, validator v2, dan normalisasi v2 (DATA-05)`) di branch `dianne/data-05-kartu-v2`. Author dan committer: Dianne. Belum di-push.
 
 ### Prompt asli tersanitasi
 
