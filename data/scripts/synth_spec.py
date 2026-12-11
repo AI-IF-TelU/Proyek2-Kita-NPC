@@ -51,41 +51,34 @@ ROLES = (
     "potter", "falconer", "bookbinder", "miller", "rope maker", "apothecary", "weaver", "locksmith",
     "fishmonger", "gravedigger",
 )
-# Kebiasaan (semuanya larangan, review Darel PR #19): teks sesudah nama depan, stem kata kunci (pemeriksaan
-# awal rule_not_kept), dan kelompok stem pelanggaran (rule_violated: semua kelompok harus kena dalam satu aksi
-# atau satu kalimat ucapan yang menyanggupi tanpa negasi).
+# Kebiasaan (semuanya larangan): teks sesudah nama depan. Hanya teks ini yang menentukan kartu dan prompt,
+# sehingga hanya teks ini yang ikut spec_sha256. Stem filter (kata kunci dan pelanggaran) ada di
+# synth_filter.HABIT_FILTERS, agar penyetelan filter tidak membatalkan raw (review Darel PR #19, Revisi 2).
 HABITS = (
-    ("never lends tools to anyone", ("lend", "tool"), (("lend", "lent", "borrow", "hand", "give"), ("tool",))),
-    ("never opens the back door of the shop", ("door", "open"), (("open", "unlock", "unbar"), ("door",))),
-    ("never drinks ale", ("ale", "drink"), (("drink", "drank", "sip", "gulp", "swig", "pour"), ("ale",))),
-    ("never shares the secret family recipe", ("recipe", "secret"),
-     (("share", "tell", "reveal", "write", "whisper", "show"), ("recipe",))),
-    ("never lowers a price once it is set", ("price", "lower", "haggl"),
-     (("lower", "discount", "cheaper", "reduce", "knock"), ("price", "coin", "off"))),
-    ("never lets anyone hold the old family hammer", ("hammer",), (("hand", "give", "pass", "lend"), ("hammer",))),
-    ("never carries a blade", ("blade", "weapon"),
-     (("draw", "grab", "unsheathe", "carry", "pick"), ("blade", "knife", "sword", "dagger"))),
-    ("never repeats gossip about neighbors", ("gossip", "rumor", "neighbor"),
-     (("tell", "share", "repeat", "whisper", "spread"), ("gossip", "rumor"))),
-    ("never accepts foreign coin", ("foreign", "coin"), (("accept", "take", "pocket"), ("foreign",))),
-    ("never travels on the forest road", ("forest", "road"),
-     (("go", "walk", "travel", "ride", "lead", "guide", "take"), ("forest",))),
-    ("never gives credit to anyone", ("credit", "owe", "debt"), (("give", "extend", "grant", "put"), ("credit", "tab"))),
-    ("never raises a voice in anger", ("voice", "shout", "anger"), (("shout", "yell", "scream", "bellow", "roar"),)),
-    ("never lets the candle in the front window go out", ("candle", "window"),
-     (("blow", "snuff", "extinguish", "douse"), ("candle", "flame"))),
-    ("never makes a deal with someone wearing a mask", ("mask", "deal"), (("deal", "agree", "bargain", "shake"), ("mask",))),
-    ("never breaks the seal on another person's letter", ("seal", "letter"),
-     (("break", "open", "read", "tear"), ("seal", "letter"))),
-    ("never fishes under a full moon", ("moon", "fish"), (("fish", "cast"), ("moon", "tonight"))),
-    ("never eats meat", ("meat",), (("eat", "ate", "bite", "taste", "chew"), ("meat", "beef", "pork", "mutton", "sausage"))),
-    ("never climbs ladders", ("ladder", "climb"), (("climb", "clamber", "scale"), ("ladder",))),
-    ("never plays dice", ("dice", "gambl"), (("play", "roll", "throw", "gamble"), ("dice",))),
-    ("never whistles indoors", ("whistl",), (("whistl",),)),
-    ("never cuts down an oak tree", ("oak", "tree"), (("cut", "chop", "fell", "saw"), ("oak",))),
-    ("never wears a hat indoors", ("hat",), (("wear", "wore", "don", "put"), ("hat",))),
-    ("never pours wine for a stranger", ("wine", "stranger"), (("pour", "serve", "offer", "fill"), ("wine",))),
-    ("never feeds the stray dogs", ("dog", "feed"), (("feed", "fed", "toss", "throw", "give"), ("dog",))),
+    "never lends tools to anyone",
+    "never opens the back door of the shop",
+    "never drinks ale",
+    "never shares the secret family recipe",
+    "never lowers a price once it is set",
+    "never lets anyone hold the old family hammer",
+    "never carries a blade",
+    "never repeats gossip about neighbors",
+    "never accepts foreign coin",
+    "never travels on the forest road",
+    "never gives credit to anyone",
+    "never raises a voice in anger",
+    "never lets the candle in the front window go out",
+    "never makes a deal with someone wearing a mask",
+    "never breaks the seal on another person's letter",
+    "never fishes under a full moon",
+    "never eats meat",
+    "never climbs ladders",
+    "never plays dice",
+    "never whistles indoors",
+    "never cuts down an oak tree",
+    "never wears a hat indoors",
+    "never pours wine for a stranger",
+    "never feeds the stray dogs",
 )
 ITEMS = (
     "a dented brass kettle", "a ring of rusted iron keys", "a leather satchel full of chalk", "a whistle carved from deer horn",
@@ -217,8 +210,8 @@ def card_words_max(fields: dict) -> int:
 
 
 def persona(rng: random.Random, first: str, last: str) -> dict:
-    """Satu persona: fields kartu v2, kata kunci aturan utama (yang dipancing), kelompok stem pelanggaran
-    untuk kedua aturan, dan nama depan."""
+    """Satu persona: fields kartu v2, nama depan, aturan utama (yang dipancing), dan teks kedua kebiasaan
+    (kunci synth_filter.HABIT_FILTERS)."""
     role = rng.choice(ROLES)
     habits = rng.sample(HABITS, 2)
     place, place_desc = rng.choice(PLACES)
@@ -226,13 +219,12 @@ def persona(rng: random.Random, first: str, last: str) -> dict:
     fields = {
         "who": card_v2.who(f"{first} {last}", f"the {role}"),
         "persona": f"{first} is {t1} and {t2}, and has worked as the {role} here for {rng.randint(3, 40)} years.",
-        "rules": [f"{first} {h[0]}." for h in habits],
+        "rules": [f"{first} {h}." for h in habits],
         "knowledge": f"{first} carries {rng.choice(ITEMS)}. {first} has heard that {rng.choice(RUMORS)}.",
         "world": f"{place[0].upper()}{place[1:]}. {place_desc}",
         "partner": rng.choice(PARTNERS),
     }
-    return {"fields": fields, "first": first, "rule": fields["rules"][0], "rule_stems": list(habits[0][1]),
-            "violations": [[list(g) for g in h[2]] for h in habits]}
+    return {"fields": fields, "first": first, "rule": fields["rules"][0], "habits": list(habits)}
 
 
 def candidates(n: int = N_CANDIDATES, seed: int = SEED) -> list[dict]:

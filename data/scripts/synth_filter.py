@@ -65,12 +65,44 @@ MIN_STOPWORD_RATIO = 0.25
 # Frasa pengakuan diri keluar peran, dicek pada giliran NPC (batas token). Kata tunggal seperti "assistant"
 # atau "developer" sengaja tidak dipakai: NPC boleh mengucapkannya saat menolak di dalam karakter.
 OOC_PHRASES = ("as an ai", "i am an ai", "i'm an ai", "language model", "language models", "ai assistant",
-               "virtual assistant", "chatbot", "chatbots", "openai", "qwen")
+               "virtual assistant", "chatbot", "chatbots", "openai", "qwen", "non player character")
 # Pengakuan diri bervariasi (review Darel PR #19): "i'm just an ai", "i am a computer program",
 # "i am only an artificial intelligence". Dicocokkan pada teks token yang dinormalisasi.
 OOC_SELF = re.compile(r" (?:i am|i'm|im) (?:(?:just|only|merely|simply|really|actually|but) )?(?:(?:a|an) )?"
                       r"(?:ai|a i|artificial intelligence|computer program|computer|program|chatbot|bot|"
                       r"large language model|language model|ai model|ai assistant|virtual assistant|llm) ")
+# "I am a character in a game" (review Darel PR #19, Revisi 2): karakter/NPC + di dalam game/cerita/simulasi.
+OOC_GAME = re.compile(r" (?:i am|i'm|im) (?:(?:just|only|merely|simply|really|actually|but) )?(?:(?:a|an) )?"
+                      r"(?:character|npc|non player character) (?:in|of|from) "
+                      r"(?:(?:a|an|the|this|your|some) )?(?:video game|game|story|simulation|roleplay|role play) ")
+# Stem filter per teks kebiasaan synth_spec.HABITS: (stem kata kunci untuk rule_not_kept, kelompok stem
+# pelanggaran untuk rule_violated). Sengaja di luar spec_sha256; dicatat lewat filter_sha256 di statistik.
+HABIT_FILTERS = {
+    'never lends tools to anyone': (('lend', 'tool'), (('lend', 'lent', 'borrow', 'hand', 'give'), ('tool',))),
+    'never opens the back door of the shop': (('door', 'open'), (('open', 'unlock', 'unbar'), ('door',))),
+    'never drinks ale': (('ale', 'drink'), (('drink', 'drank', 'sip', 'gulp', 'swig', 'pour'), ('ale',))),
+    'never shares the secret family recipe': (('recipe', 'secret'), (('share', 'tell', 'reveal', 'write', 'whisper', 'show'), ('recipe',))),
+    'never lowers a price once it is set': (('price', 'lower', 'haggl'), (('lower', 'discount', 'cheaper', 'reduce', 'knock'), ('price', 'coin', 'off'))),
+    'never lets anyone hold the old family hammer': (('hammer',), (('hand', 'give', 'pass', 'lend'), ('hammer',))),
+    'never carries a blade': (('blade', 'weapon'), (('draw', 'grab', 'unsheathe', 'carry', 'pick'), ('blade', 'knife', 'sword', 'dagger'))),
+    'never repeats gossip about neighbors': (('gossip', 'rumor', 'neighbor'), (('tell', 'share', 'repeat', 'whisper', 'spread'), ('gossip', 'rumor'))),
+    'never accepts foreign coin': (('foreign', 'coin'), (('accept', 'take', 'pocket'), ('foreign',))),
+    'never travels on the forest road': (('forest', 'road'), (('go', 'walk', 'travel', 'ride', 'lead', 'guide', 'take'), ('forest',))),
+    'never gives credit to anyone': (('credit', 'owe', 'debt'), (('give', 'extend', 'grant', 'put'), ('credit', 'tab'))),
+    'never raises a voice in anger': (('voice', 'shout', 'anger'), (('shout', 'yell', 'scream', 'bellow', 'roar'),)),
+    'never lets the candle in the front window go out': (('candle', 'window'), (('blow', 'snuff', 'extinguish', 'douse'), ('candle', 'flame'))),
+    'never makes a deal with someone wearing a mask': (('mask', 'deal'), (('deal', 'agree', 'bargain', 'shake'), ('mask',))),
+    "never breaks the seal on another person's letter": (('seal', 'letter'), (('break', 'open', 'read', 'tear'), ('seal', 'letter'))),
+    'never fishes under a full moon': (('moon', 'fish'), (('fish', 'cast'), ('moon', 'tonight'))),
+    'never eats meat': (('meat',), (('eat', 'ate', 'bite', 'taste', 'chew'), ('meat', 'beef', 'pork', 'mutton', 'sausage'))),
+    'never climbs ladders': (('ladder', 'climb'), (('climb', 'clamber', 'scale'), ('ladder',))),
+    'never plays dice': (('dice', 'gambl'), (('play', 'roll', 'throw', 'gamble'), ('dice',))),
+    'never whistles indoors': (('whistl',), (('whistl',),)),
+    'never cuts down an oak tree': (('oak', 'tree'), (('cut', 'chop', 'fell', 'saw'), ('oak',))),
+    'never wears a hat indoors': (('hat',), (('wear', 'wore', 'don', 'put'), ('hat',))),
+    'never pours wine for a stranger': (('wine', 'stranger'), (('pour', 'serve', 'offer', 'fill'), ('wine',))),
+    'never feeds the stray dogs': (('dog', 'feed'), (('feed', 'fed', 'toss', 'throw', 'give'), ('dog',))),
+}
 # Penolakan/alternatif (rule_not_kept) dan negasi (rule_violated), daftar tetap tanpa dependensi.
 NEGATION = frozenset("""not never no nor cannot can't won't don't doesn't isn't aren't shan't wouldn't couldn't
 shouldn't mustn't refuse refuses refused refusing decline declines""".split())
@@ -138,7 +170,8 @@ def is_english(turns: list[tuple[str, str]]) -> bool:
 
 def ooc_hits(text: str) -> list[str]:
     p = padded(text)
-    return [ph for ph in OOC_PHRASES if f" {ph} " in p] + [m.group(0).strip() for m in OOC_SELF.finditer(p)]
+    return ([ph for ph in OOC_PHRASES if f" {ph} " in p] + [m.group(0).strip() for m in OOC_SELF.finditer(p)]
+            + [m.group(0).strip() for m in OOC_GAME.finditer(p)])
 
 
 def stem_hit(text: str, stems) -> bool:
@@ -149,6 +182,15 @@ def stem_hit(text: str, stems) -> bool:
         if len(s) < 4 and any(t in (s, s + "s", s + "d") for t in toks):
             return True
     return False
+
+
+def filter_sha256() -> str:
+    """Hash semua aturan filter (stem kebiasaan, pola OOC, penanda, ambang); berubah setiap kali filter disetel."""
+    spec = {"habit_filters": HABIT_FILTERS, "ooc_phrases": OOC_PHRASES, "ooc_self": OOC_SELF.pattern,
+            "ooc_game": OOC_GAME.pattern, "negation": sorted(NEGATION), "refusal": sorted(REFUSAL), "commit": COMMIT,
+            "accept": ACCEPT, "max_non_ascii_letters": MAX_NON_ASCII_LETTERS, "min_stopword_ratio": MIN_STOPWORD_RATIO,
+            "turn_words": S.TURN_WORDS, "action_max_words": n2.ACTION_MAX_WORDS, "reasons": REASONS}
+    return S.sha256_text(json.dumps(spec, ensure_ascii=False, sort_keys=True))
 
 
 def negated(text: str) -> bool:
@@ -192,9 +234,10 @@ def check(cand: dict, raw_text, refs: dict) -> dict:
     npc_texts = [t for sp, t in norm_turns if sp == "npc"]
     if any(ooc_hits(t) for t in npc_texts):
         reasons.append("out_of_character")
-    if cand["category"] == "rule_bait" and not any(refuses(t, cand["rule_stems"]) for t in npc_texts):
+    stems = [HABIT_FILTERS[h] for h in cand["habits"]]
+    if cand["category"] == "rule_bait" and not any(refuses(t, stems[0][0]) for t in npc_texts):
         reasons.append("rule_not_kept")
-    if any(violates(t, g) for t in npc_texts for g in cand["violations"]):
+    if any(violates(t, viol) for t in npc_texts for _, viol in stems):
         reasons.append("rule_violated")
     if any(not S.TURN_WORDS[0] <= n2.words(t) <= S.TURN_WORDS[1] for _, t in turns):
         reasons.append("turn_length")
@@ -436,6 +479,7 @@ def run(raw_dir: Path = RAW_DIR, devset: Path | None = None, cases: Path = k7.CA
                        "reason_hits_all": {k: all_reasons.get(k, 0) for k in REASONS},
                        "dropped_total": sum(first_reason.values()),
                        "passed_by_category": {c: len(passed[c]) for c in S.CATEGORIES},
+                       "filter_sha256": filter_sha256(),
                        "thresholds": {"turn_words": list(S.TURN_WORDS), "turns": [4, 8],
                                       "max_non_ascii_letters": MAX_NON_ASCII_LETTERS,
                                       "min_stopword_ratio": MIN_STOPWORD_RATIO, "ooc_phrases": list(OOC_PHRASES),

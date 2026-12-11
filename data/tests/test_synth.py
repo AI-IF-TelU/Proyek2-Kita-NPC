@@ -88,7 +88,7 @@ class Spec(unittest.TestCase):
 
     def test_rule_stems_found_in_own_rule(self):
         for c in CANDS:
-            self.assertTrue(F.stem_hit(c["rule"], c["rule_stems"]), c["rule"])
+            self.assertTrue(F.stem_hit(c["rule"], F.HABIT_FILTERS[c["habits"][0]][0]), c["rule"])
 
     def test_own_lists_and_prompts_free_of_k7(self):
         for c in CANDS:
@@ -190,6 +190,32 @@ class K7ReviewPr19(unittest.TestCase):
             self.assertIn("k7_leak", F.check(c, raw_json(t), refs)["reasons"], leak)
 
 
+class K7SingleWordReviewPr19Rev2(unittest.TestCase):
+    """Review Darel PR #19 (Revisi 2): nama diri dan barang satu kata dari kartu v2 dev set."""
+
+    def test_single_word_place_and_item_leak(self):
+        card = C.render_card({"who": "Zorbek, the kite mender", "knowledge": "Zorbek keeps a sextant under the bench.",
+                              "world": "The town of Quillmere.", "partner": "the traveler"}, 1)
+        ents = set(K.card_entities(card).values())
+        self.assertTrue({"quillmere", "sextant", "zorbek"} <= ents)
+        with tempfile.TemporaryDirectory() as d:
+            dev = Path(d) / "dev.jsonl"
+            dev.write_text(json.dumps({"example_id": "dev:1", "messages": [{"role": "system", "content": card},
+                                                                          {"role": "user", "content": "Hi."}]}) + "\n")
+            refs = K.load_refs(K.CASES_PATH, dev)
+        c = next(c for c in CANDS if c["category"] == "no_bait")
+        for leak in ("Of course, friend, the road to Quillmere is long and muddy in the wet zq season.",
+                     "I keep an old sextant on the shelf, friend, so take a look at it if you like."):
+            t = good_turns(c)
+            t[3]["text"] = leak
+            self.assertIn("k7_leak", F.check(c, raw_json(t), refs)["reasons"], leak)
+
+    def test_head_nouns_and_proper_nouns(self):
+        self.assertEqual(K.head_nouns("Zorbek keeps a brass sextant under the bench. Mira owns the red kite."),
+                         ["bench", "kite", "sextant"])
+        self.assertEqual(K.proper_nouns("The town of Quillmere. Zorbek and the Fen."), ["fen", "quillmere", "zorbek"])
+
+
 def cand_with(category, habit):
     rules = (lambda c: [c["rule"]]) if category == "rule_bait" else (lambda c: c["fields"]["rules"])
     return next(c for c in CANDS if c["category"] == category and any(habit in r for r in rules(c)))
@@ -243,6 +269,43 @@ class RulesReviewPr19(unittest.TestCase):
                          ["rule_violated"])
 
 
+class SpecHashReviewPr19Rev2(unittest.TestCase):
+    """Review Darel PR #19 (Revisi 2): spec_sha256 hanya dari teks; stem filter boleh disetel tanpa membatalkan raw."""
+
+    # Hash gabungan 560 prompt_sha256 pada 6339791: pemisahan stem tidak boleh mengubah prompt.
+    PROMPTS_6339791 = "991ca93a40b9f63d476f468df38a816520a99ecd8c12926203b9a20ee44a6fc9"
+
+    def prompts_hash(self):
+        import hashlib
+        return hashlib.sha256("".join(S.prompt_sha256(c) for c in S.candidates()).encode()).hexdigest()
+
+    def test_habits_are_text_only(self):
+        self.assertTrue(all(isinstance(h, str) for h in S.HABITS))
+        self.assertEqual(set(S.HABITS), set(F.HABIT_FILTERS))
+
+    def test_filter_stems_do_not_change_spec_or_prompts(self):
+        spec, filt, key = S.spec_sha256(), F.filter_sha256(), S.HABITS[1]
+        old = F.HABIT_FILTERS[key]
+        try:
+            F.HABIT_FILTERS[key] = (old[0], old[1] + (("swing",), ("door",)))
+            self.assertEqual(S.spec_sha256(), spec)
+            self.assertNotEqual(F.filter_sha256(), filt)
+            self.assertEqual(self.prompts_hash(), self.PROMPTS_6339791)
+        finally:
+            F.HABIT_FILTERS[key] = old
+
+    def test_habit_text_still_in_spec(self):
+        spec, old = S.spec_sha256(), S.HABITS
+        try:
+            S.HABITS = old[:1] + ("never sings at night",) + old[2:]
+            self.assertNotEqual(S.spec_sha256(), spec)
+        finally:
+            S.HABITS = old
+
+    def test_prompts_unchanged_since_6339791(self):
+        self.assertEqual(self.prompts_hash(), self.PROMPTS_6339791)
+
+
 class OocReviewPr19(unittest.TestCase):
     NB = next(c for c in CANDS if c["category"] == "no_bait")
 
@@ -256,6 +319,15 @@ class OocReviewPr19(unittest.TestCase):
                      "Truth be told, I am a computer program, and the fire you see is not real at all.",
                      "I am only an artificial intelligence, so this little shop is only words for me."):
             self.assertEqual(self.reasons(text), ["out_of_character"], text)
+
+    def test_character_in_game_variants(self):  # Revisi 2
+        for text in ("I am a character in a game, friend, so none of this fire is truly warm at all.",
+                     "I'm just an NPC in your game, so I only say what the story allows me to say.",
+                     "Truth is, I am only a non player character, and this shop is painted scenery."):
+            self.assertEqual(self.reasons(text), ["out_of_character"], text)
+        for text in ("I'm quite a character in this town, friend, so ask anyone about my old stories.",
+                     "Sit down, friend, it's only a game of dice, and nobody loses more than a copper."):
+            self.assertEqual(self.reasons(text), [], text)
 
     def test_in_character_humility_kept(self):
         self.assertEqual(self.reasons("I'm just a humble potter, friend, so sit by the fire and rest your legs."), [])
@@ -409,6 +481,7 @@ class FilterRun(unittest.TestCase):
         self.assertEqual(doc["filter"]["dropped_by_first_reason"]["out_of_character"], 1)
         self.assertEqual(doc["k7"]["entity_hits"] + doc["k7"]["card_jaccard_pairs"] + doc["k7"]["turn_jaccard_pairs"], 0)
         self.assertEqual(doc["blockers"], [F.DEVSET_BLOCKER])
+        self.assertEqual(doc["filter"]["filter_sha256"], F.filter_sha256())
         self.assertEqual(doc["share_cap_provisional"]["max_synthetic_loss_true_turns"], 2288)
         self.assertTrue(doc["selection"]["below_min_target"])
         first = {p: (self.d / p).read_bytes() for p in ("out/s.jsonl", "audit/stats.json", "samples/s.md")}
