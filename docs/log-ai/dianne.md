@@ -2,6 +2,58 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Dianne.
 
+## 2026-12-11 · DATA-08 · Revisi 2 atas review kedua Darel di PR #19
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code), model Claude Opus 5.5
+- Tindakan AI yang benar-benar dilakukan:
+  - Mengonfirmasi ketiga celah secara read-only.
+  - Menyusun rencana, lalu Dianne memilih opsi A untuk K7 satu kata dan menyetujui rencana.
+  - Menyimpan baseline (hash prompt, sidik jari `check()`, dan keluaran uji pipa) sebelum mengubah kode.
+  - Memperbaiki kode, menulis tes regresi, lalu menjalankan tes baru pada salinan kode `6339791` (gagal) dan pada kode baru (lulus).
+  - Membandingkan baseline dan memperbarui laporan, progres, dan log.
+- File repo yang diubah:
+  - `data/scripts/synth_spec.py`: `HABITS` kini teks saja, dan persona menyimpan `habits`.
+  - `data/scripts/synth_filter.py`: `HABIT_FILTERS` (stem pindahan, isi sama), `filter_sha256`, `OOC_GAME`, dan frasa `non player character`.
+  - `data/scripts/synth_k7.py`: `proper_nouns`, `head_nouns`, dan entitas satu kata kartu v2.
+  - `data/tests/test_synth.py`: kelas `SpecHashReviewPr19Rev2` dan `K7SingleWordReviewPr19Rev2`, serta `test_character_in_game_variants`; assert `filter_sha256`.
+  - `data/audit/DATA-08-kepatuhan.md`: hash baru, aturan K7 satu kata, pola OOC, Revisi 2, dan daftar periksa cek sampel `rule_violated`.
+- Tes yang dijalankan:
+  - Tes regresi pada kode `6339791`: `FAILED (failures=3, errors=2)`.
+  - Setelah perbaikan, `unittest`: 277 tes OK.
+  - Sidik jari `check()` dan hash prompt sama dengan baseline.
+  - Uji pipa raw palsu dua kali: byte-identik.
+  - Dry-run dua kali: byte-identik.
+  - `verify_data.py`: `LULUS`.
+  - `check_no_light_text.py`: bersih.
+- Commit kode terverifikasi: `6a4d3a9fae9caebbfa2216de507a6042ff93cc03` (`fix(data): spec_sha256 tanpa stem filter, K7 satu kata, dan pola OOC karakter game (DATA-08)`) di branch `dianne/data-08-kepatuhan`. Author dan committer: Dianne. PR: [#19](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/19).
+
+### Prompt asli tersanitasi
+
+```text
+Revisi atas review Darel berikut. Wajib sebelum run GPU: spec_sha256 hanya dari
+teks kebiasaan/prompt, tanpa stem filter. Perbaiki juga K7 nama/barang satu kata
+dan pola "character in a game". rule_violated jangan diubah sekarang; disetel
+setelah raw asli datang lewat cek sampel. Tes regresi tiap poin. Salin review
+utuh ke log AI. Buat rencana dulu.
+
+Cek ulang pada 6339791: poin review sebelumnya sudah ditangani (K7 memakai 136/136 giliran, *opens the back door* dibuang, resume beda konfigurasi ditolak dan mati keras tidak menghapus baris, tiga contoh pengakuan AI tertangkap, category list ditolak tanpa crash).
+
+Mohon dibereskan sebelum run GPU
+
+Kata kunci filter ada di HABITS (synth_spec.py) dan ikut dihitung di spec_sha256. Menambah satu stem pelanggaran mengubah spec_sha256, padahal semua prompt_sha256 tetap sama. Akibatnya, penyetelan filter setelah generasi membuat synth_filter.py menolak seluruh raw dan GPU harus dijalankan ulang. Saran: hash cukup teks kebiasaannya, tanpa stem filter.
+Sisa celah, tidak menghalangi generasi
+
+K7 dev set: nama satu kata masih lolos. Kartu dengan World "The town of Quillmere." tidak menangkap kalimat yang menyebut Quillmere; barang satu kata (misalnya "sextant") juga lolos. Perlu diperbaiki sebelum K7 dijalankan dengan dev set QA-05.
+rule_violated: *opens it quietly*, *swings the back door wide*, dan "Fine, I will open it for you" lolos. Sebaliknya, kalimat patuh "Here is a stool, wait by the front door until I open the shop." ikut dibuang. Sampel hasil tetap perlu dicek manual.
+out_of_character: "I am a character in a game" masih lolos.
+Belum ada run dengan model asli.
+```
+
+```text
+Pilih A. Rencana disetujui, lanjut.
+```
+
 ## 2026-12-11 · DATA-08 · Revisi 1 atas review Darel di PR #19
 
 - Anggota aktif dan peran: Dianne, Data Engineer
