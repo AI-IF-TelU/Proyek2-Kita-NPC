@@ -35,8 +35,26 @@ Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau meng
 Revisi atas review Darel berikut. Tiap poin butuh tes regresi yang gagal di kode
 lama. Buat rencana dulu.
 
-[Teks review Darel di PR #19 ditempel utuh; isinya dirangkum di progres Dianne
-"DATA-08 · Revisi 1".]
+Minta revisi sebelum merge dan sebelum run penuh 560 kandidat. Dicek pada c6648e2 (head ea688c8 hanya mengubah dokumen progres).
+
+Perlu diperbaiki
+
+K7 melewatkan 116 dari 136 giliran unik QA-01. load_cards membuang baris yang kartunya sama, padahal dialognya berbeda. Dedup kartunya saja, giliran dikumpulkan dari semua kasus.
+Untuk dev set QA-05, ekstraksi kartu v2 juga belum membaca barang di Knowledge dan tempat di World. Uji dengan fixture barang/tempat unik yang disalin ke dialog.
+
+Filter kepatuhan meloloskan pelanggaran eksplisit. rule_not_kept cukup menemukan kata kunci di salah satu jawaban NPC. Dialog uji: NPC bilang tidak pernah membuka pintu setelah matahari terbenam, lalu *opens the back door*. Hasilnya lolos. Jadikan kata kunci pemeriksaan awal saja, tambahkan pemeriksaan bahwa NPC benar-benar menolak atau menawarkan alternatif yang mematuhi aturan, termasuk tes untuk ucapan yang benar tapi aksinya melanggar.
+
+--resume bisa mencampur konfigurasi dan menghapus hasil. (run)
+
+Mulai dengan batch size 4, resume dengan 2: filter menerima raw campuran, manifest menyatakan 2. Simpan konfigurasi saat mulai dan tolak resume yang tidak cocok sebelum menulis ulang file parsial.
+File parsial dibuka mode w dan baris lama tidak di-flush sebelum batch baru digenerasi. Setelah 16 baris tersimpan, resume yang mati keras di batch pertamanya menyisakan 0 baris. Flush dan fsync setelah menulis ulang, atau tulis ke .tmp lalu os.replace.
+Filter keluar peran terlalu sempit. OOC_PHRASES tidak menangkap "I'm just an AI", "I am a computer program", atau "I am only an artificial intelligence". Tambahkan polanya beserta tes.
+
+Kecil
+
+validate_v2.py memunculkan TypeError, bukan menolak baris, bila generation.category berupa list. Cek tipe dulu.
+Manifest run hanya mencatat PARAMS. Periksa apakah generation_config model menambahkan top_k atau repetition_penalty, lalu catat konfigurasi efektifnya (dari pembacaan kode, belum diuji dengan model).
+Verifikasi: 56/56 tes fokus lulus; poin 1–4 dan TypeError muncul pada pemeriksaan tambahan. Belum ada run GPU. K7 final tetap harus diulang setelah dev set QA-05 tersedia.
 ```
 
 ```text
