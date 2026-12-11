@@ -35,7 +35,7 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
   - SHA baru: `npc_v2` `2686c14d…`, `light` `797831c9…`, statistik `f8cc1c8d…`. Kartu contoh tetap `71bd60ea…`.
 - **Cek sampel kurung** (10 tetap, 10 diubah):
   - Cek awal AI: tetap 10/10 ucapan atau komentar di luar karakter; diubah 10/10 aksi atau narasi.
-  - **Cek Dianne: belum.**
+  - **Cek Dianne: selesai, 19 dari 20 tepat.** `light:train:09679` (kelompok tetap) sebenarnya deskripsi suara; dibiarkan karena hanya satu kasus. Komentar di luar karakter dari penulis dataset dicatat sebagai keterbatasan di laporan, tanpa aturan khusus.
 - **Hasil tes:**
   - Tes regresi `ReviewPr17Kedua` pada kode `42c75bd`: `FAILED (failures=2)`.
   - Setelah perbaikan, `unittest` 196/196 (tanpa tes DATA-06 yang belum dikomit).
@@ -45,7 +45,7 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
   - `check_no_light_text.py` bersih. Pemindaian NPC hanya menemukan awalan format `PERSONA_PREFIX` yang sudah diketahui.
 - **Commit:** `3abf173bcf0cc624b307fa9fbcaf6c6b6d18c756` (`fix(data): kalimat peran terpotong dan kurung ucapan (DATA-05)`). Author dan committer: Dianne. Sudah di-push ke [PR #17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17).
 - **Catatan:** DATA-06 yang sedang dikerjakan di branch `dianne/data-06-seleksi-light` bergantung pada keluaran `processed_v2`. Keluaran itu kini berubah, jadi DATA-06 perlu dijalankan ulang di atas revisi ini.
-- **Langkah berikut:** Dianne mengecek sampel kurung, Darel meninjau ulang PR #17, dan Yasser mengonfirmasi bentuk kartu. Status DATA-05 tetap **Siap ditinjau**.
+- **Langkah berikut:** Darel meninjau ulang PR #17 dan Yasser mengonfirmasi bentuk kartu. Status DATA-05 tetap **Siap ditinjau**.
 
 ### 2026-12-11 · DATA-05 · Revisi 2: review Darel di PR #17
 

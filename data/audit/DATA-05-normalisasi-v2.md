@@ -140,8 +140,8 @@ Cek ulang 10 contoh acak (seed `20261211`) setelah perbaikan menunjukkan 10 dari
 
 **Sampel cek** (seed `20261211`, `data/samples/DATA-05-paren-sample.md`, diabaikan Git): 10 dari 48 kurung yang tetap dan 10 dari 208 kurung yang diubah. ID-nya tercatat di `paren_sample` pada `DATA-05-stats.json`.
 - **Cek awal AI:** tetap 10/10 berupa ucapan pemain atau komentar di luar karakter. Diubah 10/10 berupa aksi atau narasi; satu kasus batas berupa deskripsi bunyi ("sounds like …"), tetapi tetap narasi.
-- **Cek Dianne: belum.**
-- **Keterbatasan yang diketahui:** narasi orang pertama di dalam kurung tetap dianggap ucapan. Fragmen huruf kecil yang sebenarnya ucapan (misalnya "of course") tetap dianggap aksi.
+- **Cek Dianne: selesai, 19 dari 20 tepat.** `light:train:09679` di kelompok tetap sebenarnya deskripsi suara, bukan ucapan. Kasus ini dibiarkan karena hanya satu.
+- **Keterbatasan yang diketahui:** narasi orang pertama di dalam kurung tetap dianggap ucapan. Fragmen huruf kecil yang sebenarnya ucapan (misalnya "of course") tetap dianggap aksi. Beberapa kurung ucapan LIGHT berisi komentar penulis dataset di luar karakter (misalnya menyebut "Action option"). Komentar seperti ini tetap dianggap ucapan; jumlahnya kecil dan tidak diberi aturan khusus.
 - **Dampak:** `light:train:09679` tidak lagi dibuang, karena kurung ucapannya tidak lagi dihitung sebagai aksi sehingga gilirannya kembali layak target.
 
 **`loss: false` per alasan:**
