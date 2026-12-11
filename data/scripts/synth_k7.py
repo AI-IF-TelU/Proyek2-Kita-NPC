@@ -8,6 +8,9 @@ Peristiwa syarat masuk tidak termasuk daftar K7 arahan, jadi tidak dicocokkan pe
 lewat teks kartu utuh). Kartu v2 (dev set QA-05) berteks bebas: barang dan tempat diambil sebagai bigram
 kata isi dari Knowledge dan World (review Darel PR #19).
 Kartu di-dedup, tetapi giliran dikumpulkan dari SEMUA baris kasus (review Darel PR #19).
+Satu kata (Revisi 2): nama diri (token berhuruf kapital, bukan kata fungsi) dari Persona/Knowledge/World/partner,
+dan kata benda inti setiap frasa benda di Knowledge (kata isi terakhir sesudah a/an/the/his/her/their/its/my/
+some sebelum kata fungsi atau tanda baca). Ketat dengan sengaja; dampaknya terlihat di reason_hits_all.
 
 Modul murni tanpa dependensi; dipakai DATA-08 (synth_filter.py, synth_spec.py) dan DATA-09.
 """
@@ -75,6 +78,34 @@ def content_bigrams(text: str) -> list[str]:
     return sorted(set(out))
 
 
+DETERMINERS = frozenset("a an the his her their its my some".split())
+CAPITAL = re.compile(r"\b[A-Z][a-z][a-z'-]*\b")
+
+
+def proper_nouns(text: str) -> list[str]:
+    """Token berhuruf kapital (>= 3 huruf) yang bukan kata fungsi, termasuk di awal kalimat."""
+    return sorted({w.lower() for w in CAPITAL.findall(text)
+                   if len(w) >= 3 and w.lower() not in FUNCTION_WORDS and w.lower() not in DETERMINERS})
+
+
+def head_nouns(text: str) -> list[str]:
+    """Kata isi terakhir setiap frasa benda yang diawali determiner, di dalam satu kalimat."""
+    out = set()
+    for sent in SENTENCE.split(text.lower()):
+        toks = TOKEN.findall(sent)
+        for i, t in enumerate(toks):
+            if t not in DETERMINERS:
+                continue
+            head = None
+            for w in toks[i + 1:]:
+                if w in FUNCTION_WORDS or w in DETERMINERS:
+                    break
+                head = w
+            if head and len(head) >= 3:
+                out.add(head)
+    return sorted(out)
+
+
 def card_entities(system: str) -> dict[str, str] | None:
     """Entitas satu kartu: template QA-01 (EN/ID) atau kartu v2 (dev set QA-05). None bila tidak dikenal."""
     m = CASE_EN.match(system) or CASE_ID.match(system)
@@ -93,6 +124,11 @@ def card_entities(system: str) -> dict[str, str] | None:
     for key in ("knowledge", "world"):
         for i, bg in enumerate(content_bigrams(fields.get(key) or "")):
             out[f"{key}_{i}"] = bg
+    text = " ".join(fields.get(k) or "" for k in ("persona", "knowledge", "world", "partner"))
+    for i, w in enumerate(proper_nouns(text)):
+        out[f"proper_{i}"] = w
+    for i, w in enumerate(head_nouns(fields.get("knowledge") or "")):
+        out[f"item_{i}"] = w
     return out
 
 
