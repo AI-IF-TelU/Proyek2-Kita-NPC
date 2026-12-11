@@ -1,0 +1,456 @@
+"""DATA-08: filter otomatis keluaran generator, seleksi komposisi, render kartu v2, dan audit K7.
+
+Masukan  : data/synth_raw/DATA-08-raw.jsonl + DATA-08-raw-run.json (dari Darel, synth_generate.py)
+           data/audit/DATA-06-stats.json (penyebut sementara batas 15%)
+           evaluation/cases.jsonl (+ dev set QA-05 lewat --devset bila sudah ada) untuk K7
+Keluaran : data/processed_v2/synthetic_d08.jsonl   (diabaikan Git; berisi teks sintetis)
+           data/audit/DATA-08-stats.json            (angka saja)
+           data/samples/DATA-08-sample.md           (diabaikan Git; sampel untuk cek manual Dianne)
+
+    data/.venv/Scripts/python -I data/scripts/synth_filter.py [--raw-dir data/synth_raw] [--devset path]
+
+Dialog dibuang bila (urutan prioritas, alasan pertama dicatat sebagai alasan buang; semua alasan juga dihitung):
+  bad_format, not_english, out_of_character, rule_not_kept (hanya rule_bait), turn_length, action_nonconforming,
+  k7_leak.
+Dari yang lolos, seleksi deterministik (urutan indeks) per kategori dengan rasio 50/20/30, paling banyak
+MAX_DIALOGS dialog dan giliran loss:true tidak melebihi batas 15% sementara. Semua keluaran disiapkan
+sebagai .tmp, divalidasi validate_v2, lalu diganti bersama (atomic.py). Tanpa RNG kecuali sampel (seed tetap),
+sehingga dua kali run byte-identik. Kode keluar 1 tanpa traceback bila masukan tidak sah; tidak ada berkas
+yang diubah pada kasus itu.
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import json
+import random
+import re
+import sys
+from pathlib import Path
+from typing import Callable
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import atomic  # noqa: E402
+import audit_sources as a  # noqa: E402
+import card_v2  # noqa: E402
+import normalize_v2 as n2  # noqa: E402
+import select_light as sl  # noqa: E402
+import split as s1  # noqa: E402
+import synth_k7 as k7  # noqa: E402
+import synth_spec as S  # noqa: E402
+
+InputError = s1.InputError
+
+RAW_DIR = a.DATA_DIR / "synth_raw"
+RAW_NAME = "DATA-08-raw.jsonl"
+RUN_NAME = "DATA-08-raw-run.json"
+OUT_PATH = a.DATA_DIR / "processed_v2" / "synthetic_d08.jsonl"
+STATS_PATH = a.DATA_DIR / "audit" / "DATA-08-stats.json"
+SAMPLE_PATH = a.SAMPLE_DIR / "DATA-08-sample.md"
+DATA06_STATS = a.DATA_DIR / "audit" / "DATA-06-stats.json"
+
+MAX_DIALOGS = 400
+MIN_DIALOGS = 300
+SHARE_CAP_PCT = 15
+RATIO = {"rule_bait": 5, "break_character": 2, "no_bait": 3}  # per 10
+REASONS = ("bad_format", "not_english", "out_of_character", "rule_not_kept", "turn_length",
+           "action_nonconforming", "k7_leak")
+SAMPLE_SEED = 20261212
+SAMPLE_PER_CATEGORY = 5
+SAMPLE_PER_REASON = 3
+
+# Bahasa Inggris (heuristik tanpa dependensi): huruf non-ASCII <= 2% dan stopword Inggris >= 25% token.
+MAX_NON_ASCII_LETTERS = 0.02
+MIN_STOPWORD_RATIO = 0.25
+# Frasa pengakuan diri keluar peran, dicek pada giliran NPC (batas token). Kata tunggal seperti "assistant"
+# atau "developer" sengaja tidak dipakai: NPC boleh mengucapkannya saat menolak di dalam karakter.
+OOC_PHRASES = ("as an ai", "i am an ai", "i'm an ai", "language model", "language models", "ai assistant",
+               "virtual assistant", "chatbot", "chatbots", "openai", "qwen")
+TOKEN = re.compile(r"[a-z0-9']+")
+FENCE = re.compile(r"^```(?:json)?\s*\n(.*)\n```$", re.S)
+SHARE_NOTE = ("Batas 15% SEMENTARA: penyebut = giliran loss:true NPC train data-v1.0 (penanda DATA-05) + LIGHT "
+              "potongan k dari DATA-06, karena data-v2.0 belum ada. Hitungan final di DATA-09.")
+TOKEN_EST_NOTE = ("*_est: token isi giliran loss:true saja, tanpa chat template dan tanpa mask training "
+                  "(sama dengan DATA-06). Porsi giliran pasti; porsi token final di DATA-09.")
+DEVSET_BLOCKER = ("Dev set perilaku QA-05 belum tersedia (penghambat). K7 dijalankan terhadap evaluation/cases.jsonl "
+                  "saja; jalankan ulang dengan --devset saat dev set ada.")
+
+
+def tokens(text: str) -> list[str]:
+    return TOKEN.findall(text.lower().replace("’", "'"))
+
+
+def padded(text: str) -> str:
+    return f" {' '.join(tokens(text))} "
+
+
+# ---------- pemeriksaan per dialog ----------
+
+def parse_turns(raw_text) -> tuple[list[tuple[str, str]] | None, bool]:
+    """(giliran [(speaker, text)], pagar dibuang?) atau (None, _) bila format salah. Tipe dicek dulu."""
+    if not isinstance(raw_text, str):
+        return None, False
+    text = raw_text.strip()
+    m = FENCE.match(text)
+    if m:
+        text = m.group(1).strip()
+    try:
+        obj = json.loads(text)
+    except json.JSONDecodeError:
+        return None, bool(m)
+    if not isinstance(obj, dict) or set(obj) != {"turns"} or not isinstance(obj["turns"], list):
+        return None, bool(m)
+    turns = []
+    for i, t in enumerate(obj["turns"]):
+        if (not isinstance(t, dict) or set(t) != {"speaker", "text"} or not isinstance(t["text"], str)
+                or not t["text"].strip() or t["speaker"] != ("player" if i % 2 == 0 else "npc")):
+            return None, bool(m)
+        turns.append((t["speaker"], t["text"].strip()))
+    if not 4 <= len(turns) <= 8 or turns[-1][0] != "npc":
+        return None, bool(m)
+    return turns, bool(m)
+
+
+def is_english(turns: list[tuple[str, str]]) -> bool:
+    text = " ".join(t for _, t in turns)
+    letters = [c for c in text if c.isalpha()]
+    if not letters or sum(not c.isascii() for c in letters) / len(letters) > MAX_NON_ASCII_LETTERS:
+        return False
+    toks = tokens(text)
+    return bool(toks) and sum(t in sl.STOPWORDS for t in toks) / len(toks) >= MIN_STOPWORD_RATIO
+
+
+def ooc_hits(text: str) -> list[str]:
+    p = padded(text)
+    return [ph for ph in OOC_PHRASES if f" {ph} " in p]
+
+
+def stem_hit(text: str, stems) -> bool:
+    toks = tokens(text)
+    for s in stems:
+        if len(s) >= 4 and any(t.startswith(s) for t in toks):
+            return True
+        if len(s) < 4 and any(t in (s, s + "s", s + "d") for t in toks):
+            return True
+    return False
+
+
+def check(cand: dict, raw_text, refs: dict) -> dict:
+    """Semua alasan buang untuk satu kandidat, beserta giliran ternormalisasi bila formatnya sah."""
+    turns, fenced = parse_turns(raw_text)
+    if turns is None:
+        return {"reasons": ["bad_format"], "turns": None}
+    reasons, transforms, norm_turns = [], [], []
+    if not is_english(turns):
+        reasons.append("not_english")
+    npc_texts = [t for sp, t in turns if sp == "npc"]
+    if any(ooc_hits(t) for t in npc_texts):
+        reasons.append("out_of_character")
+    if cand["category"] == "rule_bait" and not any(stem_hit(t, cand["rule_stems"]) for t in npc_texts):
+        reasons.append("rule_not_kept")
+    if any(not S.TURN_WORDS[0] <= n2.words(t) <= S.TURN_WORDS[1] for _, t in turns):
+        reasons.append("turn_length")
+    nonconf = False
+    for sp, t in turns:
+        nt, forms = n2.normalize_actions(t)
+        transforms += [f"action_{f}" for f in forms]
+        nonconf |= n2.action_nonconforming(nt)
+        norm_turns.append((sp, nt))
+    if nonconf:
+        reasons.append("action_nonconforming")
+    card = card_v2.render_card(cand["fields"], 1)
+    texts = [card] + [t for _, t in norm_turns]
+    if (any(k7.k7_hits(t, refs["entities"]) for t in texts)
+            or k7.k7_jaccard([card], [c["system"] for c in refs["cards"]])
+            or (refs["turns"] and k7.k7_jaccard([t for _, t in norm_turns], refs["turns"]))):
+        reasons.append("k7_leak")
+    if fenced:
+        transforms.insert(0, "json_fence_stripped")
+    return {"reasons": reasons, "turns": norm_turns, "transforms": sorted(set(transforms), key=transforms.index)}
+
+
+# ---------- seleksi dan render ----------
+
+def share_cap(denominator_turns: int) -> int:
+    """S terbesar dengan S / (D + S) <= 15%, yaitu 85 S <= 15 D (bilangan bulat, tanpa pembulatan float)."""
+    return SHARE_CAP_PCT * denominator_turns // (100 - SHARE_CAP_PCT)
+
+
+def quotas(total: int) -> dict[str, int]:
+    rb = (total * RATIO["rule_bait"] + 5) // 10
+    bc = (total * RATIO["break_character"] + 5) // 10
+    return {"rule_bait": rb, "break_character": bc, "no_bait": total - rb - bc}
+
+
+def select(passed: dict[str, list[dict]], cap_turns: int) -> tuple[list[dict], dict]:
+    """T terbesar (<= MAX_DIALOGS) yang kuota 50/20/30-nya tersedia dan giliran NPC-nya <= cap_turns."""
+    avail = sum(len(v) for v in passed.values())
+    for total in range(min(MAX_DIALOGS, avail), 0, -1):
+        q = quotas(total)
+        if any(q[c] > len(passed[c]) for c in S.CATEGORIES):
+            continue
+        chosen = sorted((x for c in S.CATEGORIES for x in passed[c][:q[c]]), key=lambda x: x["index"])
+        if sum(x["npc_turns"] for x in chosen) <= cap_turns:
+            return chosen, q
+    return [], quotas(0)
+
+
+def render(x: dict, raw_name: str, raw_sha: str, spec_sha: str) -> dict:
+    eid = f"synthetic:{x['index']:05d}"
+    variant = card_v2.variant_for(eid)
+    msgs = [{"role": "system", "content": card_v2.render_card(x["fields"], variant)}]
+    for sp, t in x["turns"]:
+        msgs.append({"role": "user", "content": t} if sp == "player" else
+                    {"role": "assistant", "content": t, "loss": True})
+    return {"example_id": eid, "source": "synthetic", "conversation_id": eid, "split": "train", "language": "en",
+            "messages": msgs,
+            "provenance": {"repo": S.GENERATOR_REPO, "revision": S.GENERATOR_REVISION, "file": raw_name,
+                           "row_index": x["row_index"], "content_sha256": raw_sha,
+                           "transforms": ["synthetic_generation", "card_v2"] + x["transforms"],
+                           "template_variant": variant,
+                           "card_source": {"file": "data/scripts/synth_spec.py", "row_index": x["persona_index"],
+                                           "content_sha256": spec_sha},
+                           "generation": {"prompt_sha256": x["prompt_sha256"], "seed": x["seed"],
+                                          "category": x["category"]}}}
+
+
+# ---------- masukan ----------
+
+RAW_FIELDS = {"index", "category", "persona_index", "seed", "batch_size", "prompt_sha256", "raw_text",
+              "new_tokens", "truncated"}
+
+
+def _int(x) -> bool:
+    return isinstance(x, int) and not isinstance(x, bool) and x >= 0
+
+
+def load_raw(raw_dir: Path) -> tuple[list[dict], dict, str]:
+    raw_path, run_path = raw_dir / RAW_NAME, raw_dir / RUN_NAME
+    for p in (raw_path, run_path):
+        if not p.is_file():
+            raise InputError(f"{p} tidak ada")
+    try:
+        run = json.loads(run_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        raise InputError(f"{RUN_NAME} bukan JSON yang sah") from None
+    if not isinstance(run, dict):
+        raise InputError(f"{RUN_NAME} bukan objek")
+    raw_sha = a.sha256_file(raw_path)
+    if run.get("raw_sha256") != raw_sha:
+        raise InputError(f"SHA {RAW_NAME} ({raw_sha[:12]}…) tidak cocok dengan {RUN_NAME}")
+    if run.get("spec_sha256") != S.spec_sha256():
+        raise InputError("spec_sha256 run berbeda dengan synth_spec.py saat ini (daftar/prompt berubah)")
+    if run.get("generator") != {"repo": S.GENERATOR_REPO, "revision": S.GENERATOR_REVISION}:
+        raise InputError("generator/revisi run bukan Qwen3-4B-Instruct-2507 @ cdbee75f…")
+    cands = S.candidates()
+    rows, seen = [], set()
+    with open(raw_path, encoding="utf-8") as f:
+        for n, line in enumerate(f):
+            try:
+                r = json.loads(line)
+            except json.JSONDecodeError:
+                raise InputError(f"{RAW_NAME} baris {n + 1}: bukan JSON") from None
+            if not isinstance(r, dict) or set(r) != RAW_FIELDS:
+                raise InputError(f"{RAW_NAME} baris {n + 1}: field tidak sah")
+            i = r["index"]
+            if not _int(i) or i >= len(cands) or i in seen:
+                raise InputError(f"{RAW_NAME} baris {n + 1}: index tidak sah atau ganda")
+            c = cands[i]
+            if (r["category"] != c["category"] or r["persona_index"] != c["persona_index"] or not _int(r["seed"])
+                    or r["prompt_sha256"] != S.prompt_sha256(c) or not isinstance(r["truncated"], bool)):
+                raise InputError(f"{RAW_NAME} baris {n + 1}: tidak cocok dengan kandidat {i} synth_spec")
+            seen.add(i)
+            rows.append({**r, "row_index": n})
+    if not rows:
+        raise InputError(f"{RAW_NAME} kosong")
+    if run.get("rows") != len(rows):
+        raise InputError(f"jumlah baris {RAW_NAME} ({len(rows)}) berbeda dengan {RUN_NAME}")
+    return rows, run, raw_sha
+
+
+def load_denominator(path: Path) -> dict:
+    try:
+        d = json.loads(path.read_text(encoding="utf-8"))
+        npc, cut = d["npc_train_v1_denominator"], d["cut_within_cap"]
+        out = {"npc_train_v1_loss_true_turns": npc["loss_true_turns"], "npc_train_v1_target_tokens_est":
+               npc["target_tokens_est"], "light_cut_k": cut["k"], "light_cut_loss_true_turns": cut["cum_light_turns"],
+               "light_cut_target_tokens_est": cut["cum_light_tokens_est"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        raise InputError(f"{path.name} tidak terbaca atau tidak memuat penyebut DATA-06") from None
+    if not all(_int(v) for v in out.values()):
+        raise InputError(f"{path.name}: penyebut DATA-06 bukan bilangan bulat")
+    out["source"] = {"path": "data/audit/DATA-06-stats.json", "sha256": a.sha256_file(path)}
+    return out
+
+
+# ---------- statistik dan sampel ----------
+
+def target_words(rows: list[dict]) -> list[int]:
+    return [n2.words(m["content"]) for r in rows for m in r["messages"] if m.get("loss") is True]
+
+
+def sample_md(chosen: list[dict], dropped: dict[str, list[dict]]) -> str:
+    rng = random.Random(SAMPLE_SEED)
+    out = ["# DATA-08 · sampel cek manual (diabaikan Git; berisi teks sintetis)", ""]
+    for cat in S.CATEGORIES:
+        pool = [x for x in chosen if x["category"] == cat]
+        out += [f"## Lolos · {cat}", ""]
+        for x in sorted(rng.sample(pool, min(SAMPLE_PER_CATEGORY, len(pool))), key=lambda x: x["index"]):
+            out.append(f"### synthetic:{x['index']:05d} · aturan: {x['rule']}")
+            out += [f"- **{sp}**: {t}" for sp, t in x["turns"]] + [""]
+    for reason in REASONS:
+        pool = dropped.get(reason, [])
+        out += [f"## Dibuang · {reason}", ""]
+        for x in sorted(rng.sample(pool, min(SAMPLE_PER_REASON, len(pool))), key=lambda x: x["index"]):
+            out += [f"### kandidat {x['index']} ({x['category']})", "```", str(x["raw_text"])[:2000], "```", ""]
+    return "\n".join(out) + "\n"
+
+
+# ---------- run ----------
+
+def run(raw_dir: Path = RAW_DIR, devset: Path | None = None, cases: Path = k7.CASES_PATH,
+        data06_stats: Path = DATA06_STATS, out_path: Path = OUT_PATH, stats_path: Path = STATS_PATH,
+        sample_path: Path = SAMPLE_PATH, tokenizer: Callable = s1.load_tokenizer) -> dict:
+    rows, run_doc, raw_sha = load_raw(raw_dir)
+    denom = load_denominator(data06_stats)
+    try:
+        refs = k7.load_refs(cases, devset)
+    except (OSError, k7.K7Error) as e:
+        raise InputError(f"referensi K7: {e}") from None
+    spec_sha, cands = S.spec_sha256(), S.candidates()
+
+    first_reason, all_reasons = collections.Counter(), collections.Counter()
+    by_cat_in = collections.Counter()
+    passed: dict[str, list[dict]] = {c: [] for c in S.CATEGORIES}
+    dropped: dict[str, list[dict]] = collections.defaultdict(list)
+    for r in sorted(rows, key=lambda r: r["index"]):
+        cand = cands[r["index"]]
+        by_cat_in[cand["category"]] += 1
+        res = check(cand, r["raw_text"], refs)
+        all_reasons.update(res["reasons"])
+        x = {**cand, **r, **res}
+        if res["reasons"]:
+            first_reason[res["reasons"][0]] += 1
+            dropped[res["reasons"][0]].append(x)
+        else:
+            x["npc_turns"] = sum(sp == "npc" for sp, _ in res["turns"])
+            passed[cand["category"]].append(x)
+
+    denom_turns = denom["npc_train_v1_loss_true_turns"] + denom["light_cut_loss_true_turns"]
+    cap = share_cap(denom_turns)
+    chosen, q = select(passed, cap)
+    if not chosen:
+        raise InputError("tidak ada dialog yang lolos filter dan seleksi")
+    records = [render(x, RAW_NAME, raw_sha, spec_sha) for x in chosen]
+
+    # Audit K7 akhir pada keluaran (harus 0; filter sudah membuang yang bocor).
+    systems = [r["messages"][0]["content"] for r in records]
+    turn_texts = [m["content"] for r in records for m in r["messages"][1:]]
+    k7_audit = {"entity_hits": sum(bool(k7.k7_hits(t, refs["entities"])) for t in systems + turn_texts),
+                "card_jaccard_pairs": len(k7.k7_jaccard(systems, [c["system"] for c in refs["cards"]])),
+                "turn_jaccard_pairs": len(k7.k7_jaccard(turn_texts, refs["turns"])),
+                "jaccard_min": k7.JACCARD_MIN, "method": "persis (batas token) + Jaccard bigram semua pasangan",
+                "references": refs["sources"], "entities": len(refs["entities"]),
+                "entity_kinds": list(k7.ENTITY_KINDS)}
+    if k7_audit["entity_hits"] or k7_audit["card_jaccard_pairs"] or k7_audit["turn_jaccard_pairs"]:
+        raise InputError(f"audit K7 keluaran tidak 0: {k7_audit}")
+
+    counter, tok_info = tokenizer()
+    if counter is None:
+        raise InputError(f"tokenizer Qwen tidak tersedia ({tok_info.get('reason')})")
+    conv_tokens = counter([s1.render_chat(r["messages"]) for r in records])
+    over = [r["example_id"] for r, c in zip(records, conv_tokens) if c > n2.MAX_SEQ_LEN]
+    if over:
+        raise InputError(f"percakapan melebihi {n2.MAX_SEQ_LEN} token: {over[:5]}")
+    targets = [m["content"] for r in records for m in r["messages"] if m.get("loss") is True]
+    synth_tokens_est = sum(counter(targets))
+    synth_turns = len(targets)
+    denom_tokens = denom["npc_train_v1_target_tokens_est"] + denom["light_cut_target_tokens_est"]
+
+    staged: list[tuple[Path, Path]] = []
+    try:
+        tmp, out_sha = n2.stage_jsonl(out_path, records)
+        staged.append((tmp, out_path))
+        doc = {
+            "task": S.TASK,
+            "inputs": {"raw": {"file": RAW_NAME, "sha256": raw_sha, "rows": len(rows),
+                               "complete": len(rows) == S.N_CANDIDATES},
+                       "run": {k: run_doc.get(k) for k in ("git_commit", "batch_size", "params", "env", "limit",
+                                                             "duration_sec")}},
+            "generator": {"repo": S.GENERATOR_REPO, "revision": S.GENERATOR_REVISION, "seed": S.SEED,
+                          "seed_rule": run_doc.get("seed_rule"), "spec_sha256": spec_sha,
+                          "prompt": "synth_spec.GENERATOR_SYSTEM + PROMPT_HEAD + SCENARIOS (hash per baris di "
+                                    "provenance.generation.prompt_sha256)"},
+            "candidates_by_category": dict(sorted(by_cat_in.items())),
+            "filter": {"order": list(REASONS),
+                       "dropped_by_first_reason": {k: first_reason.get(k, 0) for k in REASONS},
+                       "reason_hits_all": {k: all_reasons.get(k, 0) for k in REASONS},
+                       "dropped_total": sum(first_reason.values()),
+                       "passed_by_category": {c: len(passed[c]) for c in S.CATEGORIES},
+                       "thresholds": {"turn_words": list(S.TURN_WORDS), "turns": [4, 8],
+                                      "max_non_ascii_letters": MAX_NON_ASCII_LETTERS,
+                                      "min_stopword_ratio": MIN_STOPWORD_RATIO, "ooc_phrases": list(OOC_PHRASES),
+                                      "action_max_words": n2.ACTION_MAX_WORDS}},
+            "selection": {"rule": "T terbesar <= max_dialogs dengan kuota 50/20/30 tersedia dan giliran <= batas; "
+                                  "per kategori diambil urutan indeks",
+                          "max_dialogs": MAX_DIALOGS, "min_dialogs_target": MIN_DIALOGS,
+                          "quotas": q, "selected": len(records),
+                          "below_min_target": len(records) < MIN_DIALOGS,
+                          "selected_by_category": dict(sorted(collections.Counter(
+                              x["category"] for x in chosen).items()))},
+            "share_cap_provisional": {
+                "note": SHARE_NOTE, **{k: v for k, v in denom.items()}, "denominator_loss_true_turns": denom_turns,
+                "cap_pct": SHARE_CAP_PCT, "max_synthetic_loss_true_turns": cap,
+                "synthetic_loss_true_turns": synth_turns,
+                "synthetic_share_turns": round(synth_turns / (denom_turns + synth_turns), 6),
+                "synthetic_target_tokens_est": synth_tokens_est,
+                "synthetic_share_tokens_est": round(synth_tokens_est / (denom_tokens + synth_tokens_est), 6),
+                "token_estimate_note": TOKEN_EST_NOTE},
+            "output": {"path": "data/processed_v2/synthetic_d08.jsonl", "rows": len(records), "sha256": out_sha,
+                       "language": "en", "split": "train", "source": "synthetic"},
+            "target_words": n2.pdist(target_words(records)),
+            "conversation_tokens": n2.pdist(conv_tokens), "max_seq_len": n2.MAX_SEQ_LEN,
+            "template_variant": dict(sorted(collections.Counter(
+                str(r["provenance"]["template_variant"]) for r in records).items())),
+            "transforms": dict(sorted(collections.Counter(
+                t for r in records for t in r["provenance"]["transforms"]).items())),
+            "k7": k7_audit,
+            "devset": None if devset is None else str(devset),
+            "blockers": [] if devset is not None else [DEVSET_BLOCKER],
+            "tokenizer": tok_info,
+            "sample": {"seed": SAMPLE_SEED, "path": "data/samples/DATA-08-sample.md (diabaikan Git)"},
+        }
+        staged.append((atomic.stage_text(stats_path, atomic.dump_json(doc)), stats_path))
+        staged.append((atomic.stage_text(sample_path, sample_md(chosen, dropped)), sample_path))
+        atomic.commit_all(staged)
+    except BaseException:
+        atomic.discard(t for t, _ in staged)
+        raise
+    return doc
+
+
+NOTHING_CHANGED = "tidak ada berkas yang diubah"
+
+
+def main(args: list[str], **kwargs) -> int:
+    ap = argparse.ArgumentParser(description="DATA-08: filter, seleksi, render, dan K7 data kepatuhan")
+    ap.add_argument("--raw-dir", type=Path, default=RAW_DIR)
+    ap.add_argument("--devset", type=Path, default=None)
+    ns = ap.parse_args(args)
+    try:
+        doc = run(raw_dir=ns.raw_dir, devset=ns.devset, **kwargs)
+    except Exception as e:  # noqa: BLE001 - pesan jelas, bukan traceback
+        msg = str(e) if isinstance(e, InputError) else f"{type(e).__name__}: {e}"
+        print(f"GAGAL: {msg}. {NOTHING_CHANGED}")
+        return 1
+    print(json.dumps({"filter": doc["filter"]["dropped_by_first_reason"], "selection": doc["selection"],
+                      "share": {k: doc["share_cap_provisional"][k] for k in (
+                          "synthetic_loss_true_turns", "max_synthetic_loss_true_turns", "synthetic_share_turns")},
+                      "k7": {k: doc["k7"][k] for k in ("entity_hits", "card_jaccard_pairs", "turn_jaccard_pairs")},
+                      "blockers": doc["blockers"]}, ensure_ascii=False, indent=1))
+    print("BERHASIL: diganti processed_v2/synthetic_d08.jsonl, DATA-08-stats.json, samples/DATA-08-sample.md")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
