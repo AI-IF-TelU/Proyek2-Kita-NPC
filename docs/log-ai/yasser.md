@@ -57,3 +57,7 @@ Permintaan melanjutkan QA-05 diterapkan sebagai verifikasi handoff DATA-09 terha
 ### 2026-12-12 · Penyusunan PR lock QA-05
 
 Manifest qa-05-v1 kini membawa checksum resmi DATA-09 dan ambang bertanggal. Status awaiting-verification dipertahankan sampai paket test dan smoke judge terverifikasi. Dua belas tes evaluasi lokal lulus.
+
+### 2026-12-13 - Penguncian judge QA-05
+
+Permintaan ringkas: pilih judge non-Qwen, kunci manifest dan siapkan perintah ML-07. AI membantu memisahkan verifikasi paket dari smoke server, mengunci gemma2:9b dan Ollama 0.17.7, serta menambahkan tes manifest dan pemeriksaan server. Verifikasi DATA-09 dan 14 tes lokal lulus. Inferensi GPU dan judge asli belum dijalankan.

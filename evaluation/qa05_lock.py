@@ -6,7 +6,6 @@ from pathlib import Path
 
 from qa05_prepare import HERE, build, digest
 from qa05_run import load_batch
-from qa05_score import ollama, ollama_judge
 
 import test_pack_v2
 
@@ -44,8 +43,6 @@ def main():
     parser.add_argument("--splits", required=True, type=Path)
     parser.add_argument("--heldout", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--judge", required=True)
-    parser.add_argument("--judge-digest", required=True)
     args = parser.parse_args()
 
     manifest, _ = build()
@@ -53,16 +50,8 @@ def main():
     if any(heldout.get(key) != value for key, value in manifest["heldout"].items()):
         raise ValueError("DATA-09 handoff differs from pinned QA-05 metadata")
     manifest.update(status="locked", heldout=heldout)
-    judge = ollama_judge(args.judge, args.judge_digest)
-    smoke = judge({"messages": [{"role": "user", "content": "What color is the blue gate?"}],
-                   "expected_behavior": "Say the gate is blue.", "reply": "The gate is blue."})
-    if smoke != {"english": True, "persona_ok": True}:
-        raise ValueError("Judge did not pass the English behavior smoke test")
     manifest.update(
         locked_at_utc=datetime.now(timezone.utc).isoformat(),
-        judge={"model": args.judge, "digest": args.judge_digest.removeprefix("sha256:"),
-               "ollama_version": ollama("/api/version")["version"],
-               "scorer_sha256": digest(HERE / "qa05_score.py")},
         nll_scope="last_eligible_assistant_target_per_dialog",
     )
     payload = json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2) + "\n"

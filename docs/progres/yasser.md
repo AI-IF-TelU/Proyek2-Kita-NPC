@@ -8,7 +8,7 @@ Baseline 5 Desember 2026. Susun matriks skenario EN/ID dan 10 NPC baru.
 | QA-02 | Selesai | Paket `qa-02-v2.1` (`07eed7a`), penerimaan Darel dan smoke GPU di `b45d506` | Verifikasi DATA-04 oleh Yasser lulus. Darel menerima dan menjalankan paket untuk ML-04. |
 | QA-03 | Selesai | [Audit ML-04](../../evaluation/QA-03.md), `7dd546b` | Yasser menerima paket Darel. Pada seed 42, 17/17 pemeriksaan lulus dan 1.076/1.076 keluaran lengkap. Daftar rerun kosong. |
 | QA-04 | Siap ditinjau | [Laporan kandidat](../../evaluation/QA-04.md) dan [skor A/B](../../evaluation/QA-04-skor.csv), `4899250` | Yasser telah meninjau temuan persona. E3 langkah 508 direkomendasikan untuk uji deployment. Menunggu konfirmasi penerimaan dari Darel dan Debby. |
-| QA-05 | Dikerjakan | [Paket awal dan catatan DATA-05](../../evaluation/QA-05.md) | Dev set 40 prompt dan render 100 kartu EN siap ditinjau. Runner dan penilai tersedia dengan fixture. Paket final menunggu DATA-09, smoke GPU, penguncian penilai, dan persetujuan kriteria. |
+| QA-05 | Siap ditinjau | [Manifest dan instruksi ML-07](../../evaluation/QA-05.md) | DATA-09 terverifikasi, judge dan ambang terkunci. Uji GPU dan server Ollama masih perlu dijalankan. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
@@ -29,3 +29,7 @@ Yasser mengonfirmasi bahwa pada dua kasus persona, skor rata-rata E3 lebih renda
 ### 2026-12-12 · Finalisasi QA-05
 
 Kontrak DATA-09 test-pack/2 diterima untuk implementasi. Finalisasi QA-05 memverifikasi dua split test dan paket held-out terhadap lock DATA-09, memeriksa potongan referensi NLL terakhir, lalu mengunci judge dan kriteria sebelum ML-07. Paket test dan judge produksi masih diperlukan untuk menerbitkan manifest final.
+
+### 2026-12-13 - Penguncian QA-05
+
+PR #31 memuat manifest qa-05-v1. Verifikasi dua split dan paket DATA-09 lulus untuk 338 dialog. Runner menyiapkan 538 prediksi per model. Sepuluh tes QA-05 dan seluruh 14 tes evaluasi lulus. Pemeriksaan server memakai simulasi.
