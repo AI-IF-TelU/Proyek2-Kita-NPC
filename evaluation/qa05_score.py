@@ -1,5 +1,6 @@
 """Score QA-05 custom or development predictions using a local Ollama judge."""
 import argparse
+import hashlib
 import json
 import re
 import unicodedata
@@ -124,26 +125,45 @@ def ollama_judge(model, digest):
     return judge
 
 
+def checked_judge(config):
+    if ollama("/api/version")["version"] != config["ollama_version"]:
+        raise ValueError("Ollama version differs from the QA-05 lock")
+    judge = ollama_judge(config["model"], config["digest"])
+    smoke = judge({"messages": [{"role": "user", "content": "What color is the blue gate?"}],
+                   "expected_behavior": "Say the gate is blue.", "reply": "The gate is blue."})
+    if smoke != {"english": True, "persona_ok": True}:
+        raise ValueError("Judge did not pass the English behavior smoke test")
+    return judge
+
+
 def main():
+    path = Path(__file__).with_name("qa05-lock-config.json")
+    pinned = json.loads(path.read_text(encoding="utf-8"))["judge"]
+    pinned["scorer_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     parser = argparse.ArgumentParser(description=__doc__)
     inputs = parser.add_mutually_exclusive_group(required=True)
     inputs.add_argument("--manifest", type=Path)
     inputs.add_argument("--dev", type=Path)
     parser.add_argument("--predictions", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--judge", required=True)
-    parser.add_argument("--judge-digest", required=True)
+    parser.add_argument("--judge", default=pinned["model"])
+    parser.add_argument("--judge-digest", default=pinned["digest"])
     parser.add_argument("--max-tokens", type=int, default=256)
     args = parser.parse_args()
+    if args.judge != pinned["model"] or args.judge_digest.removeprefix("sha256:") != pinned["digest"]:
+        parser.error("Judge must match the QA-05 lock")
     if args.manifest:
         manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+        if (manifest.get("version") != "qa-05-v1" or manifest.get("status") != "locked"
+                or manifest.get("judge") != pinned):
+            parser.error("Batch scorer and judge must match the QA-05 lock")
         rows = manifest["cases"]
         if args.max_tokens != manifest["decoding"]["max_new_tokens"]:
             parser.error("--max-tokens must match the manifest")
     else:
         rows = [json.loads(line) for line in args.dev.read_text(encoding="utf-8").splitlines()]
     by_id = {row["test_id"]: row for row in rows}
-    judge = ollama_judge(args.judge, args.judge_digest)
+    judge = checked_judge(pinned)
     with args.predictions.open(encoding="utf-8") as source, args.output.open("x", encoding="utf-8") as out:
         for line in source:
             prediction = json.loads(line)

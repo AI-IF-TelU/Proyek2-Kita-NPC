@@ -17,7 +17,7 @@ def load_batch(manifest_path, heldout_path, dev_path, data09_manifest_path=None)
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     expected, dev = build()
     if any(manifest.get(key) != value for key, value in expected.items()
-           if key not in {"heldout", "version"}):
+           if key not in {"heldout", "version", "status"}):
         raise ValueError("Manifest does not match the prepared QA-05 cases or settings")
     if dev_path is not None:
         rows = load_cases(dev_path, manifest["dev_sha256"], len(dev))
@@ -25,8 +25,11 @@ def load_batch(manifest_path, heldout_path, dev_path, data09_manifest_path=None)
             raise ValueError("Development cases do not match the source cards")
         return manifest, [(row, 42) for row in rows]
     locked = manifest["heldout"]
-    if not locked or manifest["version"] == "qa-05-draft":
+    if not locked or manifest.get("status") != "locked":
         raise ValueError("Batch requires a locked DATA-09 manifest")
+    if manifest["version"] == expected["version"] and any(
+            locked.get(key) != value for key, value in expected["heldout"].items()):
+        raise ValueError("Held-out metadata differs from the QA-05 lock")
     if data09_manifest_path is None or digest(data09_manifest_path) != locked.get("data09_manifest_sha256"):
         raise ValueError("Missing or mismatched DATA-09 manifest checksum")
     data09 = json.loads(data09_manifest_path.read_text(encoding="utf-8"))["heldout"]
@@ -80,6 +83,9 @@ def main():
     if bool(args.heldout) != bool(args.data09_manifest):
         parser.error("--heldout and --data09-manifest must be supplied together")
     manifest, jobs = load_batch(args.manifest, args.heldout, args.dev, args.data09_manifest)
+    if args.heldout and (manifest["version"] != "qa-05-v1" or not manifest.get("judge")
+                         or not manifest.get("criteria") or not manifest.get("locked_at_utc")):
+        parser.error("Final batch requires QA-05 lock with judge and criteria")
 
     import torch
     import transformers
