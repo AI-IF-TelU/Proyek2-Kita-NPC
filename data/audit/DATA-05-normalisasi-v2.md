@@ -1,14 +1,14 @@
 # DATA-05 · Kartu persona kanonik dan normalisasi v2
 
-Status: **Siap ditinjau**. Pemilik: Dianne (Data Engineer). Dasar: [arahan data v2](../../docs/ARAHAN-DATA-V2.md) bagian 1–2 dan [keputusan RETRAIN-V2](../../docs/RETRAIN-V2.md).
+Status: **Revisi Darel (DATA-05) siap ditinjau**. Pemilik: Dianne (Data Engineer). Dasar: [arahan data v2](../../docs/ARAHAN-DATA-V2.md) bagian 1–2 dan [keputusan RETRAIN-V2](../../docs/RETRAIN-V2.md).
 
 `data-v1.0` dan skrip v1 tidak diubah. Semua skrip v2 berupa berkas baru, dan `verify_data.py` tetap `LULUS` untuk lingkup all.
 
 ## Ringkasan
 
 - Seluruh 20.982 baris keluaran DATA-02 dirender ke kartu persona kanonik bahasa Inggris dengan 3 varian, ditambah field `language: "en"` dan penanda `loss` pada setiap giliran `assistant`. Bentuk aksi diseragamkan menjadi `*…*`.
-- Keluaran berisi **20.968 baris** (NPC v2 1.689, LIGHT 19.279). Sebanyak 14 baris LIGHT dibuang karena tidak punya satu pun giliran yang layak menjadi target. Tidak satu pun dari baris itu anggota valid atau test `data-v1.0`.
-- `validate_v2.py` menerima 20.968 dari 20.968 baris. Dua kali run menghasilkan keenam keluaran yang byte-identik.
+- Keluaran berisi **20.928 baris** (NPC v2 1.659, LIGHT 19.269) setelah revisi Darel (lihat [Revisi DATA-05](#revisi-data-05--review-darel)). Sebanyak 30 baris NPC dan 24 baris LIGHT dibuang karena tidak menyisakan target setelah dipotong di giliran `action_review`. Tidak satu pun anggota valid atau test `data-v1.0`.
+- `validate_v2.py` menerima 20.928 dari 20.928 baris. Dua kali run menghasilkan keenam keluaran yang byte-identik.
 - 0 percakapan melebihi 2.048 token (chat template Qwen `cdbee75f…`). Percakapan terpanjang NPC 1.602 token, LIGHT 976.
 
 ## Cara menjalankan
@@ -29,10 +29,10 @@ Berkas yang dihasilkan:
 
 | Berkas | Git | SHA-256 |
 | --- | --- | --- |
-| `data/processed_v2/npc_v2.jsonl` | diabaikan (teks data) | `2686c14daebd760ffa56f03d2ea431f0c6895e64adcaf4b675ca00c056b13a88` |
-| `data/processed_v2/light.jsonl` | diabaikan (teks data) | `797831c91255e445e24519b34a7340fec508f583d7271696bc8f2d8ce12ff98d` |
-| [`DATA-05-stats.json`](DATA-05-stats.json) | di-commit (angka saja) | `f8cc1c8d42e7f63a5f46843856e4982a6864c1a051d0d903d6443e1ac5fdac85` |
-| [`DATA-05-kartu-contoh.json`](DATA-05-kartu-contoh.json) | di-commit (persona fiktif) | `71bd60eaef2ba29587ed563f29978c0a7f9a0843ea252660b5676939c6b32cb3` |
+| `data/processed_v2/npc_v2.jsonl` | diabaikan (teks data) | `fa99c26b7ead6507f2bb910009ee664792223d55870275abb94ababc5a55fc01` |
+| `data/processed_v2/light.jsonl` | diabaikan (teks data) | `f1e6649e9aab4156cca37fc5d3e59edb503a794294ab2e5dc68428c00b794127` |
+| [`DATA-05-stats.json`](DATA-05-stats.json) | di-commit (angka saja) | `8857eeabd5d58598e20c643bdf0814ce7f404c55673983c8f4f3b19d82399917` |
+| [`DATA-05-kartu-contoh.json`](DATA-05-kartu-contoh.json) | di-commit (persona fiktif) | `ceeb7fb737c7069cdca54f3ccaea68ebbbc109b621109492ad90ff3d16bc5ea8` |
 | `data/samples/DATA-05-rules-sample.md` | diabaikan (teks data) | — |
 | `data/samples/DATA-05-paren-sample.md` | diabaikan (teks data) | — |
 
@@ -44,12 +44,14 @@ Skema v2 sama dengan skema v1 ditambah perubahan berikut. Semuanya dicek `valida
 
 - **Baris:** field `language`, wajib `"en"`.
 - **Provenance:** field v1, ditambah `template_variant` (1–3) dan `card_source` `{file, row_index, content_sha256}`. Untuk NPC, `card_source` menunjuk baris `Generated_info.jsonl`; untuk LIGHT, baris parquet asal.
-- **Pesan `assistant`:** wajib punya `loss` bertipe boolean. `loss` pada `system` atau `user` ditolak.
-- **Target:** setiap baris wajib punya minimal satu `assistant` dengan `loss: true`.
+- **Pesan `assistant`:** `loss` opsional dan bertipe boolean bila ada; **tanpa `loss` = `true`** (kontrak v2, revisi Darel). `loss` pada `system` atau `user` ditolak.
+- **Target:** setiap baris wajib punya minimal satu target efektif, `validate_v2.is_target(m)` = `assistant` dengan `loss` tidak ada atau `true`. Fungsi yang sama dipakai untuk statistik target DATA-05/06/08 dan untuk handoff ML.
+- **Sapaan pembuka:** giliran `assistant` sebelum pesan `user` pertama wajib ditulis `loss: false` eksplisit (`greeting_not_loss_false`). Berlaku untuk NPC v2 selalu, dan untuk LIGHT hanya pada keluaran DATA-06 (`validate_v2.py --light-d06`), kecuali baris `loss_kept_heldout`. `light.jsonl` DATA-05 sengaja tidak memberi penanda sapaan LIGHT (19.256 giliran pembuka masih `true`; penanda dipasang DATA-06).
+- **Tipe metadata:** `template_variant` harus bilangan bulat 1–3 (`2.0` dan boolean ditolak); `generation.prompt_sha256` harus 64 karakter heksadesimal huruf kecil.
 - **`system`:** harus kartu v2 yang bisa di-parse `card_v2.parse_card`, dan variannya harus sama dengan `template_variant`.
 - **Cek v1 yang tetap berlaku:** role dan urutan giliran, pesan kosong, pesan terakhir `assistant`, `example_id` unik lintas berkas, tipe JSON yang salah tidak menyebabkan crash, serta berkas kosong, hilang, atau tidak terbaca menghasilkan exit 1.
 
-`loss` ditulis eksplisit di setiap giliran `assistant`, termasuk yang bernilai `true`, supaya masking di ML-05 tidak bergantung pada nilai default.
+Keluaran DATA-05/06/08 tetap menulis `loss` eksplisit di setiap giliran `assistant`, termasuk yang bernilai `true`. Pembaca (validator, statistik, dan masking ML-05) tetap harus memperlakukan `loss` yang tidak ada sebagai `true`.
 
 ## Kartu persona
 
@@ -76,7 +78,7 @@ Pemetaan sumber mengikuti tabel arahan:
 | --- | --- | --- |
 | nama, peran | Nama dari `You are …` di system v1. Peran dari kalimat pertama `Character Biography` (Extracted Info) berbentuk `<nama> is a/an/the …`, dipotong sebelum koma atau anak kalimat, 2–12 kata. Jika tidak ada, peran dihilangkan. | `self_name` sebagai nama sekaligus peran. Artikel yang sudah ada dipertahankan; selain itu ditulis `the {self_name}`. Semua `self_name` LIGHT berhuruf kecil. |
 | persona | Kalimat `Character Bio`, ditambah `Current mood: {Current Emotion}.` | `self_persona` |
-| rules | Kosong (lihat bagian Rules) | Kalimat persona yang lolos aturan di bawah, dipindahkan apa adanya |
+| rules | Kalimat `Character Bio` yang lolos aturan di bawah **dan** diawali subjeknya (lihat bagian Rules) | Kalimat persona yang lolos aturan di bawah, dipindahkan apa adanya |
 | knowledge | Kalimat utuh `Character Biography` yang tidak duplikat. Kalimat pertama hanya dilewati bila peran mencakup seluruh isinya. Bila peran dipotong sebelum koma atau anak kalimat, kalimat pertama masuk Knowledge utuh supaya fakta sesudahnya tidak hilang (review PR #17). `Sample Question/response` tidak dipakai. | Kosong |
 | world | `Location Description` | `setting.name` + `setting.description` |
 | partner | `the traveler` | `partner_name` |
@@ -89,7 +91,9 @@ Boilerplate `Enter roleplay mode` dan `Roleplaying Instructions` hilang dengan s
 
 ### Rules
 
-**NPC v2: rules dikosongkan** (keputusan Dianne setelah cek sampel). Semua kalimat bio NPC yang lolos aturan di bawah ternyata deskripsi panjang berpola "Though/While/Despite …", bukan aturan eksplisit. Sesuai arahan ("kosongkan bila tidak ada"), kalimat itu tetap di persona. Rules hanya diambil dari persona LIGHT.
+**NPC v2: aturan yang sama dengan LIGHT, ditambah syarat subjek di awal kalimat** (revisi Darel). Dulu rules NPC dikosongkan secara hard-code. Kini kalimat `Character Bio` menjadi rules hanya bila berupa kebiasaan atau larangan eksplisit yang bisa ditelusuri ke sumber, dengan subjek (nama NPC atau `he`/`she`) sebagai kata pertama, misalnya "Tovin never skips the evening bell." Kalimat yang dibuka anak kalimat atau keterangan (`Though`/`While`/`Despite`/`With`/`As`/…) tidak dihitung. Kalimat yang hanya menggambarkan kepribadian atau masa lalu tetap di persona.
+
+**Audit semua bio unik NPC** (1.723 bio unik di `Generated_info.jsonl`, 1.687 di antaranya dipakai keluaran): **0 aturan eksplisit**, sehingga rules NPC tetap kosong pada data ini. Ada 105 kalimat yang memuat kata pemicu (`always` 70, `never` 20, `must` 3, `sworn` 3, `habit` 2, `forbidden` 2, `rule` 2, `vows`/`insists`/`oath` masing-masing 1), dan semuanya deskripsi kepribadian atau masa lalu. Dua kasus batas (kode moral "never preying on …" dan "always careful to use her abilities …") berupa anak kalimat di dalam deskripsi, sehingga tidak bisa diambil tanpa ditulis ulang. Tanpa syarat subjek di awal kalimat, 4 kalimat deskriptif sempat lolos (`npc_v2:00621`, `00642`, `00816`, `00872`, pola "…, yet she would never admit …"); syarat itu ditambahkan setelah cek Dianne. Kedua kondisi dijaga tes (`RulesReviewDarel`).
 
 Rules LIGHT hanya diambil dari kebiasaan atau larangan yang jelas dan berlaku sekarang. Syaratnya, subjek tepat sebelum `always`/`never`/`refuse(s) to` adalah karakter itu sendiri (`I`, `he`, `she`, atau bagian namanya), boleh diselingi `will`/`would`/`shall`, lalu diikuti kata kerja bentuk sekarang. Kasus ragu tetap di persona:
 - subjek lain, misalnya "her courage never fades";
@@ -103,7 +107,7 @@ Rules LIGHT hanya diambil dari kebiasaan atau larangan yang jelas dan berlaku se
 - LIGHT: 6 dari 7 tepat; `light:test:01106` adalah klaim hasil, sehingga sekarang dikecualikan.
 
 **Hasil saat ini:**
-- **NPC v2:** 0 baris punya rules.
+- **NPC v2:** 0 baris punya rules (audit di atas).
 - **LIGHT:** 266 baris punya rules (266 butir). Sebelum pengecualian klaim hasil, jumlahnya 286. Persona LIGHT berulang di banyak baris, sehingga kalimat uniknya jauh lebih sedikit.
 - **Sampel cek manual kedua:** 15 set rules unik LIGHT (seed `20261211`) ada di `data/samples/DATA-05-rules-sample.md` (diabaikan Git, karena berisi teks dataset). ID-nya: `light:test:00104`, `00118`, `00130`, `00145`, `00167`, `00405`, `00602`, `00831`, `01024`, `01072`, `light:train:00082`, `00231`, `00239`, `02396`, `03877`.
   - Enam ID (`00145`, `00405`, `00602`, `01072` di test, `00082` dan `03877` di train) sudah dinyatakan tepat oleh Dianne pada cek pertama.
@@ -148,9 +152,30 @@ Cek ulang 10 contoh acak (seed `20261211`) setelah perbaikan menunjukkan 10 dari
 
 | Alasan | NPC v2 | LIGHT |
 | --- | ---: | ---: |
-| `greeting`: giliran `assistant` pertama sebelum pesan pemain | 1.689 | — |
-| `placeholder` | 126 | 0 |
-| `action_nonconforming`: lebih dari 1 aksi atau aksi lebih dari 15 kata. Teksnya dibiarkan sebagai konteks. | 335 | 144 |
+| `greeting`: giliran `assistant` pertama sebelum pesan pemain | 1.659 | — |
+| `placeholder` | 119 | 0 |
+| `action_nonconforming`: hanya di baris anggota valid/test v1.0 yang dipertahankan untuk ditinjau (lihat Batas aksi). | 57 | 4 |
+
+### Batas aksi (revisi Darel)
+
+Batas berlaku untuk giliran **user dan assistant**: paling banyak satu `*aksi*` per giliran dan paling banyak 15 kata per aksi, tanpa mengubah ucapan. `loss: false` saja tidak cukup, karena aksinya tetap ada sebagai konteks. Urutan penanganan (keputusan Dianne):
+
+1. **Penekanan bukan aksi.** Satu kata berbintang di tengah kalimat (`*do*`, `*I*`, `*you*`) dilepas bintangnya di **semua** giliran (transform `emphasis_unstarred`). Kata kerja orang ketiga (`*sighs*`) tetap aksi. Keterbatasan: bunyi seperti `*hic*` (12), `*ahem*` (7), dan `*oof*` (4) di tengah kalimat ikut dilepas.
+2. **Aksi berdampingan** (hanya spasi di antaranya) dengan total ≤ 15 kata digabung menjadi satu aksi, misalnya `*woof* *wags tail*` → `*woof, wags tail*` (`actions_merged`).
+3. **Sisanya ditandai `action_review`:** aksi > 15 kata, aksi berdampingan > 15 kata, atau aksi yang dipisah ucapan. Giliran seperti ini tidak bisa dipendekkan tanpa mengubah makna.
+   - Dialog biasa **dipotong tepat sebelum giliran pertama yang ditandai** (`cut_action_review`); konteks sebelumnya utuh. Bila tidak tersisa target, baris dibuang.
+   - Anggota valid/test `data-v1.0` dipertahankan utuh (keanggotaan tidak boleh berubah). Giliran assistant yang melanggar memakai `loss: false`; ID-nya dicatat di `action_review.protected_kept_for_review_ids` untuk ditinjau Dianne.
+
+| `action_review` | NPC v2 | LIGHT |
+| --- | ---: | ---: |
+| Pesan dengan penekanan dilepas | 923 | 180 |
+| Pesan dengan aksi digabung | 2 | 83 |
+| Giliran ditandai (user / assistant) | 16 / 216 | 122 / 152 |
+| Baris dipotong (tetap ada) | 82 | 96 |
+| Baris dibuang karena tanpa target setelah dipotong | 30 | 24 |
+| Anggota valid/test v1.0 dipertahankan untuk ditinjau | 41 | 5 |
+
+Perkiraan saat rencana (sebelum penanganan): 732 giliran melanggar (NPC 414, LIGHT 318), yaitu penekanan 209, aksi berdampingan ≤ 15 kata 92, dan sisanya 431 (`action_review`). Sampel 25 kata yang dilepas bintangnya (seed 7) semuanya penekanan.
 
 ## Statistik
 
@@ -158,25 +183,21 @@ Rincian lengkap ada di [`DATA-05-stats.json`](DATA-05-stats.json).
 
 | | NPC v2 | LIGHT |
 | --- | ---: | ---: |
-| Baris masuk → keluar | 1.689 → 1.689 | 19.293 → 19.279 |
-| Varian 1 / 2 / 3 | 571 / 583 / 535 | 6.279 / 6.519 / 6.481 |
+| Baris masuk → keluar | 1.689 → 1.659 | 19.293 → 19.269 |
+| Varian 1 / 2 / 3 | 560 / 575 / 524 | 6.277 / 6.514 / 6.478 |
 | Kata kartu, varian terpilih (p10 / median / p90) | 153 / 166 / 177 | 91 / 115 / 154 |
 | Kartu < 60 / > 180 kata | 0 / 1 | 0 / 0 |
-| Baris diringkas | 1.687 | 441 |
+| Baris diringkas | 1.657 | 441 |
 | Peran ditemukan | 1.461 | — |
-| Baris dengan knowledge | 1.476 (sebelumnya 1.371) | 0 |
+| Baris dengan knowledge | 1.449 | 0 |
 | `Current mood` tersisa setelah peringkasan | 15 dari 1.689 (sebelumnya 21) | — |
-| Giliran `assistant` / `loss: true` | 13.504 / 11.354 | 110.466 / 110.322 |
+| Giliran `assistant` / `loss: true` | 12.977 / 11.142 | 110.086 / 110.082 |
 | Kata per giliran target `loss: true` (p10 / median / p90) | 40 / 57 / 79 | 5 / 13 / 28 |
-| Token percakapan (median / maks) | 1.066 / 1.602 | 401 / 976 |
+| Token percakapan (median / maks) | 1.050 / 1.602 | 400 / 976 |
 
 Ada satu kartu NPC dengan 185 kata. Kartu ini tidak bisa diringkas lebih jauh tanpa mengosongkan persona atau world, sehingga dicatat saja. `Current mood` adalah kalimat terakhir persona, jadi paling sering terbuang saat peringkasan. Kalimat pertama biografi yang kini masuk Knowledge (review kedua PR #17) menambah 105 baris berknowledge, dan kartu yang lebih panjang membuat 6 `Current mood` lagi terbuang.
 
-**Baris yang dibuang (`no_loss_target`, 14 baris LIGHT).** Semua giliran `assistant` di baris-baris ini adalah aksi beruntun atau narasi panjang. Daftarnya:
-- `light:train:09146`, `09776`, `11109`, `11273`, `11389`, `11476`, `11753`, `12811`, `14719`, `15927`, `15941`, `16008`;
-- `light:valid:00022`, `00469`.
-
-Tidak ada yang termasuk anggota valid atau test `data-v1.0`; skrip akan gagal bila itu terjadi. `light:train:11753` dan `14719` adalah anggota train v1.0. Ini sesuai arahan bagian 4: train boleh berkurang karena seleksi.
+**Baris yang dibuang.** Sebelum revisi, 14 baris LIGHT dibuang (`no_loss_target`). Sesudah revisi, baris itu dan baris lain yang tidak menyisakan target setelah dipotong tercatat di `action_review.rows_dropped_after_cut_ids` (NPC 30, LIGHT 24; `light:train:09146` kini lolos karena aksinya berdampingan dan digabung). Tidak ada yang termasuk anggota valid atau test `data-v1.0`; skrip akan gagal bila itu terjadi. Anggota train v1.0 boleh berkurang sesuai arahan bagian 4, dan DATA-06 mencatatnya.
 
 ## Handoff
 
@@ -188,7 +209,7 @@ Tidak ada yang termasuk anggota valid atau test `data-v1.0`; skrip akan gagal bi
   - Penanda `loss` LIGHT (≤ 5 kata, duplikat, sapaan generik) belum diterapkan di DATA-05, sehingga median kata target LIGHT masih 13.
   - Jika giliran pertama LIGHT, yang selalu muncul tanpa pesan pemain, juga diberi `loss: false`, baris LIGHT yang hanya berisi sapaan pembuka (81 / 5 / 3 baris `opening_only` di train/valid/test v1.0) tidak punya target. Validator akan menolak baris seperti itu, jadi DATA-06 harus membuangnya dari train dan menangani anggota valid/test-nya tanpa mengubah keanggotaan.
 - **DATA-09:** test LIGHT dan NPC dirender ulang dengan **varian 1 tetap**, bukan varian hash, agar NLL antarmodel sebanding. Contoh kartu dan validator v2 masuk paket untuk DEP-05 (Debby).
-- **Darel (ML-05):** setiap giliran `assistant` membawa `loss` eksplisit. Giliran `loss: false` tetap ada sebagai konteks dan harus di-mask.
+- **Darel (ML-05):** setiap giliran `assistant` di keluaran data membawa `loss` eksplisit, tetapi kontraknya **tanpa `loss` = `true`**. Masking harus memakai aturan yang sama dengan `validate_v2.is_target`: giliran `loss: false` tetap ada sebagai konteks dan di-mask, sedangkan `assistant` tanpa `loss` ikut loss. Dialog berisi giliran `action_review` sudah dipotong di data; anggota valid/test v1.0 yang dipertahankan memakai `loss: false` di giliran assistant yang melanggar.
 
 ## Tes
 
@@ -201,3 +222,14 @@ Tidak ada yang termasuk anggota valid atau test `data-v1.0`; skrip akan gagal bi
 - Selama pengerjaan, tes menemukan satu bug: rasio cocok dekat dibulatkan ke 3 desimal sehingga bisa menjadi `1.0`, dan transform `info_near_match` hilang. Bug ini sudah diperbaiki.
 - `check_no_light_text.py`: semua berkas yang di-commit bersih.
 - Pemindaian shingle 6 kata ad-hoc terhadap teks NPC v2: bersih, kecuali awalan format `"content": "Enter roleplay mode. You are`, yang sudah ada di kode v1 (`PERSONA_PREFIX`).
+
+## Revisi DATA-05 · review Darel
+
+| Temuan | Perbaikan | Tes regresi |
+| --- | --- | --- |
+| Aturan `loss` belum sama dengan kontrak v2 (validator mewajibkan `loss`). | Tanpa `loss` = `true`; `loss` harus boolean bila ada; ditolak di role lain; baris tanpa target efektif ditolak; sapaan pembuka NPC wajib `loss: false` eksplisit (juga LIGHT DATA-06, kecuali `loss_kept_heldout`). Satu fungsi `is_target` dipakai validator, statistik DATA-05/06/08, dan handoff ML. | `LossContractReviewDarel` (validator), `test_missing_loss_counts_as_target` dan `test_output_greeting_validated_except_heldout` (DATA-06) |
+| Rules NPC selalu kosong (hard-code). | Audit semua bio unik; aturan `is_rule` dipakai dengan syarat subjek di awal kalimat. Hasil pada data: 0 aturan eksplisit. | `RulesReviewDarel`: bio dengan larangan eksplisit → rules; bio kepribadian/masa lalu → kosong |
+| Batas aksi hanya untuk assistant lewat `loss: false`. | Lihat Batas aksi: penekanan dilepas, aksi berdampingan digabung, sisanya dipotong atau ditinjau. | `ActionLimitReviewDarel`, `test_action_review_cuts_or_keeps_protected` |
+| Tipe metadata longgar. | `template_variant` bilangan bulat 1–3 (`2.0`/boolean ditolak); `prompt_sha256` 64 heksadesimal. | `test_template_variant_must_be_int`, `test_prompt_sha256_must_be_hex` |
+
+Tes regresi baru gagal pada kode lama: validator 5 (`failures=4, errors=1`), normalize_v2 6 (`failures=5, errors=1`), select_light 3 (`failures=3`). `spec_sha256` (`f55a897a…`) dan hash gabungan prompt DATA-08 (`991ca93a…`) tidak berubah.
