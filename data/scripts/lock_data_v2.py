@@ -54,6 +54,17 @@ AUDIT_FILES = [*DOCS.values(), "data/audit/DATA-06-peringkat.csv", "data/audit/D
                "data/audit/DATA-05-kartu-contoh.json", "data/audit/data-v1.0.lock.json"]
 
 
+LICENSES = {
+    "npc_v2": "Apache-2.0 (card HF). Isi dihasilkan Gemini 2.0 Flash menurut card; ketentuan keluaran Gemini "
+              "dicatat sebagai pertimbangan (DATA-01).",
+    "light": ("Lisensi data tidak dinyatakan di mirror dap-exp. Keputusan #9 RETRAIN-V2.md menggantikan batas "
+              "'hanya lokal' DATA-01: LIGHT diperlakukan sebagai data publik yang boleh dipakai. Data turunan LIGHT "
+              "boleh disimpan di penyimpanan tim dan dipakai lintas mesin, tetapi tidak boleh di-commit ke Git "
+              "(AGENTS.md). Wajib sitasi Urbanek et al. 2019, arXiv:1903.03094."),
+    "synthetic": "Dihasilkan Qwen3-4B-Instruct-2507 (DATA-08); disimpan di penyimpanan tim, tidak di-commit.",
+}
+
+
 class LockError(Exception):
     """Pemeriksaan penguncian gagal; pesan ditampilkan tanpa traceback."""
 
@@ -89,13 +100,22 @@ def git(repo_dir: Path, *args: str) -> subprocess.CompletedProcess:
         raise LockError(f"git tidak dapat dijalankan: {e}") from None
 
 
-def head_commit(repo_dir: Path) -> str:
-    """HEAD saat penguncian. Skrip pembangkit dan berkas audit harus sama dengan HEAD dan dilacak Git."""
+def tracked_scripts(repo_dir: Path) -> list[Path]:
+    """Skrip data/scripts/*.py yang dilacak Git. Berkas tidak dilacak (skrip sementara) tidak ikut dikunci."""
+    out = git(repo_dir, "ls-files", "--", "data/scripts")
+    if out.returncode:
+        raise LockError(f"git ls-files gagal: {out.stderr.strip()}")
+    return sorted(repo_dir / rel for rel in out.stdout.split() if rel.endswith(".py") and rel.count("/") == 2)
+
+
+def head_commit(repo_dir: Path, paths: list[str] | None = None) -> str:
+    """HEAD saat penguncian. Skrip pembangkit, berkas audit, dan seluruh skrip data/scripts yang dilacak harus
+    sama dengan HEAD; pembangkit dan audit juga wajib dilacak Git."""
     head = git(repo_dir, "rev-parse", "HEAD")
     if head.returncode:
         raise LockError(f"git rev-parse HEAD gagal: {head.stderr.strip()}")
-    paths = [*GENERATORS, *AUDIT_FILES]
-    diff = git(repo_dir, "diff", "--name-only", "HEAD", "--", *paths)
+    paths = [*GENERATORS, *AUDIT_FILES] if paths is None else paths
+    diff = git(repo_dir, "diff", "--name-only", "HEAD", "--", *paths, "data/scripts")
     if diff.returncode or diff.stdout.strip():
         raise LockError("skrip pembangkit atau berkas audit berbeda dari HEAD: "
                         + (diff.stdout.strip().replace("\n", ", ") or diff.stderr.strip()))
@@ -210,7 +230,7 @@ def build_lock(repo_dir: Path, base_commit: str, required: dict, rebuild: Callab
     cross_check(repo_dir, artifacts, manifest, stats, raw_run_sha)
     check_rebuild(repo_dir, artifacts, rebuild)
 
-    scripts = sorted((repo_dir / "data" / "scripts").glob("*.py"))
+    scripts = tracked_scripts(repo_dir)
     k7, audit, porsi = stats["k7"], stats["audit_k1_k6"], stats["e3v2_portion"]
     return {
         "version": VERSION, "task": TASK, "locked_on": LOCKED_ON,
@@ -224,8 +244,7 @@ def build_lock(repo_dir: Path, base_commit: str, required: dict, rebuild: Callab
         },
         "sources": {"inputs": manifest.get("inputs"), "raw_d08": {"path": RAW_REL, "sha256": artifacts[RAW_REL]["sha256"]},
                     "raw_d08_run": {"path": RAW_RUN_REL, "sha256": raw_run_sha},
-                    "licenses": "sama dengan data-v1.0.lock.json sources (NPC Apache-2.0; LIGHT lokal saja, tidak "
-                                "didistribusikan); sintetis dihasilkan Qwen3-4B-Instruct-2507 (DATA-08)"},
+                    "licenses": LICENSES},
         "seeds": {"split_DATA-09": manifest.get("rng")},
         "tokenizer": manifest.get("tokenizer"), "max_seq_len": manifest.get("max_seq_len"),
         "counts": manifest["counts"],
