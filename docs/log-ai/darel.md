@@ -2,6 +2,24 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Darel.
 
+## 2026-12-13 · ML-07 · Notebook batch Colab dan rekonsiliasi tiga model
+
+- **Anggota aktif dan peran:** Darel, ML Engineer.
+- **Agen atau alat:** Claude Code di aplikasi desktop (model Claude Sonnet 5.5).
+- **Tindakan AI yang benar-benar dilakukan:** menulis notebook, skrip rekonsiliasi, dan tes; menjalankan tes lokal; membuat commit.
+- **File repo yang diubah:**
+  - `training/colab_ml07.ipynb`: notebook batch ML-07 yang memanggil skrip QA-05.
+  - `training/scripts/ml07_package.py`: rekonsiliasi E0/E1/E3-v2.
+  - `training/tests/test_ml07.py`: 5 tes dengan run sintetis.
+- **Tes dan hasil aktual:** `unittest` training 80 lulus (3 skipped), evaluasi 14 lulus. Notebook belum dijalankan di Colab.
+- **Commit kode:** `4559616` (`feat(ml): tambah notebook Colab dan rekonsiliasi batch ML-07 (ML-07)`). Author dan committer: Darel.
+
+### Prompt asli tersanitasi
+
+```text
+Approve dan merge semua, lalu lanjutkan pengerjaan ML-07, buat notebook baru saja agar tidak tercampur dengan training ml 6. pastikan ml 7 kalau menggunakan gpu, buat di notebook yang akan dijalankan menggunakan extension colab.
+```
+
 ## 2026-12-12 · ML-06 · Skrip laporan audit, 4 kurva loss PNG, dan sel finalisasi Colab
 
 - **Anggota aktif dan peran:** Darel, ML Engineer.
