@@ -49,3 +49,11 @@ Satu catatan kecil sebelum merge: smoke. ps1 dan panduan batch masih memanggil p
 Permintaan melanjutkan QA-05 dari kartu DATA-05 yang tersedia menghasilkan generator manifest, 40 prompt dev, runner tiga model, dan penilai otomatis. Jalur perubahan ada di evaluation/ dan progres QA. Tes lokal mencakup pemetaan 100 kasus EN, rencana batch dua seed, serta penilaian dengan fixture. Inferensi GPU dan penilai Ollama belum dijalankan.
 
 Tindak lanjut review QA-05 memperketat skor untuk penyangkalan fakta dan penerimaan jabatan wali kota, serta memverifikasi cakupan dan ID held-out terhadap manifest DATA-09. Sebanyak 11 tes evaluasi lulus. Format ekspor target NLL dan konfigurasi penilaian final menunggu kesepakatan tim.
+
+### 2026-12-12 · Penguncian QA-05
+
+Permintaan melanjutkan QA-05 diterapkan sebagai verifikasi handoff DATA-09 terhadap split asli dan penguncian konfigurasi judge serta kriteria sebelum ML-07. Pemeriksaan lokal memakai fixture karena berkas test dan server judge produksi belum tersedia.
+
+### 2026-12-12 · Penyusunan PR lock QA-05
+
+Manifest qa-05-v1 kini membawa checksum resmi DATA-09 dan ambang bertanggal. Status awaiting-verification dipertahankan sampai paket test dan smoke judge terverifikasi. Dua belas tes evaluasi lokal lulus.

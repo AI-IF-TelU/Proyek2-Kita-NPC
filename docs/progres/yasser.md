@@ -25,3 +25,7 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 ### 9 Desember 2026 — Tinjauan QA-04
 
 Yasser mengonfirmasi bahwa pada dua kasus persona, skor rata-rata E3 lebih rendah daripada E0 (2,5 vs 3,5 dari 5). Hasil tersebut menjadi catatan untuk uji deployment.
+
+### 2026-12-12 · Finalisasi QA-05
+
+Kontrak DATA-09 test-pack/2 diterima untuk implementasi. Finalisasi QA-05 memverifikasi dua split test dan paket held-out terhadap lock DATA-09, memeriksa potongan referensi NLL terakhir, lalu mengunci judge dan kriteria sebelum ML-07. Paket test dan judge produksi masih diperlukan untuk menerbitkan manifest final.
