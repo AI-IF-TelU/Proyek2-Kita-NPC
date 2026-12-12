@@ -1,0 +1,363 @@
+{
+  "artifacts": {
+    "data/audit/DATA-03-manifest.json": {
+      "bytes": 140956,
+      "group": "shared_audit",
+      "sha256": "ff7450f2deceb23902490ab67d7c52284bf3adfc459e1ae2539a529e4acdd0a4"
+    },
+    "data/audit/DATA-05-kartu-contoh.json": {
+      "bytes": 4266,
+      "group": "debby",
+      "sha256": "ceeb7fb737c7069cdca54f3ccaea68ebbbc109b621109492ad90ff3d16bc5ea8"
+    },
+    "data/audit/DATA-05-stats.json": {
+      "bytes": 13914,
+      "group": "shared_audit",
+      "sha256": "8857eeabd5d58598e20c643bdf0814ce7f404c55673983c8f4f3b19d82399917"
+    },
+    "data/audit/DATA-06-peringkat.csv": {
+      "bytes": 174145,
+      "group": "e3v2",
+      "sha256": "04180b0069efd27ebf81d0eb1afa75ccc2138f2620bbe2cfe240fd37f5d2d182"
+    },
+    "data/audit/DATA-06-stats.json": {
+      "bytes": 14655,
+      "group": "shared_audit",
+      "sha256": "24675162e2462a1356d1b5cfdc991305cdab2111b0de4407dfde8ca3fa0dfbc8"
+    },
+    "data/audit/DATA-08-stats.json": {
+      "bytes": 6955,
+      "group": "shared_audit",
+      "sha256": "ad7899893272266a6f0d9ea6d5f3ffdae6a471db83bfcb057c864dc9db09fa30"
+    },
+    "data/audit/DATA-09-manifest.json": {
+      "bytes": 135467,
+      "group": "shared_audit",
+      "sha256": "6b02547f701df5cfa80213c960e62129de9b890337c347fa2e08f3d722b5ddc4"
+    },
+    "data/audit/DATA-09-porsi.csv": {
+      "bytes": 195435,
+      "group": "e3v2",
+      "sha256": "5adcaf2e5eabed5f663371dc3a03a4435e5a67892865bc1b2b2d240cd69651bc"
+    },
+    "data/audit/DATA-09-stats.json": {
+      "bytes": 21329,
+      "group": "shared_audit",
+      "sha256": "59a55f36d3facf87976bc14381d78ade49a8578daa633369d17fb55a63f8f44f"
+    },
+    "data/packages/v2/test_heldout_v2.jsonl": {
+      "bytes": 1176331,
+      "group": "yasser",
+      "rows": 338,
+      "rows_by_source": {
+        "light": 169,
+        "npc_v2": 169,
+        "synthetic": 0
+      },
+      "sha256": "4536724e75ac49bf30ca1c5abc30718a23d6292faa92846ac11098280992ec97"
+    },
+    "data/processed_v2/light_d06.jsonl": {
+      "bytes": 7640741,
+      "group": "regenerate_only",
+      "rows": 2760,
+      "rows_by_source": {
+        "light": 2760,
+        "npc_v2": 0,
+        "synthetic": 0
+      },
+      "sha256": "3e7a9c8af51446f8cc4700ab4c13d266d570cddae305f916cd926c0f94ef098e"
+    },
+    "data/processed_v2/npc_v2.jsonl": {
+      "bytes": 9309463,
+      "group": "regenerate_only",
+      "rows": 1659,
+      "rows_by_source": {
+        "light": 0,
+        "npc_v2": 1659,
+        "synthetic": 0
+      },
+      "sha256": "fa99c26b7ead6507f2bb910009ee664792223d55870275abb94ababc5a55fc01"
+    },
+    "data/processed_v2/synthetic_d08.jsonl": {
+      "bytes": 935212,
+      "group": "regenerate_only",
+      "rows": 387,
+      "rows_by_source": {
+        "light": 0,
+        "npc_v2": 0,
+        "synthetic": 387
+      },
+      "sha256": "64e807f46b1abbfab8c9bfd96bedba1d1fa9d66a2676576a740a873c7235e65c"
+    },
+    "data/scripts/card_v2.py": {
+      "bytes": 6498,
+      "group": "debby",
+      "sha256": "e113ed09179bda6fa39677d427a7096065d365236e7a0cee97af799d35ffc88f"
+    },
+    "data/scripts/validate_v2.py": {
+      "bytes": 10991,
+      "group": "debby",
+      "sha256": "22ec76adcc6ddd3c6784bde1a35e73a40202c2ed887ced37206cc01801713378"
+    },
+    "data/splits_v2/light_test.jsonl": {
+      "bytes": 457363,
+      "group": "yasser",
+      "rows": 169,
+      "rows_by_source": {
+        "light": 169,
+        "npc_v2": 0,
+        "synthetic": 0
+      },
+      "sha256": "46e9de8df3b92382471196c069bcec2de53215568a524ee919be8392f0be001a"
+    },
+    "data/splits_v2/light_train.jsonl": {
+      "bytes": 6720632,
+      "group": "e3v2",
+      "rows": 2421,
+      "rows_by_source": {
+        "light": 2421,
+        "npc_v2": 0,
+        "synthetic": 0
+      },
+      "sha256": "61811add8dc926d5fa083016b3fba05e1428b35c54fcb200bdae8f37fc89782a"
+    },
+    "data/splits_v2/light_valid.jsonl": {
+      "bytes": 460436,
+      "group": "e3v2",
+      "rows": 169,
+      "rows_by_source": {
+        "light": 169,
+        "npc_v2": 0,
+        "synthetic": 0
+      },
+      "sha256": "099c8ad64880be472cdcd6c94509ae9fd500442b014e5e1b2b03a2c13438dddb"
+    },
+    "data/splits_v2/npc_v2_test.jsonl": {
+      "bytes": 961327,
+      "group": "yasser",
+      "rows": 169,
+      "rows_by_source": {
+        "light": 0,
+        "npc_v2": 169,
+        "synthetic": 0
+      },
+      "sha256": "e225acfa3f967163550d52e27edc414b03a22455d50502912bd18e517284e9b6"
+    },
+    "data/splits_v2/npc_v2_train.jsonl": {
+      "bytes": 7367179,
+      "group": "e1",
+      "rows": 1318,
+      "rows_by_source": {
+        "light": 0,
+        "npc_v2": 1318,
+        "synthetic": 0
+      },
+      "sha256": "0e1162193eb3bfc7bae74a596b0a6d2f826384d56303a4bcf7470a0add85776b"
+    },
+    "data/splits_v2/npc_v2_valid.jsonl": {
+      "bytes": 955424,
+      "group": "e1",
+      "rows": 169,
+      "rows_by_source": {
+        "light": 0,
+        "npc_v2": 169,
+        "synthetic": 0
+      },
+      "sha256": "bae2d6345694c35ea3ceeb7dfc9c3e87b6b83e5ad5e8a226303d2f272427193c"
+    },
+    "data/splits_v2/synthetic_train.jsonl": {
+      "bytes": 935212,
+      "group": "e3v2",
+      "rows": 387,
+      "rows_by_source": {
+        "light": 0,
+        "npc_v2": 0,
+        "synthetic": 387
+      },
+      "sha256": "64e807f46b1abbfab8c9bfd96bedba1d1fa9d66a2676576a740a873c7235e65c"
+    },
+    "data/synth_raw/DATA-08-raw-run.json": {
+      "bytes": 1224,
+      "group": "regenerate_only",
+      "sha256": "b696539020bb56aec2f647fae288ca4219ff0d8c779ad76ad13d98fc5e742ca6"
+    },
+    "data/synth_raw/DATA-08-raw.jsonl": {
+      "bytes": 673163,
+      "group": "regenerate_only",
+      "sha256": "e4686f2661855013ee1cc836c5d3bb5e442c2c699eceebbbf4605f0ee167c328"
+    }
+  },
+  "audit_summary": {
+    "e1_median_target_words": 57.0,
+    "e3v2_k_max_within_caps": 927,
+    "gates": {
+      "K1_K6_cross_split_zero": true,
+      "K7_train_zero": true,
+      "e1_median_target_words_ge_25": true,
+      "e3v2_some_cut_within_caps": true,
+      "heldout_members_equal_v1": true,
+      "no_row_over_max_seq_len": true,
+      "test_pack_v2_valid": true,
+      "validate_v2_all_rows": true
+    },
+    "k1_k6_failed": [],
+    "k1_k6_train_dropped": [
+      "npc_v2:00096"
+    ],
+    "k7_heldout_reported": 2,
+    "k7_train_dropped": [
+      "npc_v2:01140",
+      "light:train:03948"
+    ],
+    "token_method": "render chat template (tanpa tools/generation prompt), tokenisasi utuh, label dari offset; target = isi assistant is_target + <|im_end|> (sama dengan training/scripts/chat_data.py)"
+  },
+  "code": {
+    "base_commit": "e4176a372f814570335f25a32ea52aa4d6b6231c",
+    "note": "base_commit = HEAD saat penguncian; split v2, paket test, dan dokumen DATA-09 dibuat oleh skrip pada commit ini dan dibuktikan dengan build ulang byte-identik. Semua skrip dikunci lewat SHA-1 blob Git (CRLF dinormalisasi ke LF).",
+    "scripts_git_blob_sha1": {
+      "data/scripts/atomic.py": "471c407170bf64a918b7fd72ca01096e2afa9784",
+      "data/scripts/audit_sources.py": "1788baf7ceb31eb23697cfa8101105bf6d12d206",
+      "data/scripts/card_v2.py": "c349fe806d3dae2d52a99df3ca6e44558f7a1900",
+      "data/scripts/check_no_dataset_text.py": "a0805e038df5a6ccc43f52d31fcc0d9ec3c9e71b",
+      "data/scripts/check_no_light_text.py": "e4b9c558eb3d5807eba2408ec4e8d628b3fea88f",
+      "data/scripts/grafik_data.py": "b6f2cd70ec3b8a5df3dd1a20df0f093d7fb4dc9f",
+      "data/scripts/lock_data.py": "036285394a8c1d7e4931ac97cfb249243b59459f",
+      "data/scripts/lock_data_v2.py": "c91678cfa33cecf2f7fbf1d8b2b5cfdecde43f86",
+      "data/scripts/normalize.py": "93e91915e0f25a7423056c910a9718aca5bb8d8f",
+      "data/scripts/normalize_v2.py": "7b7c96129d35e8e3b26eb994c54853070b1b4f9b",
+      "data/scripts/sample_action_review.py": "019eca29e7a1e018d34ae38b1fbd38774a69b49a",
+      "data/scripts/select_light.py": "f1e7c5f612874bda92c11fafc5b754c7be1bd642",
+      "data/scripts/split.py": "ab9457f7f343da1eabf48259679fc38fbf722ecc",
+      "data/scripts/split_v2.py": "5efd60f61de4384a1f31fbce1d3a413e52495751",
+      "data/scripts/synth_filter.py": "68808365acc9f0f86c8965ccd64f29696d7c7bdf",
+      "data/scripts/synth_generate.py": "4854bf1825b4ad2f261d7ed32bd8b743ea3ef20b",
+      "data/scripts/synth_k7.py": "1a06f62836aada7e4692e2522c9218b079274cff",
+      "data/scripts/synth_spec.py": "a9870cd9786f3da394746c1dee7b25ee424145d5",
+      "data/scripts/test_pack.py": "1ac7bcf8c9dc67959f0d7ff41e9f1e0ecaa2010a",
+      "data/scripts/test_pack_v2.py": "1fd531c48eb7717c593959a4bd1a23467174f678",
+      "data/scripts/token_mask.py": "a1ab0c51844ff8177d472b7c832bfbe53a2ad11a",
+      "data/scripts/validate.py": "c2c34c19bcc141d211b8e98e751f7cd5bb2d6724",
+      "data/scripts/validate_v2.py": "60d0e75d072282214a923b31c715406bb93d6e0e",
+      "data/scripts/verify_data.py": "2b4a403cd5e926280fdf2fc5ea54318e7382e12c",
+      "data/scripts/verify_data_v2.py": "894d96af518ca1803a749dcf2943bcb44b78769b"
+    }
+  },
+  "counts": {
+    "light": {
+      "test": 169,
+      "train": 2421,
+      "valid": 169
+    },
+    "npc_v2": {
+      "test": 169,
+      "train": 1318,
+      "valid": 169
+    },
+    "synthetic": {
+      "train": 387
+    }
+  },
+  "decisions": {
+    "heldout_variant": "valid dan test dirender ulang ke varian 1 (handoff DATA-06)",
+    "k7": "inti: entitas kartu evaluation/cases.jsonl (nama, pemberi, peran, kebiasaan, barang, tempat) dan field kartu dev set QA-05 (nama, peran, aturan, bigram kata isi Knowledge/World), kecocokan persis batas token; ditambah Jaccard bigram >= 0,5 untuk setiap pasangan kartu dan giliran. Train NPC/LIGHT yang kena dibuang; valid/test dilaporkan. Sintetis: K7 penuh DATA-08 (termasuk entitas satu kata), harus 0.",
+    "light_cut": "tidak diterapkan; ditetapkan Darel di ML-06 dari DATA-09-porsi.csv",
+    "test_pack_cut": "reference = giliran target terakhir (keputusan Dianne)"
+  },
+  "locked_on": "2026-12-12",
+  "max_seq_len": 2048,
+  "packages": {
+    "debby": [
+      "data/audit/DATA-05-kartu-contoh.json",
+      "data/scripts/card_v2.py",
+      "data/scripts/validate_v2.py"
+    ],
+    "e1": [
+      "data/splits_v2/npc_v2_train.jsonl",
+      "data/splits_v2/npc_v2_valid.jsonl"
+    ],
+    "e3v2": [
+      "data/splits_v2/light_train.jsonl",
+      "data/splits_v2/light_valid.jsonl",
+      "data/splits_v2/synthetic_train.jsonl",
+      "data/audit/DATA-06-peringkat.csv",
+      "data/audit/DATA-09-porsi.csv"
+    ],
+    "regenerate_only": [
+      "data/processed_v2/npc_v2.jsonl",
+      "data/processed_v2/light_d06.jsonl",
+      "data/processed_v2/synthetic_d08.jsonl",
+      "data/synth_raw/DATA-08-raw.jsonl",
+      "data/synth_raw/DATA-08-raw-run.json"
+    ],
+    "shared_audit": [
+      "data/audit/DATA-09-manifest.json",
+      "data/audit/DATA-09-stats.json",
+      "data/audit/DATA-03-manifest.json",
+      "data/audit/DATA-05-stats.json",
+      "data/audit/DATA-06-stats.json",
+      "data/audit/DATA-08-stats.json"
+    ],
+    "yasser": [
+      "data/splits_v2/npc_v2_test.jsonl",
+      "data/splits_v2/light_test.jsonl",
+      "data/packages/v2/test_heldout_v2.jsonl"
+    ]
+  },
+  "readiness": "Lock berarti Siap ditinjau, bukan Selesai. DATA-09 selesai setelah paket di penyimpanan tim dengan checksum cocok dan Darel, Yasser, Debby mencatat penerimaan.",
+  "schema_versions": {
+    "splits_v2_and_processed_v2": "dialog-jsonl/2 (validate_v2.py)",
+    "test_pack": "test-pack/2"
+  },
+  "seeds": {
+    "split_DATA-09": "tanpa RNG: urutan example_id masukan dan peringkat DATA-06"
+  },
+  "sources": {
+    "inputs": {
+      "devset": {
+        "cards": 10,
+        "path": "qa05_dev_cards.json",
+        "sha256": "117b52eff45199beb8d5c6959d1967c0dda5dd85aa90f5f722a9e15587c2c162"
+      },
+      "light": {
+        "path": "data/processed_v2/light_d06.jsonl",
+        "rows": 2760,
+        "sha256": "3e7a9c8af51446f8cc4700ab4c13d266d570cddae305f916cd926c0f94ef098e"
+      },
+      "members": "data/audit/DATA-03-manifest.json ids (data-v1.0)",
+      "npc_v2": {
+        "path": "data/processed_v2/npc_v2.jsonl",
+        "rows": 1659,
+        "sha256": "fa99c26b7ead6507f2bb910009ee664792223d55870275abb94ababc5a55fc01"
+      },
+      "ranking": {
+        "path": "data/audit/DATA-06-peringkat.csv",
+        "sha256": "04180b0069efd27ebf81d0eb1afa75ccc2138f2620bbe2cfe240fd37f5d2d182"
+      },
+      "raw_d08_sha256": "e4686f2661855013ee1cc836c5d3bb5e442c2c699eceebbbf4605f0ee167c328",
+      "synthetic": {
+        "path": "data/processed_v2/synthetic_d08.jsonl",
+        "rows": 387,
+        "sha256": "64e807f46b1abbfab8c9bfd96bedba1d1fa9d66a2676576a740a873c7235e65c"
+      }
+    },
+    "licenses": "sama dengan data-v1.0.lock.json sources (NPC Apache-2.0; LIGHT lokal saja, tidak didistribusikan); sintetis dihasilkan Qwen3-4B-Instruct-2507 (DATA-08)",
+    "raw_d08": {
+      "path": "data/synth_raw/DATA-08-raw.jsonl",
+      "sha256": "e4686f2661855013ee1cc836c5d3bb5e442c2c699eceebbbf4605f0ee167c328"
+    },
+    "raw_d08_run": {
+      "path": "data/synth_raw/DATA-08-raw-run.json",
+      "sha256": "b696539020bb56aec2f647fae288ca4219ff0d8c779ad76ad13d98fc5e742ca6"
+    }
+  },
+  "task": "DATA-09",
+  "tokenizer": {
+    "method": "render chat template (tanpa tools/generation prompt), tokenisasi utuh, label dari offset; target = isi assistant is_target + <|im_end|> (sama dengan training/scripts/chat_data.py)",
+    "repo": "Qwen/Qwen3-4B-Instruct-2507",
+    "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "tokenizer_config_json_sha256": "a62ff0a2472a0fa1b8eaabcb57c59b58afa42a22831dc141400b6e0cf2b65ce3",
+    "tokenizer_json_sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "tokenizers": "0.23.3"
+  },
+  "version": "data-v2.0"
+}
