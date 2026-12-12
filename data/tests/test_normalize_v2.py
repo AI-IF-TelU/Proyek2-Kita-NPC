@@ -152,6 +152,60 @@ class Actions(unittest.TestCase):
         self.assertFalse(N.action_nonconforming("no action"))
 
 
+class ActionLimitReviewDarel(unittest.TestCase):
+    """Revisi Darel DATA-05: batas aksi berlaku di giliran user dan assistant, tanpa mengubah ucapan."""
+
+    def test_emphasis_is_not_an_action(self):
+        cases = {"Why think *I* fit that? *shrugs* Fine.": "Why think I fit that? *shrugs* Fine.",
+                 "If you *do* find it, *grins* tell me.": "If you do find it, *grins* tell me.",
+                 "Is it *mine*? *frowns*": "Is it mine? *frowns*"}
+        for src, want in cases.items():
+            text, forms = N.normalize_actions(src)
+            self.assertEqual(text, want, src)
+            self.assertIn("emphasis", forms)
+            self.assertFalse(N.action_nonconforming(text))
+        for keep in ("Well, *sighs* fine.", "*nods* Yes.", "Fine. *smiles warmly*"):
+            self.assertEqual(N.normalize_actions(keep)[0], keep)
+
+    def test_adjacent_actions_merged_when_short(self):
+        self.assertEqual(N.normalize_actions("Zq. *woof* *wags tail.*")[0], "Zq. *woof, wags tail.*")
+        long_pair = "*" + " ".join(["zq"] * 8) + "* *" + " ".join(["qz"] * 8) + "*"
+        self.assertEqual(N.normalize_actions(long_pair)[0], long_pair)
+        self.assertTrue(N.action_nonconforming(long_pair))
+        split = "*bows* Hello there. *waves*"
+        self.assertEqual(N.normalize_actions(split)[0], split)
+        self.assertTrue(N.action_nonconforming(split))
+
+    def test_user_turn_counts(self):
+        turns, tr, _ = N.convert_turns("light", [{"role": "assistant", "content": "Hi."},
+                                                 {"role": "user", "content": "So *I* ask *you*. *bows*"}])
+        self.assertEqual(turns[1]["content"], "So I ask you. *bows*")
+        self.assertIn("emphasis_unstarred", tr)
+
+
+class RulesReviewDarel(unittest.TestCase):
+    """Revisi Darel DATA-05: rules NPC hanya kebiasaan/larangan eksplisit dari bio."""
+
+    def test_explicit_habit_in_bio_becomes_rule(self):
+        info = info_row("Tovin", "Tovin is a bell ringer. Tovin never skips the evening bell. "
+                        "He always sweeps the zq steps at noon.", "A tower.",
+                        "Character Name: Tovin, Character Biography: Tovin is a bell ringer.")
+        parts, _ = N.npc_parts("Tovin", info)
+        self.assertEqual(parts["rules"], ["Tovin never skips the evening bell.",
+                                          "He always sweeps the zq steps at noon."])
+        self.assertEqual(parts["persona"], ["Tovin is a bell ringer."])
+
+    def test_personality_or_past_bio_has_no_rules(self):
+        bio = ("Tovin is always ready with a joke. Though he never forgets a face, he rarely speaks. "
+               "He never knew his father. Despite his age, Tovin never backs down. "
+               "His gaze is cold, yet he would never admit any zq fear. "
+               "Driven by zq wanderlust, Tovin always welcomes a new road.")
+        info = info_row("Tovin", bio, "A tower.", "Character Name: Tovin, Character Biography: Tovin rings.")
+        parts, _ = N.npc_parts("Tovin", info)
+        self.assertEqual(parts["rules"], [])
+        self.assertEqual(parts["persona"], N.sentences(bio))
+
+
 class Loss(unittest.TestCase):
     def test_npc_greeting_is_context(self):
         turns, tr, reasons = N.convert_turns("npc_v2", [
@@ -225,9 +279,9 @@ class Card(unittest.TestCase):
         self.assertTrue(card.startswith("You are Zorvak, a gruff ferryman of the river."))
         for junk in ("Enter roleplay mode", "Roleplaying Instructions", "Sample Question", "Because."):
             self.assertNotIn(junk, card)
-        # Rules NPC v2 dikosongkan; kalimat kebiasaan tetap di persona.
-        self.assertNotIn("rules", fields)
-        self.assertIn("Zorvak never ferries anyone after midnight.", fields["persona"])
+        # Revisi Darel DATA-05: larangan eksplisit di bio menjadi rules; deskripsi tetap di persona.
+        self.assertEqual(fields["rules"], ["Zorvak never ferries anyone after midnight."])
+        self.assertNotIn("Zorvak never ferries", fields["persona"])
         self.assertIn("His courage never fades.", fields["persona"])
         self.assertIn("Current mood: Wary.", fields["persona"])
         self.assertEqual(fields["knowledge"], "He owns a cracked green lantern.")
@@ -351,7 +405,7 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(fx.outputs(), first)
 
     def test_row_without_target_dropped_unless_protected(self):
-        bad = v1_light("train", 1, ["*a* two *b* actions only here now"])
+        bad = v1_light("train", 1, ["Welcome, [player name]."])
         fx = Fixture(self.d, light=[bad, v1_light("valid", 0, ["I hide quietly in the damp cellar corner."])])
         code, out = run_main(**fx.kwargs())
         self.assertEqual(code, 0, out)
@@ -365,6 +419,29 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("anggota valid/test", out)
         self.assertEqual(set(fx2.outputs().values()), {None})
+
+    def test_action_review_cuts_or_keeps_protected(self):
+        long_act = "*" + " ".join(["zq"] * 16) + "*"
+        cut = v1_light("train", 0, ["Halt there, traveler, and state your zq business.", "A friend.",
+                                    "Then pass, friend, and mind the zq mud by the gate.",
+                                    f"{long_act} Fine.", "Good."])
+        cut_all = v1_light("train", 1, ["*bows low* Onward, my squire. *waves at the zq field*"])
+        kept = v1_light("valid", 0, [f"I hide here. {long_act}", "Who?", "Only the zq rat, hiding from the cat."])
+        fx = Fixture(self.d, light=[cut, cut_all, kept])
+        code, out = run_main(**fx.kwargs())
+        self.assertEqual(code, 0, out)
+        rows = {r["example_id"]: r for r in fx.rows("light")}
+        msgs = rows["light:train:00000"]["messages"][1:]
+        self.assertEqual([m["role"] for m in msgs], ["assistant", "user", "assistant"])
+        self.assertIn("cut_action_review", rows["light:train:00000"]["provenance"]["transforms"])
+        self.assertNotIn("light:train:00001", rows)
+        self.assertEqual(rows["light:valid:00000"]["messages"][1]["content"], f"I hide here. {long_act}")
+        self.assertIn("action_review", rows["light:valid:00000"]["provenance"]["transforms"])
+        review = json.loads(fx.outputs()["DATA-05-stats.json"])["light"]["action_review"]
+        self.assertEqual(review["flagged_turns"], {"user": 1, "assistant": 2})
+        self.assertEqual(review["rows_cut_ids"], ["light:train:00000"])
+        self.assertEqual(review["rows_dropped_after_cut_ids"], ["light:train:00001"])
+        self.assertEqual(review["protected_kept_for_review_ids"], ["light:valid:00000"])
 
     def assert_fails_unchanged(self, fx, before, **over):
         code, out = run_main(**fx.kwargs(**over))

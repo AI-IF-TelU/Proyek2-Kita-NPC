@@ -18,6 +18,8 @@ Penanda (giliran assistant LIGHT yang masih loss:true di DATA-05; alasan pertama
                     yang sama (review Darel PR #18: split lain dan baris non-anggota tidak memengaruhi)
 Teks tidak diubah. Train v1.0 dengan < 3 target dibuang; valid/test v1.0 tidak pernah dibuang: bila semua
 targetnya hilang, giliran target DATA-05 terakhir tetap loss:true (`loss_kept_heldout`, keputusan Dianne).
+Target = validate_v2.is_target (assistant tanpa loss = true). light_d06 divalidasi dengan aturan sapaan
+pembuka (assistant sebelum user pertama wajib loss:false), kecuali baris `loss_kept_heldout`.
 
 Porsi LIGHT per potongan dihitung terhadap NPC train data-v1.0 (1.350 baris, penanda DATA-05), karena data
 DATA-08 belum ada. DATA-09 menghitung ulang porsi ini.
@@ -129,13 +131,13 @@ def mark_row(row: dict, counts: collections.Counter, heldout: bool) -> tuple[dic
     for i, m in enumerate(msgs):
         if m["role"] == "user":
             seen_user = True
-        elif m["role"] == "assistant" and m["loss"]:
+        elif validate_v2.is_target(m):
             reason = marker_reason(m["content"], seen_user, counts)
             if reason:
                 m["loss"] = False
                 marked.append((i, reason))
     fallback = False
-    if heldout and marked and not any(m.get("loss") for m in msgs):
+    if heldout and marked and not any(validate_v2.is_target(m) for m in msgs):
         i, _ = marked.pop()  # giliran target DATA-05 terakhir tetap ikut loss
         msgs[i]["loss"] = True
         fallback = True
@@ -166,7 +168,7 @@ def grounding(row: dict) -> tuple[float, int, int]:
     """(skor, giliran target yang grounded, giliran target). Skor = proporsi giliran loss:true yang memuat
     minimal satu kata isi dari persona, rules, atau world kartu."""
     vocab = card_vocab(row["messages"][0]["content"])
-    targets = [m["content"] for m in row["messages"] if m["role"] == "assistant" and m["loss"]]
+    targets = target_texts(row)
     hit = sum(1 for t in targets if content_words(t) & vocab)
     return (hit / len(targets) if targets else 0.0), hit, len(targets)
 
@@ -228,7 +230,7 @@ def load_members(manifest_path: Path) -> dict[str, dict[str, list[str]]]:
 # ---------- bangun ----------
 
 def target_texts(row: dict) -> list[str]:
-    return [m["content"] for m in row["messages"] if m["role"] == "assistant" and m["loss"]]
+    return [m["content"] for m in row["messages"] if validate_v2.is_target(m)]
 
 
 def build(rows: dict[str, list[dict]], members: dict, counter) -> dict:
@@ -245,11 +247,9 @@ def build(rows: dict[str, list[dict]], members: dict, counter) -> dict:
     wrong = sorted(x for x, sp in split_of.items() if x in light_by_id and light_by_id[x]["split"] != sp)
     if wrong:
         raise InputError(f"{len(wrong)} anggota LIGHT berbeda split dengan manifest (mis. {wrong[0]})")
-    npc_train = members["npc_v2"]["train"]
-    npc_missing = [x for x in npc_train if x not in npc_by_id]
-    if npc_missing:
-        raise InputError(f"{len(npc_missing)} anggota NPC train data-v1.0 tidak ada di masukan DATA-05 "
-                         f"(mis. {npc_missing[0]})")
+    # NPC train v1.0 boleh berkurang: DATA-05 membuang baris tanpa target (no_loss_target, potong action_review).
+    npc_missing = [x for x in members["npc_v2"]["train"] if x not in npc_by_id]
+    npc_train = [x for x in members["npc_v2"]["train"] if x in npc_by_id]
 
     # Duplikat per split, hanya dari anggota v1.0 split itu (review Darel PR #18): valid/test dan baris
     # non-anggota tidak memengaruhi penanda train, dan sebaliknya.
@@ -283,7 +283,8 @@ def build(rows: dict[str, list[dict]], members: dict, counter) -> dict:
         st["rows_out"] += 1
         st["assistant_turns"] += len(a_turns)
         st["loss_true_turns"] += n_targets
-        st["loss_false_data05"] += sum(1 for m in r["messages"] if m["role"] == "assistant" and not m["loss"])
+        st["loss_false_data05"] += sum(1 for m in r["messages"]
+                                       if m["role"] == "assistant" and not validate_v2.is_target(m))
         st["loss_false_data06"].update(x for _, x in marked)
         st["target_words_after"] += [n2.words(t) for t in target_texts(new)]
         kept.append(new)
@@ -313,7 +314,7 @@ def build(rows: dict[str, list[dict]], members: dict, counter) -> dict:
                   "light_share_turns": cum_t / (cum_t + npc["loss_true_turns"]),
                   "light_share_tokens_est": cum_k / (cum_k + npc["target_tokens_est"])})
     return {"kept": kept, "per_split": per, "dropped_train": dropped_train, "fallback_ids": fallback_ids,
-            "ranked": ranked, "npc": npc, "samples": samples, "train_dropped_data05": missing,
+            "ranked": ranked, "npc": npc, "npc_train_missing": npc_missing, "samples": samples, "train_dropped_data05": missing,
             "duplicate_texts": {sp: sum(1 for c in cs.values() if c > 1) for sp, cs in counts.items()}}
 
 
@@ -425,7 +426,10 @@ def stats_doc(res: dict, in_shas: dict, tok_info: dict) -> dict:
                                 for k, v in n2.pdist(scores).items()} if scores else {"n": 0},
                       "histogram": histogram(scores)},
         "npc_train_v1_denominator": {k: npc[k] for k in ("rows", "loss_true_turns", "target_tokens_est")}
-        | {"target_words": n2.pdist(npc["target_words"])},
+        | {"target_words": n2.pdist(npc["target_words"]),
+           "train_v1_dropped_data05_ids": res["npc_train_missing"]},
+        "greeting_validation": "light_d06 divalidasi dengan aturan sapaan pembuka (assistant sebelum user "
+                               "pertama wajib loss:false), kecuali baris loss_kept_heldout",
         "share_cap": SHARE_CAP,
         "token_estimate_note": TOKEN_ESTIMATE_NOTE,
         "cut_within_cap": at(cut),
@@ -465,7 +469,7 @@ def run(in_dir: Path = IN_DIR, data05_stats: Path = DATA05_STATS, manifest_path:
     doc = stats_doc(res, in_shas, tok_info)
     staged: list[tuple[Path, Path]] = []
     try:
-        tmp, sha = n2.stage_jsonl(out_path, res["kept"])
+        tmp, sha = n2.stage_jsonl(out_path, res["kept"], validate_v2.GREETING_SOURCES_D06)
         staged.append((tmp, out_path))
         csv_text = rank_csv(res["ranked"])
         doc["outputs"] = {"light_d06": {"path": "data/processed_v2/light_d06.jsonl", "sha256": sha,

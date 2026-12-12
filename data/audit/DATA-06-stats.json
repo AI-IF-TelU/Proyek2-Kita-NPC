@@ -2,60 +2,61 @@
   "cut_all": {
     "combined_target_words": {
       "max": 147,
-      "median": 29.0,
+      "median": 28.0,
       "min": 1,
-      "n": 20282,
+      "n": 20036,
       "p10": 9,
-      "p90": 70
+      "p90": 69
     },
-    "cum_light_tokens_est": 239096,
-    "cum_light_turns": 11201,
+    "cum_light_tokens_est": 238738,
+    "cum_light_turns": 11188,
     "grounding_at_cut": 0.0,
-    "k": 2425,
-    "light_share_tokens_est": 0.25582,
-    "light_share_turns": 0.552263
+    "k": 2422,
+    "light_share_tokens_est": 0.261381,
+    "light_share_turns": 0.558395
   },
   "cut_within_cap": {
     "combined_target_words": {
       "max": 147,
       "median": 49.0,
       "min": 1,
-      "n": 12970,
+      "n": 12638,
       "p10": 14,
       "p90": 75
     },
-    "cum_light_tokens_est": 96017,
-    "cum_light_turns": 3889,
-    "grounding_at_cut": 0.5,
-    "k": 829,
-    "light_share_tokens_est": 0.121303,
-    "light_share_turns": 0.299846
+    "cum_light_tokens_est": 93944,
+    "cum_light_turns": 3790,
+    "grounding_at_cut": 0.6,
+    "k": 807,
+    "light_share_tokens_est": 0.122231,
+    "light_share_turns": 0.299889
   },
   "duplicate_texts_per_split": {
     "test": 1,
     "train": 65,
     "valid": 2
   },
+  "greeting_validation": "light_d06 divalidasi dengan aturan sapaan pembuka (assistant sebelum user pertama wajib loss:false), kecuali baris loss_kept_heldout",
   "grounding": {
     "histogram": {
-      "0.0-0.1": 387,
+      "0.0-0.1": 385,
       "0.1-0.2": 0,
       "0.2-0.3": 554,
-      "0.3-0.4": 64,
-      "0.4-0.5": 460,
-      "0.5-0.6": 141,
-      "0.6-0.7": 421,
-      "0.7-0.8": 79,
-      "0.8-0.9": 207,
+      "0.3-0.4": 65,
+      "0.4-0.5": 459,
+      "0.5-0.6": 140,
+      "0.6-0.7": 422,
+      "0.7-0.8": 77,
+      "0.8-0.9": 208,
       "0.9-1.0": 112
     },
-    "mean": 0.408007,
-    "n": 2425,
+    "mean": 0.408265,
+    "n": 2422,
     "pdist": {
       "max": 1.0,
       "median": 0.4,
       "min": 0.0,
-      "n": 2425,
+      "n": 2422,
       "p10": 0.0,
       "p90": 0.8
     }
@@ -75,15 +76,15 @@
   ],
   "inputs": {
     "data05_sha256": {
-      "light": "797831c91255e445e24519b34a7340fec508f583d7271696bc8f2d8ce12ff98d",
-      "npc_v2": "2686c14daebd760ffa56f03d2ea431f0c6895e64adcaf4b675ca00c056b13a88"
+      "light": "f1e6649e9aab4156cca37fc5d3e59edb503a794294ab2e5dc68428c00b794127",
+      "npc_v2": "fa99c26b7ead6507f2bb910009ee664792223d55870275abb94ababc5a55fc01"
     },
     "manifest": "data/audit/DATA-03-manifest.json"
   },
   "light": {
     "test": {
       "assistant_turns": 956,
-      "loss_false_data05": 2,
+      "loss_false_data05": 1,
       "loss_false_data06": {
         "duplicate": 0,
         "greeting": 166,
@@ -96,120 +97,152 @@
         "punct_or_greeting": 0,
         "short": 61
       },
-      "loss_true_turns": 727,
+      "loss_true_turns": 728,
       "rows_in": 169,
       "rows_out": 169,
       "target_words_after": {
         "max": 80,
-        "median": 15,
+        "median": 15.0,
         "min": 1,
-        "n": 727,
+        "n": 728,
         "p10": 7,
         "p90": 31
       },
       "target_words_before": {
         "max": 80,
-        "median": 14.0,
+        "median": 14,
         "min": 1,
-        "n": 954,
+        "n": 955,
         "p10": 5,
         "p90": 28
       }
     },
     "train": {
-      "assistant_turns": 14464,
-      "loss_false_data05": 9,
+      "assistant_turns": 14441,
+      "loss_false_data05": 0,
       "loss_false_data06": {
         "duplicate": 1,
         "greeting": 2422,
         "punct_or_greeting": 10,
-        "short": 821
+        "short": 820
       },
       "loss_false_data06_rows_in": {
         "duplicate": 2,
-        "greeting": 2693,
+        "greeting": 2695,
         "punct_or_greeting": 17,
-        "short": 1101
+        "short": 1097
       },
-      "loss_true_turns": 11201,
-      "rows_in": 2697,
-      "rows_out": 2425,
+      "loss_true_turns": 11188,
+      "rows_in": 2695,
+      "rows_out": 2422,
       "target_words_after": {
         "max": 120,
-        "median": 15,
+        "median": 15.0,
         "min": 6,
-        "n": 11201,
+        "n": 11188,
         "p10": 8,
         "p90": 30
       },
       "target_words_before": {
         "max": 120,
-        "median": 13,
+        "median": 13.0,
         "min": 1,
-        "n": 15303,
+        "n": 15286,
         "p10": 5,
         "p90": 28
       }
     },
     "valid": {
       "assistant_turns": 963,
-      "loss_false_data05": 6,
+      "loss_false_data05": 3,
       "loss_false_data06": {
         "duplicate": 0,
-        "greeting": 162,
+        "greeting": 164,
         "punct_or_greeting": 3,
         "short": 69
       },
       "loss_false_data06_rows_in": {
         "duplicate": 0,
-        "greeting": 162,
+        "greeting": 164,
         "punct_or_greeting": 3,
         "short": 69
       },
-      "loss_true_turns": 723,
+      "loss_true_turns": 724,
       "rows_in": 169,
       "rows_out": 169,
       "target_words_after": {
         "max": 113,
-        "median": 16,
+        "median": 15.5,
         "min": 1,
-        "n": 723,
+        "n": 724,
         "p10": 8,
         "p90": 32
       },
       "target_words_before": {
         "max": 113,
-        "median": 13,
+        "median": 13.0,
         "min": 1,
-        "n": 957,
+        "n": 960,
         "p10": 5,
         "p90": 30
       }
     }
   },
   "npc_train_v1_denominator": {
-    "loss_true_turns": 9081,
-    "rows": 1350,
-    "target_tokens_est": 695530,
+    "loss_true_turns": 8848,
+    "rows": 1320,
+    "target_tokens_est": 674635,
     "target_words": {
       "max": 147,
-      "median": 57,
+      "median": 57.0,
       "min": 1,
-      "n": 9081,
+      "n": 8848,
       "p10": 40,
-      "p90": 79
-    }
+      "p90": 78
+    },
+    "train_v1_dropped_data05_ids": [
+      "npc_v2:00010",
+      "npc_v2:00019",
+      "npc_v2:00020",
+      "npc_v2:00150",
+      "npc_v2:00154",
+      "npc_v2:00476",
+      "npc_v2:00479",
+      "npc_v2:00599",
+      "npc_v2:00727",
+      "npc_v2:00736",
+      "npc_v2:00751",
+      "npc_v2:00797",
+      "npc_v2:00829",
+      "npc_v2:00853",
+      "npc_v2:00933",
+      "npc_v2:00979",
+      "npc_v2:00985",
+      "npc_v2:01010",
+      "npc_v2:01120",
+      "npc_v2:01135",
+      "npc_v2:01291",
+      "npc_v2:01357",
+      "npc_v2:01418",
+      "npc_v2:01443",
+      "npc_v2:01508",
+      "npc_v2:01569",
+      "npc_v2:01612",
+      "npc_v2:01630",
+      "npc_v2:01637",
+      "npc_v2:01679"
+    ]
   },
   "outputs": {
     "light_d06": {
       "path": "data/processed_v2/light_d06.jsonl",
-      "rows": 2763,
-      "sha256": "b5d6bf12cfeea71a2afa3309f18e29f755bc972201d31ed9770e0d9f4cdd5733"
+      "rows": 2760,
+      "sha256": "3e7a9c8af51446f8cc4700ab4c13d266d570cddae305f916cd926c0f94ef098e"
     },
     "ranking": {
       "path": "data/audit/DATA-06-peringkat.csv",
-      "rows": 2425,
-      "sha256": "6b8f170b58a76ad9ddb879ebea95cbe6053b72dc852d2cabe0bc53149940564f"
+      "rows": 2422,
+      "sha256": "04180b0069efd27ebf81d0eb1afa75ccc2138f2620bbe2cfe240fd37f5d2d182"
     }
   },
   "recompute_note": "Porsi dihitung terhadap NPC train data-v1.0 (1.350 baris, penanda DATA-05) karena data DATA-08 belum ada. Angka ini akan dihitung ulang di DATA-09 dengan NPC train v2 dan data sintetis.",
@@ -249,11 +282,13 @@
     "tokenizer_json_sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
   },
   "train_dropped_data05_no_loss_target_ids": [
-    "light:train:09146",
+    "light:train:09585",
     "light:train:11753",
+    "light:train:12281",
+    "light:train:12440",
     "light:train:14719"
   ],
-  "train_dropped_lt_min_targets": 272,
+  "train_dropped_lt_min_targets": 273,
   "train_dropped_lt_min_targets_ids": [
     "light:train:00050",
     "light:train:00052",
@@ -402,7 +437,6 @@
     "light:train:06596",
     "light:train:06650",
     "light:train:06665",
-    "light:train:06863",
     "light:train:06962",
     "light:train:07069",
     "light:train:07179",
@@ -430,6 +464,7 @@
     "light:train:09061",
     "light:train:09068",
     "light:train:09144",
+    "light:train:09146",
     "light:train:09191",
     "light:train:09244",
     "light:train:09316",
@@ -458,6 +493,7 @@
     "light:train:10740",
     "light:train:10823",
     "light:train:10829",
+    "light:train:11013",
     "light:train:11021",
     "light:train:11113",
     "light:train:11367",
@@ -466,7 +502,6 @@
     "light:train:11460",
     "light:train:11521",
     "light:train:11582",
-    "light:train:12281",
     "light:train:12419",
     "light:train:12485",
     "light:train:12499",
@@ -489,6 +524,7 @@
     "light:train:13687",
     "light:train:13742",
     "light:train:13806",
+    "light:train:13807",
     "light:train:13817",
     "light:train:13828",
     "light:train:13832",
