@@ -40,8 +40,7 @@ class RowRules(unittest.TestCase):
         self.assertIn("loss_on_user", errors(lambda r: r["messages"][2].update(loss=True)))
         self.assertIn("loss_on_system", errors(lambda r: r["messages"][0].update(loss=False)))
 
-    def test_assistant_needs_bool_loss(self):
-        self.assertIn("assistant_without_loss", errors(lambda r: r["messages"][3].pop("loss")))
+    def test_assistant_loss_must_be_bool_when_present(self):
         for bad in ("true", 1, None):
             self.assertIn("loss_not_bool", errors(lambda r, b=bad: r["messages"][3].update(loss=b)))
 
@@ -82,6 +81,58 @@ class RowRules(unittest.TestCase):
     def test_duplicate_example_id(self):
         bad = V.validate_rows([good_row(), good_row()])
         self.assertEqual(bad, [(2, ["duplicate_example_id"])])
+
+
+class LossContractReviewDarel(unittest.TestCase):
+    """Revisi Darel DATA-05: loss opsional (default true), sapaan pembuka wajib loss:false, tipe metadata."""
+
+    def test_missing_loss_is_target(self):
+        self.assertEqual(errors(lambda r: r["messages"][3].pop("loss")), [])
+        self.assertTrue(V.is_target({"role": "assistant", "content": "x"}))
+        self.assertFalse(V.is_target({"role": "assistant", "content": "x", "loss": False}))
+        self.assertFalse(V.is_target({"role": "user", "content": "x"}))
+        self.assertFalse(V.is_target(None))
+
+    def test_no_effective_target_rejected(self):
+        def all_false(r):
+            r["messages"][3]["loss"] = False
+        self.assertIn("no_loss_target", errors(all_false))
+
+    def test_npc_greeting_must_be_explicit_false(self):
+        self.assertIn("greeting_not_loss_false", errors(lambda r: r["messages"][1].pop("loss")))
+        self.assertIn("greeting_not_loss_false", errors(lambda r: r["messages"][1].update(loss=True)))
+
+    def light_first(self, transforms=("card_v2",)):
+        row = good_row("light:valid:00001")
+        row.update(source="light", split="valid")
+        row["messages"][1]["loss"] = True
+        row["provenance"]["transforms"] = list(transforms)
+        return row
+
+    def test_light_greeting_only_checked_for_data06(self):
+        self.assertEqual(V.validate_rows([self.light_first()]), [])
+        self.assertEqual(V.validate_rows([self.light_first()], V.GREETING_SOURCES_D06),
+                         [(1, ["greeting_not_loss_false"])])
+        heldout = self.light_first(("card_v2", "loss_kept_heldout"))
+        self.assertEqual(V.validate_rows([heldout], V.GREETING_SOURCES_D06), [])
+
+    def test_template_variant_must_be_int(self):
+        for bad in (2.0, 1.0, "2", False):
+            self.assertIn("bad_provenance", errors(lambda r, b=bad: r["provenance"].update(template_variant=b)))
+
+    def test_prompt_sha256_must_be_hex(self):
+        for bad in ("g" * 64, "A" * 64, " " * 64, "a" * 63 + "\n"):
+            row = synth_row()
+            row["provenance"]["generation"]["prompt_sha256"] = bad
+            self.assertIn("bad_provenance", V.row_errors(row), repr(bad))
+
+    def test_cli_light_d06_flag(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "x.jsonl"
+            p.write_text(json.dumps(self.light_first()) + "\n", encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(V.main([str(p)]), 0)
+                self.assertEqual(V.main(["--light-d06", str(p)]), 1)
 
 
 def synth_row():

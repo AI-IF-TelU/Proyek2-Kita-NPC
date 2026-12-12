@@ -3,19 +3,26 @@
 Skema v2 = skema v1 (validate.py) dengan perubahan berikut:
   - field baris `language`, wajib "en";
   - `provenance` menambah `template_variant` (1..3) dan `card_source` {file, row_index, content_sha256};
-  - pesan `assistant` wajib punya `loss` (bool); `loss` pada role lain ditolak;
-  - setiap baris wajib punya minimal satu `assistant` dengan `loss: true`;
+  - `loss` opsional di pesan `assistant` (bool; tanpa `loss` = true, kontrak v2 dan revisi Darel DATA-05);
+    `loss` pada role lain ditolak;
+  - setiap baris wajib punya minimal satu target efektif (`is_target`); aturan yang sama dipakai untuk
+    statistik target (DATA-05/06/08) dan handoff ML;
+  - sapaan pembuka (assistant sebelum pesan user pertama) wajib ditulis `loss: false` untuk sumber di
+    `greeting_sources`: selalu npc_v2; light hanya untuk keluaran DATA-06 (`--light-d06`), kecuali baris
+    `loss_kept_heldout`;
   - `system` wajib kartu v2 yang bisa di-parse card_v2.parse_card, dengan varian = template_variant.
   - DATA-08: sumber `synthetic` diterima dan wajib `provenance.generation` {prompt_sha256, seed, category};
     sumber lain tidak boleh punya `generation`.
 Cek v1 tetap berlaku: role dan urutan, pesan kosong, pesan terakhir assistant, example_id unik.
 
-    data/.venv/Scripts/python -I data/scripts/validate_v2.py data/processed_v2/*.jsonl
+    data/.venv/Scripts/python -I data/scripts/validate_v2.py data/processed_v2/npc_v2.jsonl data/processed_v2/light.jsonl
+    data/.venv/Scripts/python -I data/scripts/validate_v2.py --light-d06 data/processed_v2/light_d06.jsonl
 Kode keluar 1 jika ada baris ditolak, berkas kosong, hilang, atau tidak terbaca; 2 jika tanpa argumen.
 """
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -31,6 +38,15 @@ CARD_SOURCE_FIELDS = {"file", "row_index", "content_sha256"}
 SOURCES_V2 = SOURCES | {"synthetic"}
 GENERATION_FIELDS = {"prompt_sha256", "seed", "category"}
 SYNTH_CATEGORIES = {"rule_bait", "break_character", "no_bait"}
+SHA256_HEX = re.compile(r"[0-9a-f]{64}")
+GREETING_SOURCES = frozenset({"npc_v2"})
+GREETING_SOURCES_D06 = frozenset({"npc_v2", "light"})
+HELDOUT_EXEMPT = "loss_kept_heldout"
+
+
+def is_target(m) -> bool:
+    """Giliran target efektif: assistant dengan `loss` tidak ada atau true."""
+    return isinstance(m, dict) and m.get("role") == "assistant" and m.get("loss", True) is True
 
 
 def _index_ok(x) -> bool:
@@ -39,7 +55,7 @@ def _index_ok(x) -> bool:
 
 def generation_ok(gen) -> bool:
     return (isinstance(gen, dict) and set(gen) == GENERATION_FIELDS
-            and isinstance(gen["prompt_sha256"], str) and len(gen["prompt_sha256"]) == 64
+            and isinstance(gen["prompt_sha256"], str) and SHA256_HEX.fullmatch(gen["prompt_sha256"]) is not None
             and _index_ok(gen["seed"]) and isinstance(gen["category"], str) and gen["category"] in SYNTH_CATEGORIES)
 
 
@@ -53,7 +69,7 @@ def provenance_ok(prov, source=None) -> bool:
     return (all(isinstance(prov[k], str) for k in ("repo", "revision", "file", "content_sha256"))
             and _index_ok(prov["row_index"])
             and isinstance(prov["transforms"], list) and all(isinstance(t, str) for t in prov["transforms"])
-            and prov["template_variant"] in card_v2.VARIANTS and not isinstance(prov["template_variant"], bool)
+            and type(prov["template_variant"]) is int and prov["template_variant"] in card_v2.VARIANTS
             and isinstance(cs, dict) and set(cs) == CARD_SOURCE_FIELDS
             and isinstance(cs["file"], str) and isinstance(cs["content_sha256"], str) and _index_ok(cs["row_index"]))
 
@@ -63,9 +79,9 @@ def message_errors(m) -> list[str]:
         return ["malformed_message"]
     keys = set(m) - {"role", "content"}
     if m["role"] == "assistant":
-        if keys != {"loss"}:
-            return ["assistant_without_loss" if not keys else "malformed_message"]
-        if not isinstance(m["loss"], bool):
+        if keys - {"loss"}:
+            return ["malformed_message"]
+        if keys and not isinstance(m["loss"], bool):
             return ["loss_not_bool"]
         return []
     if "loss" in keys:
@@ -73,7 +89,22 @@ def message_errors(m) -> list[str]:
     return ["malformed_message"] if keys else []
 
 
-def row_errors(row) -> list[str]:
+def greeting_errors(row, msgs: list, sources) -> list[str]:
+    """Assistant sebelum pesan user pertama wajib `loss: false` eksplisit (sumber di `sources`)."""
+    if row.get("source") not in sources:
+        return []
+    prov = row.get("provenance")
+    if isinstance(prov, dict) and HELDOUT_EXEMPT in (prov.get("transforms") or []):
+        return []
+    for m in msgs:
+        if m["role"] == "user":
+            return []
+        if m["role"] == "assistant" and m.get("loss") is not False:
+            return ["greeting_not_loss_false"]
+    return []
+
+
+def row_errors(row, greeting_sources=GREETING_SOURCES) -> list[str]:
     """Pelanggaran skema v2 untuk satu baris. Tipe dicek sebelum isi agar tipe salah tidak crash."""
     if not isinstance(row, dict):
         return ["not_an_object"]
@@ -110,16 +141,17 @@ def row_errors(row) -> list[str]:
                         errors.append("system_not_card_v2")
                     elif prov_ok and parsed[0] != row["provenance"]["template_variant"]:
                         errors.append("template_variant_mismatch")
-                if not any(m.get("role") == "assistant" and m.get("loss") is True for m in msgs):
+                if not any(is_target(m) for m in msgs):
                     errors.append("no_loss_target")
+                errors += greeting_errors(row, msgs, greeting_sources)
     return sorted(set(errors))
 
 
-def validate_rows(rows) -> list[tuple[int, list[str]]]:
+def validate_rows(rows, greeting_sources=GREETING_SOURCES) -> list[tuple[int, list[str]]]:
     """(nomor baris mulai 1, pelanggaran) untuk setiap baris yang ditolak."""
     seen, bad = set(), []
     for i, row in enumerate(rows, 1):
-        errs = row_errors(row)
+        errs = row_errors(row, greeting_sources)
         eid = row.get("example_id") if isinstance(row, dict) else None
         if isinstance(eid, str):
             if eid in seen:
@@ -143,8 +175,10 @@ def read_jsonl(path) -> list:
 
 
 def main(paths: list[str]) -> int:
+    d06 = "--light-d06" in paths
+    paths = [p for p in paths if p != "--light-d06"]
     if not paths:
-        print("pemakaian: validate_v2.py <berkas.jsonl...>")
+        print("pemakaian: validate_v2.py [--light-d06] <berkas.jsonl...>")
         return 2
     rows, problems = [], []
     for p in paths:
@@ -157,7 +191,7 @@ def main(paths: list[str]) -> int:
             problems.append(f"{p}: berkas kosong")
         rows += file_rows
     # Semua berkas divalidasi bersama agar example_id ganda lintas berkas terdeteksi.
-    bad = validate_rows(rows)
+    bad = validate_rows(rows, GREETING_SOURCES_D06 if d06 else GREETING_SOURCES)
     print(f"baris diperiksa: {len(rows)}, ditolak: {len(bad)} (nomor baris = urutan gabungan semua berkas)")
     for msg in problems:
         print(f"  {msg}")

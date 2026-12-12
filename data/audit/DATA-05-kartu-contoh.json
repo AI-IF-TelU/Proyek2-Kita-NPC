@@ -42,7 +42,7 @@
       "split"
     ],
     "language": "en",
-    "loss": "wajib di setiap assistant; false = konteks, tidak ikut loss; dilarang di role lain"
+    "loss": "opsional di assistant, tanpa loss = true; false = konteks, tidak ikut loss; dilarang di role lain; sapaan pembuka NPC wajib loss:false eksplisit"
   },
   "schema": "card-v2",
   "task": "DATA-05",
