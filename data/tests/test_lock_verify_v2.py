@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -51,6 +52,10 @@ class Repo:
         (data / "audit" / "DATA-05-kartu-contoh.json").write_text("{}\n", encoding="utf-8")
         for name in ("card_v2.py", "validate_v2.py"):
             (data / "scripts" / name).write_text(f"# {name}\n", encoding="utf-8", newline="\n")
+        (data / "scripts" / "sementara.py").write_text("# skrip sementara, tidak dilacak\n", encoding="utf-8",
+                                                       newline="\n")
+        self.git("init", "-q")
+        self.git("add", "data/scripts/card_v2.py", "data/scripts/validate_v2.py")
         counts = json.loads((data / "audit" / "DATA-09-manifest.json").read_text(encoding="utf-8"))["counts"]
         self.required = req = copy.deepcopy(V.REQUIRED)
         for group in req.values():
@@ -62,6 +67,10 @@ class Repo:
         for src, name in S.INPUT_FILES.items():
             req["regenerate_only"][f"data/processed_v2/{name}"] = {src: len(self.env.rows[src])}
         self.lock = self.dir / L.LOCK_REL
+
+    def git(self, *args):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+                              cwd=self.dir, check=True, capture_output=True, text=True)
 
     def lock_run(self, **kw) -> tuple[int, str]:
         args = {"repo_dir": self.dir, "base_commit": "c0ffee", "required": self.required,
@@ -105,6 +114,30 @@ class TestLockVerify(unittest.TestCase):
         first = self.repo.lock.read_bytes()
         self.assertEqual(self.repo.lock_run()[0], 0)
         self.assertEqual(self.repo.lock.read_bytes(), first)  # deterministik
+
+    def test_untracked_script_not_in_lock(self):
+        self.assertEqual(self.repo.lock_run()[0], 0)
+        lock = json.loads(self.repo.lock.read_text(encoding="utf-8"))
+        self.assertEqual(sorted(lock["code"]["scripts_git_blob_sha1"]),
+                         ["data/scripts/card_v2.py", "data/scripts/validate_v2.py"])
+        self.assertTrue((self.repo.dir / "data/scripts/sementara.py").exists())
+        self.assertEqual([m for ok, m in self.repo.verify("debby") if not ok], [])
+        self.assertNotIn("sementara", self.repo.lock.read_text(encoding="utf-8"))
+
+    def test_head_commit_checks_all_tracked_scripts(self):
+        self.repo.git("commit", "-q", "-m", "x")
+        self.assertEqual(len(L.head_commit(self.repo.dir, paths=[])), 40)  # yang tidak dilacak diabaikan
+        (self.repo.dir / "data/scripts/validate_v2.py").write_text("# diubah\n", encoding="utf-8")
+        with self.assertRaises(L.LockError) as cm:
+            L.head_commit(self.repo.dir, paths=[])
+        self.assertIn("validate_v2.py", str(cm.exception))
+
+    def test_license_text_follows_decision_9(self):
+        self.assertEqual(self.repo.lock_run()[0], 0)
+        lic = json.loads(self.repo.lock.read_text(encoding="utf-8"))["sources"]["licenses"]["light"]
+        self.assertIn("penyimpanan tim", lic)
+        self.assertIn("tidak boleh di-commit", lic)
+        self.assertNotIn("lokal saja", lic)
 
     def test_tampered_split_detected(self):
         self.assertEqual(self.repo.lock_run()[0], 0)
