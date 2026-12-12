@@ -2,6 +2,56 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Dianne.
 
+## 2026-12-12 · DATA-09 · Split v2, audit K1–K7, paket, dan kunci data-v2.0
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code), model Claude Opus 5.5 dan Sonnet 5.5
+- Tindakan AI yang benar-benar dilakukan:
+  - Menyusun rencana lebih dulu (tanpa mengubah file) dan menjalankannya setelah disetujui Dianne.
+  - Menulis penghitung token dengan chat template dan loss mask, split v2 dengan audit K1–K7, paket test v2, grafik dari JSON statistik, serta skrip kunci dan verifikasi.
+  - Menemukan saat run asli satu tabrakan K4 antarsplit (train vs test) dan menambahkan penyelesaian dengan membuang sisi train, dengan batas pengaman 2% per sumber.
+  - Menjalankan ulang semua keluaran dan memeriksa byte-identik, lalu membuat lock.
+- File repo yang diubah:
+  - `data/scripts/`: `token_mask.py`, `split_v2.py`, `test_pack_v2.py`, `grafik_data.py`, `check_no_dataset_text.py`, `verify_data_v2.py`, `lock_data_v2.py` (baru); `validate_v2.py` (mode `--card`).
+  - `data/tests/`: `test_token_mask.py`, `test_split_v2.py`, `test_grafik.py`, `test_lock_verify_v2.py`.
+  - `data/.gitignore`, `data/requirements-grafik.txt`, keluaran `data/audit/DATA-09-*` dan `data-v2.0.lock.json`.
+  - Sembilan skrip data-v1.0 tidak diubah (dikunci blob SHA-1).
+- Tes yang dijalankan: `unittest` 357/357; `verify_data_v2.py` semua lingkup `LULUS`; `verify_data.py` v1 `LULUS`; `test_pack_v2.py --check` `LULUS`; `check_no_dataset_text.py` dan `check_no_light_text.py` bersih.
+- Commit kode terverifikasi di branch `dianne/data-09-kunci-v2`, author dan committer Dianne: `40b689d`, `f96fda9`, `6c6f8ca`, `0cc32a5`, `e4176a3`, `ff57b6f`.
+- Status push: belum di-push.
+
+### Prompt asli tersanitasi
+
+Catatan: prompt pertama dicatat dalam bentuk ringkas karena teks aslinya sudah terpotong saat konteks diringkas.
+
+```text
+Siapkan DATA-09 sesuai checklist docs/tugas/dianne.md dan ARAHAN-DATA-V2
+bagian 6-7, di branch baru dari main terbaru yang memuat merge DATA-08. Skrip
+harus dapat direproduksi; data-v2.0 tidak boleh dinyatakan siap sebelum semua
+bahan dan validasi lengkap; format paket sesuai kebutuhan Darel, Yasser, dan
+Debby; hitungan token dan porsi wajib memakai chat template dan loss mask;
+terapkan semua pelajaran review DATA-02 sampai DATA-08. Buat rencana dulu.
+Jangan mengubah kode atau file, menjalankan generator, membuat commit, atau
+melakukan push sebelum rencana diperiksa dan disetujui.
+```
+
+```text
+DATA-08 sudah direvisi dan di-merge ke main. Raw DATA-08 dari Darel dan dev set
+QA-05 sudah tersedia, sudah digunakan dalam proses DATA-08, dan hasil revisinya
+sudah tercatat. Jangan memperlakukan kedua file tersebut sebagai bahan yang
+belum tersedia atau akan diganti. Gunakan file dan hasil DATA-08 terbaru yang
+sudah ada di repository. Untuk DATA-09, periksa juga status penyimpanan tim dan
+checksum bahan yang diperlukan. Jika sudah tersedia, gunakan; jangan meminta
+pengadaan ulang.
+```
+
+```text
+Pilihan keputusan: identitas Dianne, DATA-09; K7 NPC/LIGHT "inti ketat, satu
+kata = laporan"; test dipotong di giliran loss:true terakhir; hit K7 di
+valid/test "laporkan, bukan penghambat". Rencana disetujui (commit boleh,
+tanpa push).
+```
+
 ## 2026-12-12 · DATA-08 · Perbaikan filter dari cek sampel Dianne
 
 - Anggota aktif dan peran: Dianne, Data Engineer
