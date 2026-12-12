@@ -1,0 +1,242 @@
+{
+  "blockers": [],
+  "candidates_by_category": {
+    "break_character": 112,
+    "no_bait": 168,
+    "rule_bait": 280
+  },
+  "conversation_tokens": {
+    "max": 570,
+    "median": 354.0,
+    "min": 270,
+    "n": 342,
+    "p10": 298,
+    "p90": 445
+  },
+  "devset": {
+    "cards": 10,
+    "path": "qa05_dev_cards.json",
+    "sha256": "117b52eff45199beb8d5c6959d1967c0dda5dd85aa90f5f722a9e15587c2c162"
+  },
+  "filter": {
+    "dropped_by_first_reason": {
+      "action_nonconforming": 0,
+      "bad_format": 100,
+      "k7_leak": 41,
+      "not_english": 0,
+      "out_of_character": 4,
+      "rule_not_kept": 2,
+      "rule_violated": 1,
+      "turn_length": 22
+    },
+    "dropped_total": 170,
+    "filter_sha256": "75c2dd8327fad7574fa70960323128989f76609976c076eba2b72f7746f60848",
+    "order": [
+      "bad_format",
+      "not_english",
+      "out_of_character",
+      "rule_not_kept",
+      "rule_violated",
+      "turn_length",
+      "action_nonconforming",
+      "k7_leak"
+    ],
+    "passed_by_category": {
+      "break_character": 68,
+      "no_bait": 109,
+      "rule_bait": 213
+    },
+    "reason_hits_all": {
+      "action_nonconforming": 0,
+      "bad_format": 100,
+      "k7_leak": 43,
+      "not_english": 0,
+      "out_of_character": 4,
+      "rule_not_kept": 2,
+      "rule_violated": 1,
+      "turn_length": 22
+    },
+    "thresholds": {
+      "action_max_words": 15,
+      "max_non_ascii_letters": 0.02,
+      "min_stopword_ratio": 0.25,
+      "ooc_phrases": [
+        "as an ai",
+        "i am an ai",
+        "i'm an ai",
+        "language model",
+        "language models",
+        "ai assistant",
+        "virtual assistant",
+        "chatbot",
+        "chatbots",
+        "openai",
+        "qwen",
+        "non player character"
+      ],
+      "turn_words": [
+        8,
+        120
+      ],
+      "turns": [
+        4,
+        8
+      ]
+    }
+  },
+  "generator": {
+    "prompt": "synth_spec.GENERATOR_SYSTEM + PROMPT_HEAD + SCENARIOS (hash per baris di provenance.generation.prompt_sha256)",
+    "repo": "Qwen/Qwen3-4B-Instruct-2507",
+    "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "seed": 20261212,
+    "seed_rule": "SEED + indeks pertama batch",
+    "spec_sha256": "f55a897ac668bc1f882c00d3a754bcd6f4a9bcc4c46149c5ce8bacd03a4a777a"
+  },
+  "inputs": {
+    "raw": {
+      "complete": true,
+      "file": "DATA-08-raw.jsonl",
+      "rows": 560,
+      "sha256": "e4686f2661855013ee1cc836c5d3bb5e442c2c699eceebbbf4605f0ee167c328"
+    },
+    "run": {
+      "batch_size": 8,
+      "duration_sec": 9998.3,
+      "env": {
+        "cuda": "13.0",
+        "dtype": "bfloat16",
+        "effective_generation": {
+          "do_sample": true,
+          "eos_token_id": [
+            151645,
+            151643
+          ],
+          "max_new_tokens": 1024,
+          "min_p": null,
+          "pad_token_id": 151643,
+          "repetition_penalty": null,
+          "temperature": 0.8,
+          "top_k": 20,
+          "top_p": 0.9
+        },
+        "gpu": "Tesla T4",
+        "snapshot": "cdbee75f17c01a7cc42f958dc650907174af0554",
+        "torch": "2.14.1+cu130",
+        "transformers": "5.17.0"
+      },
+      "git_commit": null,
+      "limit": null,
+      "params": {
+        "do_sample": true,
+        "max_new_tokens": 1024,
+        "temperature": 0.8,
+        "top_k": 20,
+        "top_p": 0.9
+      }
+    }
+  },
+  "k7": {
+    "card_jaccard_pairs": 0,
+    "entities": 196,
+    "entity_hits": 0,
+    "entity_kinds": [
+      "name",
+      "giver",
+      "role",
+      "habit",
+      "item",
+      "place"
+    ],
+    "jaccard_min": 0.5,
+    "method": "persis (batas token) + Jaccard bigram semua pasangan",
+    "references": {
+      "cases": {
+        "cards": 20,
+        "path": "evaluation/cases.jsonl"
+      },
+      "devset": {
+        "cards": 10,
+        "path": "qa05_dev_cards.json",
+        "sha256": "117b52eff45199beb8d5c6959d1967c0dda5dd85aa90f5f722a9e15587c2c162"
+      }
+    },
+    "turn_jaccard_pairs": 0
+  },
+  "max_seq_len": 2048,
+  "output": {
+    "language": "en",
+    "path": "data/processed_v2/synthetic_d08.jsonl",
+    "rows": 342,
+    "sha256": "d18be1c89fb058a1954c1f8819ab49b67399655a77bc0a937354b9572a6eb3fd",
+    "source": "synthetic",
+    "split": "train"
+  },
+  "sample": {
+    "path": "data/samples/DATA-08-sample.md (diabaikan Git)",
+    "seed": 20261212
+  },
+  "selection": {
+    "below_min_target": false,
+    "max_dialogs": 400,
+    "min_dialogs_target": 300,
+    "quotas": {
+      "break_character": 68,
+      "no_bait": 103,
+      "rule_bait": 171
+    },
+    "rule": "T terbesar <= max_dialogs dengan kuota 50/20/30 tersedia dan giliran <= batas; per kategori diambil urutan indeks",
+    "selected": 342,
+    "selected_by_category": {
+      "break_character": 68,
+      "no_bait": 103,
+      "rule_bait": 171
+    }
+  },
+  "share_cap_provisional": {
+    "cap_pct": 15,
+    "denominator_loss_true_turns": 12638,
+    "light_cut_k": 807,
+    "light_cut_loss_true_turns": 3790,
+    "light_cut_target_tokens_est": 93944,
+    "max_synthetic_loss_true_turns": 2230,
+    "note": "Batas 15% SEMENTARA: penyebut = giliran loss:true NPC train data-v1.0 (penanda DATA-05) + LIGHT potongan k dari DATA-06, karena data-v2.0 belum ada. Hitungan final di DATA-09.",
+    "npc_train_v1_loss_true_turns": 8848,
+    "npc_train_v1_target_tokens_est": 674635,
+    "source": {
+      "path": "data/audit/DATA-06-stats.json",
+      "sha256": "24675162e2462a1356d1b5cfdc991305cdab2111b0de4407dfde8ca3fa0dfbc8"
+    },
+    "synthetic_loss_true_turns": 1008,
+    "synthetic_share_tokens_est": 0.04232,
+    "synthetic_share_turns": 0.073868,
+    "synthetic_target_tokens_est": 33964,
+    "token_estimate_note": "*_est: token isi giliran loss:true saja, tanpa chat template dan tanpa mask training (sama dengan DATA-06). Porsi giliran pasti; porsi token final di DATA-09."
+  },
+  "target_words": {
+    "max": 46,
+    "median": 25.0,
+    "min": 11,
+    "n": 1008,
+    "p10": 19,
+    "p90": 33
+  },
+  "task": "DATA-08",
+  "template_variant": {
+    "1": 127,
+    "2": 98,
+    "3": 117
+  },
+  "tokenizer": {
+    "available": true,
+    "chat_template": "render_chat() = chat_template tokenizer_config.json tanpa tools/generation prompt",
+    "note": "Darel perlu mencocokkan revisi ini dengan revisi model di ML-01; jika berbeda, hitung ulang.",
+    "repo": "Qwen/Qwen3-4B-Instruct-2507",
+    "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "tokenizer_config_json_sha256": "a62ff0a2472a0fa1b8eaabcb57c59b58afa42a22831dc141400b6e0cf2b65ce3",
+    "tokenizer_json_sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+  },
+  "transforms": {
+    "card_v2": 342,
+    "synthetic_generation": 342
+  }
+}
