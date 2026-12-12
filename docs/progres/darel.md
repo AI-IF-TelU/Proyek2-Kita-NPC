@@ -18,6 +18,20 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 
 ## Riwayat
 
+### 2026-12-11 · DATA-08 · Generasi 560 kandidat untuk Dianne
+
+- **Run:** `data/scripts/synth_generate.py` dari commit `e4cf245`, dijalankan di Google Colab (Tesla T4), bukan di PC GPU. Notebook menyalin tiga skrip dan mencocokkan SHA-256-nya, sehingga `git_commit` di manifest bernilai `null`. A100 dan L4 tidak tersedia saat itu.
+- **Lingkungan:** Python 3.13.18, torch 2.14.1+cu130, transformers 5.17.0 (torch dan transformers sama dengan lock). Smoke `--limit 8` berhasil sebelum run penuh.
+- **Hasil:**
+  - 560/560 baris, indeks 0–559 berurutan, 560 `prompt_sha256` dan kategori cocok dengan spec, 0 terpotong, tidak ada keluaran ganda.
+  - `DATA-08-raw.jsonl`: `e4686f2661855013ee1cc836c5d3bb5e442c2c699eceebbbf4605f0ee167c328`.
+  - `DATA-08-raw-run.json`: `b696539020bb56aec2f647fae288ca4219ff0d8c779ad76ad13d98fc5e742ca6`.
+  - `resumed_rows` 16 (baris 0–15 dari sesi T4 sebelumnya, konfigurasi sama). `duration_sec` 9998,3 hanya mencakup bagian lanjutan.
+- **Cek format sementara (bukan hasil `synth_filter.py`):** 460 percakapan (2.720 giliran) memenuhi format. 100 tidak: 73 JSON tidak valid, 27 struktur tidak sesuai.
+- **Handoff Darel → Dianne:** kedua berkas ada di Google Drive Darel, folder `Kita-NPC/DATA-08`, dan **belum dibagikan**. Raw tidak masuk Git.
+- **Catatan untuk Dianne:** dev set QA-05 sudah di `main` ([PR #20](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/20)). Saat dipakai di filter, periksa jumlah `k7_leak` karena K7 mungkin terlalu ketat.
+- **Langkah berikut:** bagikan folder ke Dianne, lalu Dianne menjalankan filter DATA-08 dan melanjutkan DATA-09.
+
 ### 2026-12-09 · Keputusan ketua · Training ulang E3 dan eksperimen E1
 
 - **Keputusan (Darel sebagai ketua):** E3 v1 (`run-20261208-170902` langkah 508, `481b342b…`) tidak lulus banyak kasus khusus dan dinilai lebih buruk daripada E0. Adapter ini diarsipkan sebagai E3-v1, dan rekomendasi QA-04 dibatalkan. Data dinormalisasi ulang menjadi `data-v2.0`, lalu E1 (NPC saja) dan E3-v2 dilatih dan dibandingkan dengan E0.
