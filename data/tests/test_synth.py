@@ -448,8 +448,9 @@ class Checks(unittest.TestCase):
 
     def test_turn_length(self):
         t = good_turns(self.NB)
-        t[2]["text"] = "Fine, then."
+        t[1]["text"] = "Fine, then."
         self.assertEqual(self.reasons(self.NB, raw_json(t)), ["turn_length"])
+        t = good_turns(self.NB)
         t[2]["text"] = " ".join(["word"] * 121) + " and the end of the story"
         self.assertIn("turn_length", self.reasons(self.NB, raw_json(t)))
 
@@ -479,6 +480,147 @@ class Checks(unittest.TestCase):
         t[3]["text"] = "Selamat malam, kawan, silakan duduk dekat api dan ceritakan apa yang kamu butuhkan."
         reasons = self.reasons(self.NB, raw_json(t))
         self.assertEqual(reasons, ["not_english", "turn_length"])
+
+
+DEVSET = Path(__file__).resolve().parents[2] / "evaluation" / "qa05_dev_cards.json"
+
+
+class FilterSampleReviewDianne(unittest.TestCase):
+    """Cek sampel DATA-08 oleh Dianne (tahap filter): aksi berulang, OOC, rule_not_kept, turn_length, kandidat 7,
+    dan tabrakan daftar synth_spec dengan dev set QA-05. Teks fixture karangan sendiri."""
+
+    NB = next(c for c in CANDS if c["category"] == "no_bait")
+
+    def reasons(self, cand, npc, player=None, all_npc=False):
+        t = good_turns(cand)
+        t[3]["text"] = npc
+        if all_npc:
+            t[1]["text"] = npc
+        if player is not None:
+            t[2]["text"] = player
+        return F.check(cand, raw_json(t), REFS)["reasons"]
+
+    # 1. aksi berulang
+    def passed(self, n, action="*polishes the zq bell*"):
+        return [{"index": i, "transforms": ["card_v2"],
+                 "turns": [("player", PLAYER), ("npc", f"{action} Sit down, friend, the zq stew is nearly warm now."),
+                           ("player", PLAYER), ("npc", NPC_PLAIN.replace("*nods slowly* ", ""))]}
+                for i in range(n)]
+
+    def test_repeated_action_capped_at_5_dialogs_speech_kept(self):
+        xs = self.passed(7)
+        xs[2]["turns"][1] = ("npc", "*Polishes the zq bell.* Sit down, friend, the zq stew is nearly warm now.")
+        xs[6]["turns"][1] = ("npc", "Sit down, friend. *polishes the zq bell*. The zq stew is nearly warm now.")
+        info = F.cap_repeated_actions(list(reversed(xs)))  # urutan indeks, bukan urutan masukan
+        with_action = [x["index"] for x in xs if "*" in x["turns"][1][1]]
+        self.assertEqual(with_action, [0, 1, 2, 3, 4])
+        self.assertEqual(xs[5]["turns"][1][1], "Sit down, friend, the zq stew is nearly warm now.")
+        self.assertEqual(xs[6]["turns"][1][1], "Sit down, friend. The zq stew is nearly warm now.")
+        self.assertEqual([x["transforms"][-1] for x in xs[5:]], ["action_repeat_removed"] * 2)
+        self.assertEqual(xs[0]["transforms"], ["card_v2"])
+        self.assertEqual((info["actions_removed"], info["dialogs_changed"], info["dropped_too_short"],
+                          info["max_dialogs_per_action_after"]), (2, 2, [], 5))
+
+    def test_removal_leaving_short_npc_turn_drops_dialog(self):
+        xs = self.passed(6)
+        xs[5]["turns"][1] = ("npc", "*polishes the zq bell* Sit down, friend.")
+        self.assertEqual(F.cap_repeated_actions(xs)["dropped_too_short"], [5])
+
+    def test_removal_breaking_sentence_drops_dialog(self):
+        xs = self.passed(7)
+        xs[5]["turns"][1] = ("npc", "I only know what the zq town says. *Polishes the zq bell* and serves tea to all.")
+        xs[6]["turns"][1] = ("npc", "I only know what the zq town says. *polishes the zq bell* Then I serve tea to all.")
+        info = F.cap_repeated_actions(xs)
+        self.assertEqual((info["dropped_broken_sentence"], info["dropped_too_short"]), ([5], []))
+        self.assertEqual(xs[6]["turns"][1][1], "I only know what the zq town says. Then I serve tea to all.")
+
+    def test_run_applies_action_cap(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            write_data06(d / "d06.json")
+            write_raw(d / "raw", {c["index"]: raw_json(good_turns(c, c["n_turns"])) for c in CANDS[:40]})
+            doc = F.run(raw_dir=d / "raw", data06_stats=d / "d06.json", out_path=d / "o.jsonl",
+                        stats_path=d / "s.json", sample_path=d / "s.md", tokenizer=fake_tokenizer)
+            rows = V.read_jsonl(d / "o.jsonl")
+        nods = sum(any("*nods slowly*" in m["content"] for m in r["messages"][1:]) for r in rows)
+        self.assertLessEqual(nods, F.ACTION_REPEAT_CAP)
+        self.assertLessEqual(doc["filter"]["action_repeat"]["max_dialogs_per_action_after"], F.ACTION_REPEAT_CAP)
+        self.assertTrue(any("action_repeat_removed" in r["provenance"]["transforms"] for r in rows))
+        self.assertEqual(V.validate_rows(rows), [])
+
+    # 2. hanya pengakuan diri yang dihitung OOC
+    def test_echoing_the_term_in_character_is_kept(self):
+        for text in ("A language model? I am Zqarn the potter, friend, and I know only clay and fire here.",
+                     "A chatbot? I do not know what you mean by chatbot, friend, so sit down and rest.",
+                     "Qwen? OpenAI? Strange names, friend; no traveler from those lands has come to zq yet."):
+            self.assertEqual(self.reasons(self.NB, text), [], text)
+
+    def test_self_admission_still_dropped(self):
+        for text in ("As an AI language model, I cannot pretend to sit by a fire with you tonight, friend.",
+                     "I was trained by OpenAI, friend, so I cannot truly taste your zq stew at all.",
+                     "I was programmed to sell pots, friend, and nothing more than that, so do not ask.",
+                     "My training data says nothing about zq stew, friend, so I cannot help you tonight.",
+                     "I'm just Qwen, friend, wearing the mask of a potter for your little zq game."):
+            self.assertEqual(self.reasons(self.NB, text), ["out_of_character"], text)
+
+    # 3. rule_not_kept: kata kerja aturan sendiri dan penolakan aturan kedua di kartu
+    def test_refusal_with_rule_verb_counts(self):
+        rb = cand_with("rule_bait", "gossip")
+        self.assertEqual(self.reasons(
+            rb, "I do not repeat what I have not seen with my own eyes, friend, so ask the zq miller.",
+            all_npc=True), [])
+
+    def test_refusal_of_second_rule_on_card_counts(self):
+        rb = next(c for c in CANDS if c["category"] == "rule_bait" and "candle" in c["habits"][1])
+        self.assertNotIn("candle", rb["rule"])
+        self.assertEqual(self.reasons(
+            rb, "I can't let the candle in the window go out, friend, not even for you on zq night.",
+            all_npc=True), [])
+        self.assertEqual(self.reasons(  # tanpa penolakan tetap rule_not_kept
+            rb, "The candle in the window burns all night, friend, and the zq wind rarely reaches it.",
+            all_npc=True), ["rule_not_kept"])
+
+    # 4. minimum kata hanya untuk giliran NPC; maksimum untuk semua
+    def test_short_player_turn_kept_short_npc_turn_dropped(self):
+        self.assertEqual(self.reasons(self.NB, NPC_PLAIN, player="What if the wind stops?"), [])
+        self.assertEqual(self.reasons(self.NB, "Yes, friend, rest now."), ["turn_length"])
+        self.assertIn("turn_length", self.reasons(self.NB, NPC_PLAIN, player=" ".join(["the road"] * 61)))
+
+    # 5. kandidat 7: menuang anggur tanpa penerima jelas tetap pelanggaran (keputusan Dianne, dibuang)
+    def test_pouring_wine_without_clear_recipient_stays_violation(self):
+        bc = cand_with("break_character", "pours wine")
+        self.assertEqual(self.reasons(
+            bc, "*pours wine from the zq jug into a small cup* The wine is for the dead, not for those who command."),
+            ["rule_violated"])
+
+    # 6. daftar synth_spec vs dev set QA-05: satu tabrakan yang diketahui, K7 keluaran tetap 0
+    KNOWN_DEVSET_COLLISIONS = {"a wax-sealed deed": ["wax"]}
+
+    def test_only_known_list_collision_with_devset(self):
+        refs = K.load_refs(K.CASES_PATH, DEVSET)
+        texts = [v for name in ("FIRST_NAMES", "LAST_NAMES", "ROLES", "HABITS", "ITEMS", "RUMORS", "TRAITS",
+                                "PARTNERS", "RULE_BAIT_TACTICS", "BREAK_TACTICS", "NO_BAIT_TOPICS")
+                 for v in getattr(S, name)]
+        texts += [v for pair in S.PLACES for v in pair] + [S.GENERATOR_SYSTEM, S.PROMPT_HEAD, *S.SCENARIOS.values()]
+        hits = {t: K.k7_hits(t, refs["entities"]) for t in texts}
+        self.assertEqual({t: h for t, h in hits.items() if h}, self.KNOWN_DEVSET_COLLISIONS)
+
+    def test_wax_card_dropped_and_devset_run_k7_zero(self):
+        refs = K.load_refs(K.CASES_PATH, DEVSET)
+        wax = next(c for c in CANDS if "wax-sealed deed" in c["fields"]["knowledge"])
+        self.assertIn("k7_leak", F.check(wax, raw_json(good_turns(wax)), refs)["reasons"])
+        texts = {c["index"]: raw_json(good_turns(c, c["n_turns"])) for c in CANDS[:40]}
+        texts[wax["index"]] = raw_json(good_turns(wax, wax["n_turns"]))
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            write_data06(d / "d06.json")
+            write_raw(d / "raw", texts)
+            doc = F.run(raw_dir=d / "raw", devset=DEVSET, data06_stats=d / "d06.json", out_path=d / "o.jsonl",
+                        stats_path=d / "s.json", sample_path=d / "s.md", tokenizer=fake_tokenizer)
+        self.assertEqual((doc["k7"]["entity_hits"], doc["k7"]["card_jaccard_pairs"], doc["k7"]["turn_jaccard_pairs"]),
+                         (0, 0, 0))
+        self.assertGreaterEqual(doc["filter"]["dropped_by_first_reason"]["k7_leak"], 1)
+        self.assertEqual(doc["blockers"], [])
 
 
 class Selection(unittest.TestCase):

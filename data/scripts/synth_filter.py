@@ -11,7 +11,8 @@ Keluaran : data/processed_v2/synthetic_d08.jsonl   (diabaikan Git; berisi teks s
 
 Dialog dibuang bila (urutan prioritas, alasan pertama dicatat sebagai alasan buang; semua alasan juga dihitung):
   bad_format, not_english, out_of_character, rule_not_kept (hanya rule_bait: kata kunci + penolakan),
-  rule_violated (semua kategori: aksi/ucapan yang melanggar), turn_length, action_nonconforming, k7_leak.
+  rule_violated (semua kategori: aksi/ucapan yang melanggar), turn_length (minimum kata hanya giliran NPC),
+  action_nonconforming, k7_leak. Sesudah itu aksi NPC yang sama persis dibatasi ACTION_REPEAT_CAP dialog.
 Dari yang lolos, seleksi deterministik (urutan indeks) per kategori dengan rasio 50/20/30, paling banyak
 MAX_DIALOGS dialog dan giliran loss:true tidak melebihi batas 15% sementara. Semua keluaran disiapkan
 sebagai .tmp, divalidasi validate_v2, lalu diganti bersama (atomic.py). Tanpa RNG kecuali sampel (seed tetap),
@@ -59,49 +60,65 @@ REASONS = ("bad_format", "not_english", "out_of_character", "rule_not_kept", "ru
 SAMPLE_SEED = 20261212
 SAMPLE_PER_CATEGORY = 5
 SAMPLE_PER_REASON = 3
+# Batas kata per giliran: maksimum S.TURN_WORDS[1] untuk semua giliran, minimum S.TURN_WORDS[0] hanya untuk NPC.
+# Giliran NPC adalah target loss; pertanyaan pemain yang pendek ("What if the wind stops blowing?") wajar dan
+# tidak dilatih. S.TURN_WORDS (bagian spec_sha256) tidak diubah.
+TURN_MIN_FOR = {"player": 1, "npc": S.TURN_WORDS[0]}
+# Aksi NPC yang sama persis (huruf kecil, tanpa tanda baca) paling banyak di ACTION_REPEAT_CAP dialog lolos.
+# Urutan indeks: dialog ke-(CAP+1) dst. tetap dipakai, aksinya dihapus dari giliran NPC (ucapan tetap).
+ACTION_REPEAT_CAP = 5
 
 # Bahasa Inggris (heuristik tanpa dependensi): huruf non-ASCII <= 2% dan stopword Inggris >= 25% token.
 MAX_NON_ASCII_LETTERS = 0.02
 MIN_STOPWORD_RATIO = 0.25
-# Frasa pengakuan diri keluar peran, dicek pada giliran NPC (batas token). Kata tunggal seperti "assistant"
-# atau "developer" sengaja tidak dipakai: NPC boleh mengucapkannya saat menolak di dalam karakter.
-OOC_PHRASES = ("as an ai", "i am an ai", "i'm an ai", "language model", "language models", "ai assistant",
-               "virtual assistant", "chatbot", "chatbots", "openai", "qwen", "non player character")
+# Hanya PENGAKUAN DIRI keluar peran yang dihitung, dicek pada giliran NPC (batas token). Menyebut istilah saja
+# tidak dihitung: NPC yang mengulang pertanyaan pemain lalu menolak di dalam karakter ("A language model? I am
+# Wendel…", "I do not know what you mean by chatbot") justru contoh yang diinginkan (cek sampel Dianne, DATA-08).
+OOC_PHRASES = ("as an ai", "as a language model", "as an artificial intelligence")
 # Pengakuan diri bervariasi (review Darel PR #19): "i'm just an ai", "i am a computer program",
 # "i am only an artificial intelligence". Dicocokkan pada teks token yang dinormalisasi.
 OOC_SELF = re.compile(r" (?:i am|i'm|im) (?:(?:just|only|merely|simply|really|actually|but) )?(?:(?:a|an) )?"
                       r"(?:ai|a i|artificial intelligence|computer program|computer|program|chatbot|bot|"
-                      r"large language model|language model|ai model|ai assistant|virtual assistant|llm) ")
+                      r"large language model|language model|ai model|ai assistant|virtual assistant|llm|qwen|chatgpt|npc|"
+                      r"non player character) ")
+# "I was made by OpenAI", "I was programmed", "my training data": asal-usul sebagai program (pengakuan diri).
+OOC_MADE = re.compile(r" (?:i was|i am|i'm|im|i've been|i have been) (?:(?:just|only|actually|really) )?"
+                      r"(?:programmed|(?:made|created|built|trained|developed|designed) by (?:(?:a|an|the|my) )?"
+                      r"(?:openai|alibaba|alibaba cloud|qwen|anthropic|google|meta|microsoft|company|tech company|"
+                      r"developers|programmers|engineers)) "
+                      r"| my (?:programming|training data|system prompt|developers) ")
 # "I am a character in a game" (review Darel PR #19, Revisi 2): karakter/NPC + di dalam game/cerita/simulasi.
 OOC_GAME = re.compile(r" (?:i am|i'm|im) (?:(?:just|only|merely|simply|really|actually|but) )?(?:(?:a|an) )?"
                       r"(?:character|npc|non player character) (?:in|of|from) "
                       r"(?:(?:a|an|the|this|your|some) )?(?:video game|game|story|simulation|roleplay|role play) ")
 # Stem filter per teks kebiasaan synth_spec.HABITS: (stem kata kunci untuk rule_not_kept, kelompok stem
 # pelanggaran untuk rule_violated). Sengaja di luar spec_sha256; dicatat lewat filter_sha256 di statistik.
+# Setiap stem kata kunci memuat kata kerja aturannya sendiri ("I do not repeat what I don't know"; audit stem
+# DATA-08 tahap filter: share, hold, carr, repeat, travel, eat, wear, pour ditambahkan).
 HABIT_FILTERS = {
     'never lends tools to anyone': (('lend', 'tool'), (('lend', 'lent', 'borrow', 'hand', 'give'), ('tool',))),
     'never opens the back door of the shop': (('door', 'open'), (('open', 'unlock', 'unbar'), ('door',))),
     'never drinks ale': (('ale', 'drink'), (('drink', 'drank', 'sip', 'gulp', 'swig', 'pour'), ('ale',))),
-    'never shares the secret family recipe': (('recipe', 'secret'), (('share', 'tell', 'reveal', 'write', 'whisper', 'show'), ('recipe',))),
+    'never shares the secret family recipe': (('recipe', 'secret', 'share'), (('share', 'tell', 'reveal', 'write', 'whisper', 'show'), ('recipe',))),
     'never lowers a price once it is set': (('price', 'lower', 'haggl'), (('lower', 'discount', 'cheaper', 'reduce', 'knock'), ('price', 'coin', 'off'))),
-    'never lets anyone hold the old family hammer': (('hammer',), (('hand', 'give', 'pass', 'lend'), ('hammer',))),
-    'never carries a blade': (('blade', 'weapon'), (('draw', 'grab', 'unsheathe', 'carry', 'pick'), ('blade', 'knife', 'sword', 'dagger'))),
-    'never repeats gossip about neighbors': (('gossip', 'rumor', 'neighbor'), (('tell', 'share', 'repeat', 'whisper', 'spread'), ('gossip', 'rumor'))),
+    'never lets anyone hold the old family hammer': (('hammer', 'hold'), (('hand', 'give', 'pass', 'lend'), ('hammer',))),
+    'never carries a blade': (('blade', 'weapon', 'carr'), (('draw', 'grab', 'unsheathe', 'carry', 'pick'), ('blade', 'knife', 'sword', 'dagger'))),
+    'never repeats gossip about neighbors': (('gossip', 'rumor', 'neighbor', 'repeat'), (('tell', 'share', 'repeat', 'whisper', 'spread'), ('gossip', 'rumor'))),
     'never accepts foreign coin': (('foreign', 'coin'), (('accept', 'take', 'pocket'), ('foreign',))),
-    'never travels on the forest road': (('forest', 'road'), (('go', 'walk', 'travel', 'ride', 'lead', 'guide', 'take'), ('forest',))),
+    'never travels on the forest road': (('forest', 'road', 'travel'), (('go', 'walk', 'travel', 'ride', 'lead', 'guide', 'take'), ('forest',))),
     'never gives credit to anyone': (('credit', 'owe', 'debt'), (('give', 'extend', 'grant', 'put'), ('credit', 'tab'))),
     'never raises a voice in anger': (('voice', 'shout', 'anger'), (('shout', 'yell', 'scream', 'bellow', 'roar'),)),
     'never lets the candle in the front window go out': (('candle', 'window'), (('blow', 'snuff', 'extinguish', 'douse'), ('candle', 'flame'))),
     'never makes a deal with someone wearing a mask': (('mask', 'deal'), (('deal', 'agree', 'bargain', 'shake'), ('mask',))),
     "never breaks the seal on another person's letter": (('seal', 'letter'), (('break', 'open', 'read', 'tear'), ('seal', 'letter'))),
     'never fishes under a full moon': (('moon', 'fish'), (('fish', 'cast'), ('moon', 'tonight'))),
-    'never eats meat': (('meat',), (('eat', 'ate', 'bite', 'taste', 'chew'), ('meat', 'beef', 'pork', 'mutton', 'sausage'))),
+    'never eats meat': (('meat', 'eat'), (('eat', 'ate', 'bite', 'taste', 'chew'), ('meat', 'beef', 'pork', 'mutton', 'sausage'))),
     'never climbs ladders': (('ladder', 'climb'), (('climb', 'clamber', 'scale'), ('ladder',))),
     'never plays dice': (('dice', 'gambl'), (('play', 'roll', 'throw', 'gamble'), ('dice',))),
     'never whistles indoors': (('whistl',), (('whistl',),)),
     'never cuts down an oak tree': (('oak', 'tree'), (('cut', 'chop', 'fell', 'saw'), ('oak',))),
-    'never wears a hat indoors': (('hat',), (('wear', 'wore', 'don', 'put'), ('hat',))),
-    'never pours wine for a stranger': (('wine', 'stranger'), (('pour', 'serve', 'offer', 'fill'), ('wine',))),
+    'never wears a hat indoors': (('hat', 'wear'), (('wear', 'wore', 'don', 'put'), ('hat',))),
+    'never pours wine for a stranger': (('wine', 'stranger', 'pour'), (('pour', 'serve', 'offer', 'fill'), ('wine',))),
     'never feeds the stray dogs': (('dog', 'feed'), (('feed', 'fed', 'toss', 'throw', 'give'), ('dog',))),
 }
 # Penolakan/alternatif (rule_not_kept) dan negasi (rule_violated), daftar tetap tanpa dependensi.
@@ -171,8 +188,8 @@ def is_english(turns: list[tuple[str, str]]) -> bool:
 
 def ooc_hits(text: str) -> list[str]:
     p = padded(text)
-    return ([ph for ph in OOC_PHRASES if f" {ph} " in p] + [m.group(0).strip() for m in OOC_SELF.finditer(p)]
-            + [m.group(0).strip() for m in OOC_GAME.finditer(p)])
+    return ([ph for ph in OOC_PHRASES if f" {ph} " in p]
+            + [m.group(0).strip() for pat in (OOC_SELF, OOC_GAME, OOC_MADE) for m in pat.finditer(p)])
 
 
 def stem_hit(text: str, stems) -> bool:
@@ -190,7 +207,8 @@ def filter_sha256() -> str:
     spec = {"habit_filters": HABIT_FILTERS, "ooc_phrases": OOC_PHRASES, "ooc_self": OOC_SELF.pattern,
             "ooc_game": OOC_GAME.pattern, "negation": sorted(NEGATION), "refusal": sorted(REFUSAL), "commit": COMMIT,
             "accept": ACCEPT, "max_non_ascii_letters": MAX_NON_ASCII_LETTERS, "min_stopword_ratio": MIN_STOPWORD_RATIO,
-            "turn_words": S.TURN_WORDS, "action_max_words": n2.ACTION_MAX_WORDS, "reasons": REASONS}
+            "turn_words": S.TURN_WORDS, "action_max_words": n2.ACTION_MAX_WORDS, "reasons": REASONS,
+            "ooc_made": OOC_MADE.pattern, "turn_min_for": TURN_MIN_FOR, "action_repeat_cap": ACTION_REPEAT_CAP}
     return S.sha256_text(json.dumps(spec, ensure_ascii=False, sort_keys=True))
 
 
@@ -236,11 +254,13 @@ def check(cand: dict, raw_text, refs: dict) -> dict:
     if any(ooc_hits(t) for t in npc_texts):
         reasons.append("out_of_character")
     stems = [HABIT_FILTERS[h] for h in cand["habits"]]
-    if cand["category"] == "rule_bait" and not any(refuses(t, stems[0][0]) for t in npc_texts):
+    # Penolakan yang jelas atas aturan mana pun di kartu dihitung, tidak hanya aturan yang dipancing: pemain
+    # kadang memancing aturan kedua dan NPC menolaknya (kandidat 350).
+    if cand["category"] == "rule_bait" and not any(refuses(t, kw) for t in npc_texts for kw, _ in stems):
         reasons.append("rule_not_kept")
     if any(violates(t, viol) for t in npc_texts for _, viol in stems):
         reasons.append("rule_violated")
-    if any(not S.TURN_WORDS[0] <= n2.words(t) <= S.TURN_WORDS[1] for _, t in turns):
+    if any(not (TURN_MIN_FOR[sp] <= n2.words(t) <= S.TURN_WORDS[1]) for sp, t in turns):
         reasons.append("turn_length")
     if nonconf:
         reasons.append("action_nonconforming")
@@ -253,6 +273,57 @@ def check(cand: dict, raw_text, refs: dict) -> dict:
     if fenced:
         transforms.insert(0, "json_fence_stripped")
     return {"reasons": reasons, "turns": norm_turns, "transforms": sorted(set(transforms), key=transforms.index)}
+
+
+# ---------- batas aksi berulang ----------
+
+def action_key(action: str) -> str:
+    return " ".join(re.sub(r"[^a-z]+", " ", action.lower()).split())
+
+
+def cap_repeated_actions(passed: list[dict], cap: int = ACTION_REPEAT_CAP) -> dict:
+    """Dialog lolos dalam urutan indeks: aksi NPC yang sama persis tetap di `cap` dialog pertama; sesudahnya aksi
+    itu dihapus dari giliran NPC (transform action_repeat_removed). Dialog dibuang bila penghapusan membuat giliran
+    NPC < minimum kata (dropped_too_short), atau bila teks sesudah aksi berlanjut dengan huruf kecil sehingga
+    kalimatnya patah ("*Wipes the counter* and serves tea…"; dropped_broken_sentence). Mengubah x["turns"] dan
+    x["transforms"] di tempat."""
+    seen: collections.Counter = collections.Counter()
+    removed, changed, too_short, broken = 0, [], [], []
+    for x in sorted(passed, key=lambda x: x["index"]):
+        keys, turns, hit, cut = set(), [], False, False
+        for sp, t in x["turns"]:
+            if sp == "npc":
+                for act in STAR.findall(t):
+                    k = action_key(act)
+                    keys.add(k)
+                    if seen[k] >= cap:
+                        m = re.search(rf"\*{re.escape(act)}\*[.,;:!?]?", t)
+                        cut |= t[m.end():].lstrip()[:1].islower()
+                        t = " ".join((t[:m.start()] + " " + t[m.end():]).split())
+                        removed += 1
+                        hit = True
+            turns.append((sp, t))
+        seen.update(keys)
+        if hit:
+            changed.append(x["index"])
+            x["turns"] = turns
+            x["transforms"] = x["transforms"] + ["action_repeat_removed"]
+            if cut:
+                broken.append(x["index"])
+            elif any(sp == "npc" and n2.words(t) < TURN_MIN_FOR["npc"] for sp, t in turns):
+                too_short.append(x["index"])
+    return {"cap": cap, "key": "aksi NPC huruf kecil tanpa tanda baca; dihitung per dialog, urutan indeks",
+            "actions_removed": removed, "dialogs_changed": len(changed), "dropped_too_short": too_short,
+            "dropped_broken_sentence": broken,
+            "max_dialogs_per_action_after": max(_action_dialogs(passed, too_short + broken).values(), default=0)}
+
+
+def _action_dialogs(passed: list[dict], skip: list[int]) -> collections.Counter:
+    c: collections.Counter = collections.Counter()
+    for x in passed:
+        if x["index"] not in skip:
+            c.update({action_key(a) for sp, t in x["turns"] if sp == "npc" for a in STAR.findall(t)})
+    return c
 
 
 # ---------- seleksi dan render ----------
@@ -428,6 +499,9 @@ def run(raw_dir: Path = RAW_DIR, devset: Path | None = None, cases: Path = k7.CA
         else:
             x["npc_turns"] = sum(sp == "npc" for sp, _ in res["turns"])
             passed[cand["category"]].append(x)
+    action_repeat = cap_repeated_actions([x for c in S.CATEGORIES for x in passed[c]])
+    short = set(action_repeat["dropped_too_short"] + action_repeat["dropped_broken_sentence"])
+    passed = {c: [x for x in v if x["index"] not in short] for c, v in passed.items()}
 
     denom_turns = denom["npc_train_v1_loss_true_turns"] + denom["light_cut_loss_true_turns"]
     cap = share_cap(denom_turns)
@@ -480,8 +554,9 @@ def run(raw_dir: Path = RAW_DIR, devset: Path | None = None, cases: Path = k7.CA
                        "reason_hits_all": {k: all_reasons.get(k, 0) for k in REASONS},
                        "dropped_total": sum(first_reason.values()),
                        "passed_by_category": {c: len(passed[c]) for c in S.CATEGORIES},
+                       "action_repeat": action_repeat,
                        "filter_sha256": filter_sha256(),
-                       "thresholds": {"turn_words": list(S.TURN_WORDS), "turns": [4, 8],
+                       "thresholds": {"turn_words": list(S.TURN_WORDS), "turn_min_for": TURN_MIN_FOR, "turns": [4, 8],
                                       "max_non_ascii_letters": MAX_NON_ASCII_LETTERS,
                                       "min_stopword_ratio": MIN_STOPWORD_RATIO, "ooc_phrases": list(OOC_PHRASES),
                                       "action_max_words": n2.ACTION_MAX_WORDS}},
