@@ -212,7 +212,7 @@
     "token_method": "render chat template (tanpa tools/generation prompt), tokenisasi utuh, label dari offset; target = isi assistant is_target + <|im_end|> (sama dengan training/scripts/chat_data.py)"
   },
   "code": {
-    "base_commit": "e4176a372f814570335f25a32ea52aa4d6b6231c",
+    "base_commit": "bd60681ec89da13bbaa71a3496b19135dd3c1c23",
     "note": "base_commit = HEAD saat penguncian; split v2, paket test, dan dokumen DATA-09 dibuat oleh skrip pada commit ini dan dibuktikan dengan build ulang byte-identik. Semua skrip dikunci lewat SHA-1 blob Git (CRLF dinormalisasi ke LF).",
     "scripts_git_blob_sha1": {
       "data/scripts/atomic.py": "471c407170bf64a918b7fd72ca01096e2afa9784",
@@ -222,10 +222,9 @@
       "data/scripts/check_no_light_text.py": "e4b9c558eb3d5807eba2408ec4e8d628b3fea88f",
       "data/scripts/grafik_data.py": "b6f2cd70ec3b8a5df3dd1a20df0f093d7fb4dc9f",
       "data/scripts/lock_data.py": "036285394a8c1d7e4931ac97cfb249243b59459f",
-      "data/scripts/lock_data_v2.py": "c91678cfa33cecf2f7fbf1d8b2b5cfdecde43f86",
+      "data/scripts/lock_data_v2.py": "321cb14d788650ac1ffff8f198ee7d5ef56a1325",
       "data/scripts/normalize.py": "93e91915e0f25a7423056c910a9718aca5bb8d8f",
       "data/scripts/normalize_v2.py": "7b7c96129d35e8e3b26eb994c54853070b1b4f9b",
-      "data/scripts/sample_action_review.py": "019eca29e7a1e018d34ae38b1fbd38774a69b49a",
       "data/scripts/select_light.py": "f1e7c5f612874bda92c11fafc5b754c7be1bd642",
       "data/scripts/split.py": "ab9457f7f343da1eabf48259679fc38fbf722ecc",
       "data/scripts/split_v2.py": "5efd60f61de4384a1f31fbce1d3a413e52495751",
@@ -340,7 +339,11 @@
         "sha256": "64e807f46b1abbfab8c9bfd96bedba1d1fa9d66a2676576a740a873c7235e65c"
       }
     },
-    "licenses": "sama dengan data-v1.0.lock.json sources (NPC Apache-2.0; LIGHT lokal saja, tidak didistribusikan); sintetis dihasilkan Qwen3-4B-Instruct-2507 (DATA-08)",
+    "licenses": {
+      "light": "Lisensi data tidak dinyatakan di mirror dap-exp. Keputusan #9 RETRAIN-V2.md menggantikan batas 'hanya lokal' DATA-01: LIGHT diperlakukan sebagai data publik yang boleh dipakai. Data turunan LIGHT boleh disimpan di penyimpanan tim dan dipakai lintas mesin, tetapi tidak boleh di-commit ke Git (AGENTS.md). Wajib sitasi Urbanek et al. 2019, arXiv:1903.03094.",
+      "npc_v2": "Apache-2.0 (card HF). Isi dihasilkan Gemini 2.0 Flash menurut card; ketentuan keluaran Gemini dicatat sebagai pertimbangan (DATA-01).",
+      "synthetic": "Dihasilkan Qwen3-4B-Instruct-2507 (DATA-08); disimpan di penyimpanan tim, tidak di-commit."
+    },
     "raw_d08": {
       "path": "data/synth_raw/DATA-08-raw.jsonl",
       "sha256": "e4686f2661855013ee1cc836c5d3bb5e442c2c699eceebbbf4605f0ee167c328"
