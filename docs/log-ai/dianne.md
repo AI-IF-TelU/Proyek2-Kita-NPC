@@ -2,6 +2,85 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Dianne.
 
+## 2026-12-12 · DATA-05, DATA-06, DATA-08 · Revisi DATA-05 dari Darel dan tahap filter DATA-08
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code), model Claude Opus 5.5
+- Tindakan AI yang benar-benar dilakukan:
+  - Memeriksa SHA raw, dev set QA-05, dan menjalankan filter lama pada raw asli (read-only) untuk mengukur `k7_leak`.
+  - Menghitung giliran yang melanggar batas aksi (732) dan mengaudit 1.723 bio unik NPC, lalu menyusun rencana; Dianne memilih: potong dialog, lepas bintang penekanan di semua tempat, K7 opsi B, dan validasi sapaan `light_d06` kecuali `loss_kept_heldout`.
+  - Mengubah kode dan menulis tes regresi, lalu menjalankan tes baru pada kode lama (gagal) dan kode baru (lulus).
+  - Menjalankan ulang `normalize_v2`, `select_light`, dan `synth_filter --devset` masing-masing dua kali (byte-identik).
+  - Menemukan dan memperbaiki dua masalah saat run asli: 4 kalimat deskriptif NPC sempat lolos sebagai rules (ditambah syarat subjek di awal kalimat) dan nama di awal kalimat masih terhitung bila field digabung dengan spasi.
+  - Memindai semua giliran NPC yang lolos untuk daftar periksa `rule_violated` dan membaca sampel; aturan tidak diubah.
+  - Memperbarui laporan DATA-05, DATA-06, DATA-08, progres, dan log.
+- File repo yang diubah:
+  - `data/scripts/validate_v2.py`: `is_target`, `loss` opsional, `greeting_errors` (`--light-d06`, pengecualian `loss_kept_heldout`), tipe `template_variant` dan `prompt_sha256`.
+  - `data/scripts/normalize_v2.py`: `EMPHASIS`, `merge_adjacent_actions`, potong `action_review`, rules NPC lewat `split_rules(..., at_start=True)`, `SUBORDINATE_START`.
+  - `data/scripts/select_light.py`: `is_target`, validasi sapaan keluaran, NPC train hilang dicatat.
+  - `data/scripts/synth_k7.py`: `load_dev_json`, `proper_nouns` tanpa awal kalimat, `head_nouns` berhenti sebelum kata kerja/sesudah jamak/tanpa kata sifat predikatif.
+  - `data/scripts/synth_filter.py`: `is_target` dan SHA dev set di statistik.
+  - `data/tests/test_validate_v2.py`, `test_normalize_v2.py`, `test_select_light.py`, `test_synth.py`: kelas `LossContractReviewDarel`, `ActionLimitReviewDarel`, `RulesReviewDarel`, `K7DevsetReviewDarel`, dan tes DATA-06 baru.
+  - `data/audit/DATA-05-*`, `DATA-06-*`, `DATA-08-kepatuhan.md`, `DATA-08-stats.json`.
+- Tes yang dijalankan:
+  - Tes regresi pada kode lama: validator `FAILED (failures=4, errors=1)`, normalize_v2 `FAILED (failures=5, errors=1)`, select_light `FAILED (failures=3)`, K7 `FAILED (failures=3, errors=3)`.
+  - `unittest`: 298 tes OK; tiap commit dites pada keadaannya sendiri (290, 293, 298).
+  - Run ganda byte-identik untuk DATA-05, DATA-06, dan DATA-08.
+  - `validate_v2.py`: 20.928/20.928, `--light-d06` 2.760/2.760, sintetis 342/342.
+  - `verify_data.py`: `LULUS`. `check_no_light_text.py`: bersih.
+  - `spec_sha256` `f55a897a…` dan hash gabungan prompt `991ca93a…` tidak berubah.
+- Commit kode terverifikasi di branch `dianne/data-05-08-revisi`, author dan committer Dianne:
+  - `dcab647ded3510e929958c07bfafc595aca0d9a9` (`fix(data): kontrak loss v2, batas aksi user/assistant, rules NPC, dan tipe metadata (DATA-05)`)
+  - `5c7577c86545d15b518ee6f0420398ccdf6c6c83` (`fix(data): target is_target, validasi sapaan light_d06, dan jalankan ulang (DATA-06)`)
+  - `47f4f5fcd433a1875a972d5cbc6fdcb8be7fce11` (`feat(data): K7 dev set QA-05 opsi B dan hasil tahap filter (DATA-08)`)
+
+### Prompt asli tersanitasi
+
+```text
+Lanjut DATA-08 tahap filter, sekaligus revisi DATA-05 dari Darel (di bawah),
+dalam satu branch dari main terbaru (pull dulu); commit dipisah per ID tugas.
+
+Raw sudah di data/synth_raw/. Cek SHA-256:
+DATA-08-raw.jsonl     e4686f2661855013ee1cc836c5d3bb5e442c2c699eceebbbf4605f0ee167c328
+DATA-08-raw-run.json  b696539020bb56aec2f647fae288ca4219ff0d8c779ad76ad13d98fc5e742ca6
+Dibuat dari commit e4cf245 di Colab T4 (git_commit null karena bukan clone; 16
+baris pertama hasil resume dengan konfigurasi sama). Revisi apa pun tidak boleh
+mengubah spec_sha256/prompt_sha256.
+
+Urutan: revisi DATA-05 → jalankan ulang normalize_v2 dan select_light (DATA-06) →
+filter DATA-08 → cek sampel, termasuk menyetel rule_violated. Jika dev set QA-05
+sudah ada, pakai untuk K7 dan laporkan jumlah k7_leak (Darel menduga K7 terlalu
+ketat).
+
+Revisi DATA-05 dari Darel:
+Selaraskan aturan loss. Sesuai kontrak v2, pesan assistant tanpa loss dihitung
+sebagai true. Kalau diisi, nilainya harus boolean. Tolak loss pada role lain dan
+dialog yang tidak punya target efektif. Khusus sapaan pembuka NPC sebelum pemain
+bicara, wajib tulis loss: false; jangan biarkan default memasukkannya ke target
+training. Pakai aturan yang sama untuk validasi, statistik target, dan handoff ke ML.
+Audit Rules untuk semua bio NPC yang unik. Saat ini Rules selalu dikosongkan.
+Masukkan hanya kebiasaan atau larangan yang dinyatakan eksplisit dan bisa
+ditelusuri ke sumber. Kalau bio hanya mendeskripsikan kepribadian atau kejadian
+masa lalu, biarkan Rules kosong. Tambahkan tes untuk kedua kondisi.
+Terapkan batas aksi di giliran pemain dan NPC. Hasil normalisasi harus punya
+maksimal satu *aksi* per giliran dan maksimal 15 kata per aksi, tanpa mengubah
+ucapan. Kalau tidak bisa diringkas tanpa mengubah makna, tandai untuk ditinjau.
+loss: false saja belum cukup karena aksinya masih tersimpan sebagai konteks.
+Perketat tipe metadata. template_variant harus integer 1–3; tolak 2.0 dan
+boolean. provenance.generation.prompt_sha256 harus 64 karakter heksadesimal,
+bukan sekadar 64 karakter.
+
+Buat rencana dulu. Untuk batas aksi dan audit rules NPC, tunjukkan jumlah yang
+terdampak dan usul penanganannya sebelum menulis kode.
+```
+
+```text
+Rencana disetujui. Keputusan: 1 cut, 2 hapus bintang penekanan di semua tempat,
+3 opsi B. Satu tambahan: aturan sapaan pembuka loss:false juga divalidasi untuk
+keluaran LIGHT DATA-06 (light_d06), kecuali baris loss_kept_heldout; catat
+pengecualian itu di laporan. Lanjut.
+```
+
 ## 2026-12-11 · DATA-08 · Revisi 2 atas review kedua Darel di PR #19
 
 - Anggota aktif dan peran: Dianne, Data Engineer
