@@ -8,8 +8,8 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | ML-02 | Siap ditinjau | Konfigurasi terkunci `training/configs/e3.json`, rencana CPU dan kelayakan GPU `run-20261208-164946` di riwayat · [PR #9](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/9) | Konfigurasi dipakai ML-03. |
 | ML-03 | Siap ditinjau | Pelatihan E3 `run-20261208-170902` di riwayat, adapter terbaik langkah 508 · [PR #9](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/9) | Unggah adapter_best ke penyimpanan tim dan catat lokasinya. |
 | ML-04 | Siap ditinjau | Batch E0/E3 seed 42 lengkap: 1.076/1.076 keluaran, 0 kegagalan; rekonsiliasi [`ML-04-batch.json`](../../training/audit/ML-04-batch.json), lihat riwayat · [PR #11](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/11) di-merge ke `main` | Serah terima ke Yasser (QA-03): [`training/audit/ML-04/README.md`](../../training/audit/ML-04/README.md), tersedia di `main`. Menunggu konfirmasi bahwa paket dapat diaudit. |
-| ML-05 | Siap ditinjau | Dukungan `data-v2.0`, E1/E3-v2, masking per giliran, probe QA-05, dan notebook Colab [`colab_train.ipynb`](../../training/colab_train.ipynb) · commit `925d265`, `22792ff` di branch `darel/ml-05-v2` · [PR #24](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/24) (disetujui ketua untuk merge ke `main`) | Terverifikasi `unittest` 68/68 lulus (1 skipped: tokenizer lokal). Menunggu uji GPU (ML-06). |
-| ML-06 | Berjalan | Paket `data-v2.0` (`splits_v2`, 5/5 berkas) tersedia di Drive `Kita-NPC/data/splits_v2` dengan ukuran byte cocok `data-v2.0.lock.json` | Siap pilot E1 (150 langkah, `lr 1e-4` vs `2e-4`) di Colab. Potongan awal LIGHT `k = 927`. Training penuh menunggu pilot lulus & penguncian QA-05 oleh Yasser. |
+| ML-05 | Siap ditinjau | Dukungan `data-v2.0`, E1/E3-v2, masking per giliran, probe QA-05, dan notebook Colab [`colab_train.ipynb`](../../training/colab_train.ipynb) · [PR #24](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/24), [PR #25](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/25), [PR #26](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/26) di-merge ke `main` | Terverifikasi `unittest` 68/68 lulus (1 skipped: tokenizer lokal). |
+| ML-06 | Berjalan | E1 penuh `ml06-e1-run1` (NVIDIA L4, `bf16`, `lr 2e-4`, 166 langkah) lulus 11/11 cek (`valid NLL 1,7295` vs E0 `3,1475`, probe 40/40 EN, `0391d7a3…`) · skrip [`report_ml06.py`](../../training/scripts/report_ml06.py) & [`plot_ml06_curves.py`](../../training/scripts/plot_ml06_curves.py) (`c720b55`) | Menunggu eksekusi Colab: `ml06-pilot-e1-lr1e4` (150 langkah), `ml06-e3v2-run1` (`light_max_rank=927`), dan `ml06-finalize`, lalu penguncian QA-05 oleh Yasser. |
 | ML-07 | Belum mulai | — | Menunggu ML-06 dan paket QA-05 terkunci. |
 | ML-08 | Belum mulai | — | Serah terima kandidat ke Debby setelah rekomendasi QA-07 (QA-04 dibatalkan, lihat [keputusan training ulang](../RETRAIN-V2.md)). Termasuk model merged 16-bit. |
 | ML-09 | Belum mulai | — | Bagian tutorial training. Draf boleh mulai sejak ML-05. |
@@ -17,6 +17,21 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-12 · ML-06 · Hasil E1 penuh (`ml06-e1-run1`) dan skrip laporan/kurva
+
+- **Run `ml06-e1-run1` (Google Colab NVIDIA L4 23.034 MiB, `bf16`):**
+  - **Lingkungan:** `torch 2.14.1+cu130`, `unsloth 2026.12.7`, `trl 1.19.0`, `transformers 5.18.0`, `peft 0.22.0`, `bitsandbytes 0.51.0`.
+  - **Data & konfigurasi:** `training/configs/e1.json` (`aae4b32d…`), SHA-256 `npc_v2_train.jsonl`, `npc_v2_valid.jsonl`, dan `tokenizer.json` cocok 100% dengan `data-v2.0.lock.json`.
+  - **Kelayakan & pelatihan:** `4×4` muat (`3,98 GiB` / `20,27 GiB`), 2 epoch = **166 langkah**, durasi `1.487,7 s`, puncak VRAM `18,27 GiB` reserved, token target aktual = anggaran (**1.365.004**, 0 deviasi, 0 truncation, 0 boundary, 0 NaN/Inf).
+  - **Valid NLL & probe QA-05:** E0 `3,1475` → langkah 50 `1,8180` (med 97,0w) → 100 `1,7521` (med 89,0w) → 150 `1,7321` (med 78,0w) → terbaik langkah **166** `1,7295` (probe: 40/40 Inggris, 0/40 out-of-role, 17/20 rule keywords, median 47,5 kata, lulus).
+  - **Reload & artefak:** E0 reload `3,1475`, adapter reload `1,7281` (selisih `0,0014 <= 0,002`). SHA-256 `adapter_model.safetensors`: `0391d7a3b95d5edbda2942c4a21bf60aaa533be008187d22f831eb46147c65c8` di Drive `Kita-NPC/runs/ml06-e1-run1/train/adapter_best/`.
+- **Tooling laporan & 4 kurva PNG (commit `c720b55` di branch `darel/ml-06-tooling`):**
+  - `training/scripts/report_ml06.py`: agregasi & sanitasi laporan pilot, E1, dan E3-v2 (`ML-06-pilot.json`, `ML-06-E1-run.json`, `ML-06-E3v2-run.json`, `ML-06-laporan.md`).
+  - `training/scripts/plot_ml06_curves.py`: 4 kurva PNG deterministik (`ML-06-kurva-pilot.png`, `ML-06-kurva-e1.png`, `ML-06-kurva-e3v2.png`, `ML-06-kurva-e3v1.png`).
+  - `training/colab_train.ipynb`: sel `ml06-pilot-lr1e4`, `ml06-e3v2-full`, dan `ml06-finalize`.
+- **Hasil tes tanpa GPU (`python -I` dan `python -O -I -m unittest discover -s training/tests`):** 75 tes dijalankan (`72` lulus, `3` skipped: `RealTokenizer` tanpa `QWEN_TOKENIZER_JSON`, dan 2 tes `PlotCurves` tanpa `matplotlib` lokal).
+- **Langkah berikut:** jalankan 3 sel bawah `colab_train.ipynb` di Colab (`ml06-pilot-e1-lr1e4`, `ml06-e3v2-run1`, `ml06-finalize`), lalu unggah laporan & kurva final ke `training/audit/` setelah lengkap.
 
 ### 2026-12-12 · ML-05 / ML-06 · Penerimaan `data-v2.0` dan kesiapan eksekusi Colab
 
