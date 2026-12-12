@@ -15,3 +15,5 @@ packages/
 processed_v2/
 # Keluaran mentah generator DATA-08 berisi teks sintetis (DATA-08).
 synth_raw/
+# Split v2 berisi teks data (DATA-09).
+splits_v2/
