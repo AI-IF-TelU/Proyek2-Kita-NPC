@@ -1,0 +1,78 @@
+{
+  "task": "ML-05",
+  "experiment_id": "E3-v2",
+  "description": "Konfigurasi E3-v2 (data-v2.0): SFT QLoRA 4-bit pada gabungan NPC-Dialogue v2 + LIGHT terseleksi (rank <= 927) + data kepatuhan aturan sintetis.",
+  "model": {
+    "repo": "Qwen/Qwen3-4B-Instruct-2507",
+    "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "load_in_4bit": true
+  },
+  "data": {
+    "version": "data-v2.0",
+    "lock": "data/audit/data-v2.0.lock.json",
+    "train": {
+      "npc_v2": "data/splits_v2/npc_v2_train.jsonl",
+      "light": "data/splits_v2/light_train.jsonl",
+      "synthetic": "data/splits_v2/synthetic_train.jsonl"
+    },
+    "valid": {
+      "npc_v2": "data/splits_v2/npc_v2_valid.jsonl",
+      "light": "data/splits_v2/light_valid.jsonl"
+    },
+    "light_ranking": "data/audit/DATA-06-peringkat.csv",
+    "light_max_rank": 927,
+    "caps": {
+      "light_max_share_turns": 0.30,
+      "light_max_share_tokens": 0.30,
+      "synthetic_max_share_turns": 0.15
+    }
+  },
+  "loss": {
+    "targets": "giliran assistant dengan loss != false: isi + <|im_end|>; system, user, giliran loss:false, header, dan '\\n' penutup diberi -100"
+  },
+  "sampling": {
+    "rule": "natural",
+    "description": "Setiap epoch memakai semua percakapan train unik (npc_v2 + light rank<=927 + synthetic) tepat sekali, diacak oleh RandomSampler Trainer dengan seed.",
+    "epochs": 2
+  },
+  "max_seq_len": 2048,
+  "lora": {
+    "r": 16,
+    "lora_alpha": 16,
+    "lora_dropout": 0.0,
+    "bias": "none",
+    "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+    "use_gradient_checkpointing": "unsloth"
+  },
+  "train": {
+    "seed": 3407,
+    "effective_batch_size": 16,
+    "micro_batch_ladder": [[4, 4], [2, 8], [1, 16]],
+    "learning_rate": 0.0002,
+    "lr_scheduler_type": "linear",
+    "warmup_ratio": 0.03,
+    "weight_decay": 0.0,
+    "optim": "adamw_8bit",
+    "max_grad_norm": 1.0,
+    "logging_steps": 5
+  },
+  "selection": {
+    "eval_every_steps": 50,
+    "metric": "macro_valid_nll",
+    "description": "Rerata sederhana NLL valid per token target untuk npc_v2 dan light pada checkpoint yang lolos gerbang probe perilaku QA-05. Terendah menang; seri dipecah ke langkah lebih awal. Test tidak pernah dibaca."
+  },
+  "probe": {
+    "dev_cards": "evaluation/qa05_dev_cards.json",
+    "max_new_tokens": 160,
+    "batch_size": 8,
+    "min_length_ratio": 0.5,
+    "min_english_rate": 1.0
+  },
+  "feasibility": {
+    "vram_headroom_fraction": 0.92,
+    "throughput_micro_batches": 12
+  },
+  "checks": {
+    "reload_abs_tol": 0.002
+  }
+}
