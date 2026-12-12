@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import audit_sources as a  # noqa: E402
@@ -318,6 +319,45 @@ class EndToEnd(unittest.TestCase):
         stats = json.loads(fx.out["stats_path"].read_text(encoding="utf-8"))
         self.assertEqual(stats["train_dropped_data05_no_loss_target_ids"], ["light:train:00002"])
         self.assertEqual(stats["train_v1_members"], 3)
+
+    def test_missing_loss_counts_as_target(self):
+        """Revisi Darel DATA-05: assistant tanpa loss = target (dulu KeyError)."""
+        rows = light_rows()
+        for m in rows[0]["messages"]:
+            m.pop("loss", None)
+        fx = Fixture(self.d, light=rows)
+        code, out = run_main(**fx.kwargs())
+        self.assertEqual(code, 0, out)
+        kept = {r["example_id"]: r for r in V.read_jsonl(fx.out["out_path"])}
+        msgs = kept["light:train:00000"]["messages"]
+        self.assertIs(msgs[1]["loss"], False)  # sapaan pembuka ditulis eksplisit
+        self.assertEqual(sum(V.is_target(m) for m in msgs), 3)
+
+    def test_npc_train_member_dropped_by_data05_not_fatal(self):
+        fx = Fixture(self.d)
+        npc_path = fx.in_dir / "npc_v2.jsonl"
+        npc_path.write_text("".join(json.dumps(r) + "\n" for r in [npc(1), npc(2)]), encoding="utf-8", newline="\n")
+        stats = json.loads(fx.stats.read_text(encoding="utf-8"))
+        stats["npc_v2"]["output"]["sha256"] = a.sha256_file(npc_path)
+        fx.stats.write_text(json.dumps(stats), encoding="utf-8")
+        code, out = run_main(**fx.kwargs())
+        self.assertEqual(code, 0, out)
+        den = json.loads(fx.out["stats_path"].read_text(encoding="utf-8"))["npc_train_v1_denominator"]
+        self.assertEqual((den["rows"], den["train_v1_dropped_data05_ids"]), (1, ["npc_v2:00000"]))
+
+    def test_output_greeting_validated_except_heldout(self):
+        """Permintaan Dianne: sapaan pembuka light_d06 wajib loss:false, kecuali loss_kept_heldout."""
+        fx = Fixture(self.d)
+        real = S.mark_row
+        with mock.patch.object(S, "mark_row", lambda r, c, heldout: (r, [], False)):
+            self.assert_fails_unchanged(fx, fx.kwargs(), "greeting_not_loss_false")
+        self.assertIs(S.mark_row, real)
+        code, out = run_main(**fx.kwargs())
+        self.assertEqual(code, 0, out)
+        kept = {r["example_id"]: r for r in V.read_jsonl(fx.out["out_path"])}
+        heldout = kept["light:valid:00000"]
+        self.assertIn("loss_kept_heldout", heldout["provenance"]["transforms"])
+        self.assertEqual(V.validate_rows(list(kept.values()), V.GREETING_SOURCES_D06), [])
 
     def test_check_kept_gates(self):
         rows = light_rows()
