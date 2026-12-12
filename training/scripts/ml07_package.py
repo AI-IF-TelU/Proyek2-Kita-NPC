@@ -6,7 +6,8 @@
 Membaca <runs-dir>/ml07-{e0,e1,e3v2}/. Memeriksa: run lengkap, pasangan test_id x seed tepat sesuai manifest QA-05
 dan DATA-09, versi sama antarmodel, adapter cocok dengan audit ML-06, dan penyebut loss sama.
 Keluaran di --out: reconcile.json dan failures.csv. --audit hanya berisi angka dan checksum (tanpa teks data).
-Kegagalan generasi atau loss dicatat, tidak menggagalkan paket. Kode keluar: 0 lulus, 1 gagal.
+Kegagalan generasi dicatat tanpa menggagalkan paket. Kegagalan loss yang mengubah penyebut menggagalkannya.
+Kode keluar: 0 lulus, 1 gagal.
 """
 from __future__ import annotations
 
