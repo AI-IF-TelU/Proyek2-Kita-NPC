@@ -17,6 +17,7 @@ Cek v1 tetap berlaku: role dan urutan, pesan kosong, pesan terakhir assistant, e
 
     data/.venv/Scripts/python -I data/scripts/validate_v2.py data/processed_v2/npc_v2.jsonl data/processed_v2/light.jsonl
     data/.venv/Scripts/python -I data/scripts/validate_v2.py --light-d06 data/processed_v2/light_d06.jsonl
+    data/.venv/Scripts/python -I data/scripts/validate_v2.py --card kartu.txt      # satu kartu (DEP-05, DATA-09)
 Kode keluar 1 jika ada baris ditolak, berkas kosong, hilang, atau tidak terbaca; 2 jika tanpa argumen.
 """
 from __future__ import annotations
@@ -174,7 +175,39 @@ def read_jsonl(path) -> list:
     return out
 
 
+def card_errors(text) -> list[str]:
+    """Teks satu kartu `system` (mis. yang dikirim simulator DEP-05) harus kartu v2 yang bisa di-parse balik."""
+    if not isinstance(text, str) or not text.strip():
+        return ["kartu_kosong"]
+    return [] if card_v2.parse_card(text) is not None else ["bukan_kartu_v2"]
+
+
+def main_card(paths: list[str]) -> int:
+    """`--card`: setiap berkas berisi satu teks kartu (UTF-8; satu baris baru di akhir berkas diabaikan)."""
+    if not paths:
+        print("pemakaian: validate_v2.py --card <kartu.txt...>")
+        return 2
+    bad = 0
+    for p in paths:
+        try:
+            text = Path(p).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as e:
+            print(f"  {p}: tidak terbaca ({type(e).__name__})")
+            bad += 1
+            continue
+        text = text[:-1] if text.endswith("\n") else text
+        errs = card_errors(text)
+        parsed = card_v2.parse_card(text) if not errs else None
+        print(f"  {p}: " + (f"sah, varian {parsed[0]}" if parsed else ", ".join(errs)
+                            + " (bentuk: data/audit/DATA-05-kartu-contoh.json)"))
+        bad += bool(errs)
+    print(f"kartu diperiksa: {len(paths)}, ditolak: {bad}")
+    return 1 if bad else 0
+
+
 def main(paths: list[str]) -> int:
+    if paths[:1] == ["--card"]:
+        return main_card(paths[1:])
     d06 = "--light-d06" in paths
     paths = [p for p in paths if p != "--light-d06"]
     if not paths:
