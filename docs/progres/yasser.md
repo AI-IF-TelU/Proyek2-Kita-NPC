@@ -9,6 +9,7 @@ Baseline 5 Desember 2026. Susun matriks skenario EN/ID dan 10 NPC baru.
 | QA-03 | Selesai | [Audit ML-04](../../evaluation/QA-03.md), `7dd546b` | Yasser menerima paket Darel. Pada seed 42, 17/17 pemeriksaan lulus dan 1.076/1.076 keluaran lengkap. Daftar rerun kosong. |
 | QA-04 | Siap ditinjau | [Laporan kandidat](../../evaluation/QA-04.md) dan [skor A/B](../../evaluation/QA-04-skor.csv), `4899250` | Yasser telah meninjau temuan persona. E3 langkah 508 direkomendasikan untuk uji deployment. Menunggu konfirmasi penerimaan dari Darel dan Debby. |
 | QA-05 | Siap ditinjau | [Manifest dan instruksi ML-07](../../evaluation/QA-05.md) | DATA-09 terverifikasi, judge dan ambang terkunci. Uji GPU dan server Ollama masih perlu dijalankan. |
+| QA-06 | Siap ditinjau | [Audit ML-07](../../evaluation/QA-06.md) dan [skrip](../../evaluation/qa06_audit.py), `275d37b` | 13 Desember 2026 · Paket ML-07 lulus 29/29 pemeriksaan. Seluruh 1.614 keluaran lengkap. Satu respons LIGHT terpotong. Daftar rerun kosong untuk tim ML. Paket siap untuk QA-07. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
