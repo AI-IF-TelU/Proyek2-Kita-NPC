@@ -22,9 +22,9 @@ Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau meng
   - `training/colab_train.ipynb`: notebook launcher Google Colab (Drive + `GITHUB_TOKEN` secret).
   - `training/tests/test_ml05.py`: 13 tes CPU dengan fixture sintetis.
 - **Tes yang dijalankan dan hasil aktual:**
-  - `python -I -m unittest discover -s training/tests -v`: `Ran 69 tests in 0.365s` — `OK (skipped=1)` (`RealTokenizer` dilewati karena `QWEN_TOKENIZER_JSON` tidak diset).
+  - `python -I -m unittest discover -s training/tests -v`: `Ran 69 tests in 0.365s` — `OK (skipped=1)` (`RealTokenizer` dilewati karena `QWEN_TOKENIZER_JSON` tidak diset); diulang setelah penyesuaian `DATA_ROOT` di `colab_train.ipynb` (`Ran 69 tests in 0.638s` — `OK (skipped=1)`).
   - `python -O -I -m unittest discover -s training/tests`: `Ran 69 tests in 0.374s` — `OK (skipped=1)`.
-- **Commit kode terverifikasi:** `925d26523f7102e7834133f2361d275af3d2932a` (`feat(ml): tambah dukungan data-v2.0, E1/E3-v2, probe QA-05, dan notebook Colab (ML-05)`) di branch `darel/ml-05-v2`, author dan committer Darel, belum di-push.
+- **Commit kode terverifikasi:** `925d26523f7102e7834133f2361d275af3d2932a` (`feat(ml): tambah dukungan data-v2.0, E1/E3-v2, probe QA-05, dan notebook Colab (ML-05)`) dan `22792ff` (`fix(ml): sesuaikan DATA_ROOT colab_train.ipynb ke Kita-NPC/data/splits_v2 (ML-05)`) di branch `darel/ml-05-v2` ([PR #24](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/24)), author dan committer Darel.
 
 ### Prompt asli tersanitasi
 
