@@ -2,7 +2,7 @@
 
 Masukan  : data/synth_raw/DATA-08-raw.jsonl + DATA-08-raw-run.json (dari Darel, synth_generate.py)
            data/audit/DATA-06-stats.json (penyebut sementara batas 15%)
-           evaluation/cases.jsonl (+ dev set QA-05 lewat --devset bila sudah ada) untuk K7
+           evaluation/cases.jsonl + dev set QA-05 (--devset evaluation/qa05_dev_cards.json) untuk K7
 Keluaran : data/processed_v2/synthetic_d08.jsonl   (diabaikan Git; berisi teks sintetis)
            data/audit/DATA-08-stats.json            (angka saja)
            data/samples/DATA-08-sample.md           (diabaikan Git; sampel untuk cek manual Dianne)
@@ -38,6 +38,7 @@ import select_light as sl  # noqa: E402
 import split as s1  # noqa: E402
 import synth_k7 as k7  # noqa: E402
 import synth_spec as S  # noqa: E402
+import validate_v2  # noqa: E402
 
 InputError = s1.InputError
 
@@ -378,7 +379,7 @@ def load_denominator(path: Path) -> dict:
 # ---------- statistik dan sampel ----------
 
 def target_words(rows: list[dict]) -> list[int]:
-    return [n2.words(m["content"]) for r in rows for m in r["messages"] if m.get("loss") is True]
+    return [n2.words(m["content"]) for r in rows for m in r["messages"] if validate_v2.is_target(m)]
 
 
 def sample_md(chosen: list[dict], dropped: dict[str, list[dict]]) -> str:
@@ -454,7 +455,7 @@ def run(raw_dir: Path = RAW_DIR, devset: Path | None = None, cases: Path = k7.CA
     over = [r["example_id"] for r, c in zip(records, conv_tokens) if c > n2.MAX_SEQ_LEN]
     if over:
         raise InputError(f"percakapan melebihi {n2.MAX_SEQ_LEN} token: {over[:5]}")
-    targets = [m["content"] for r in records for m in r["messages"] if m.get("loss") is True]
+    targets = [m["content"] for r in records for m in r["messages"] if validate_v2.is_target(m)]
     synth_tokens_est = sum(counter(targets))
     synth_turns = len(targets)
     denom_tokens = denom["npc_train_v1_target_tokens_est"] + denom["light_cut_target_tokens_est"]
@@ -508,7 +509,7 @@ def run(raw_dir: Path = RAW_DIR, devset: Path | None = None, cases: Path = k7.CA
             "transforms": dict(sorted(collections.Counter(
                 t for r in records for t in r["provenance"]["transforms"]).items())),
             "k7": k7_audit,
-            "devset": None if devset is None else str(devset),
+            "devset": refs["sources"].get("devset"),
             "blockers": [] if devset is not None else [DEVSET_BLOCKER],
             "tokenizer": tok_info,
             "sample": {"seed": SAMPLE_SEED, "path": "data/samples/DATA-08-sample.md (diabaikan Git)"},

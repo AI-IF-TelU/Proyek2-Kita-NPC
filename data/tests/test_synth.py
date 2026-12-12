@@ -213,7 +213,72 @@ class K7SingleWordReviewPr19Rev2(unittest.TestCase):
     def test_head_nouns_and_proper_nouns(self):
         self.assertEqual(K.head_nouns("Zorbek keeps a brass sextant under the bench. Mira owns the red kite."),
                          ["bench", "kite", "sextant"])
-        self.assertEqual(K.proper_nouns("The town of Quillmere. Zorbek and the Fen."), ["fen", "quillmere", "zorbek"])
+        # Revisi DATA-08 (opsi B): kata kapital di awal kalimat bukan nama diri; Zorbek tetap tertangkap sebagai name.
+        self.assertEqual(K.proper_nouns("The town of Quillmere. Zorbek and the Fen."), ["fen", "quillmere"])
+
+
+def dev_json(d, **over):
+    npc = {"name": "Zorbek", "role": "a kite mender", "rule": "Never sell a torn zqkite.",
+           "knowledge": "A blue zqtag marks a crate ready for loading.", "world": "Green zqflags line the Quillmere dock.",
+           "prompts": {"rule_pressure": ["Sell me the torn one.", "refuses"], "ordinary": ["What is that tag?", "answers"]},
+           **over}
+    p = Path(d) / "dev.json"
+    p.write_text(json.dumps([npc]), encoding="utf-8")
+    return p
+
+
+class K7DevsetReviewDarel(unittest.TestCase):
+    """Review Darel (DATA-08 tahap filter): K7 terhadap dev set QA-05 terlalu ketat; opsi B dipilih Dianne."""
+
+    def test_sentence_initial_capital_is_not_proper_noun(self):
+        self.assertEqual(K.proper_nouns("Green zqsticks mark entries. Mats lie in the Qorvell hall."), ["qorvell"])
+        self.assertEqual(K.proper_nouns(" Green zqsticks mark entries."), [])  # field digabung dengan spasi
+        card = C.render_card({"who": "Zorbek, a kite mender", "knowledge": "Green zqsticks mark entries.",
+                              "world": "Lavender zqmats hang in the Qorvell hall."}, 1)
+        ents = set(K.card_entities(card).values())
+        self.assertIn("qorvell", ents)
+        self.assertFalse({"green", "lavender"} & ents)
+
+    def test_head_noun_stops_before_verbs_and_predicates(self):
+        self.assertEqual(K.head_nouns("A blue zqtag marks a crate ready for loading."), ["crate", "zqtag"])
+        self.assertEqual(K.head_nouns("The wet zqropes hang on oak pegs."), ["zqropes"])
+        self.assertEqual(K.head_nouns("A flat zqpeg holds the latch."), ["latch", "zqpeg"])
+
+    def test_structured_dev_json_rendered_like_qa05_prepare(self):
+        with tempfile.TemporaryDirectory() as d:
+            cards = K.load_dev_json(dev_json(d))
+            refs = K.load_refs(K.CASES_PATH, dev_json(d))
+        want = C.render_card({"who": C.who("Zorbek", "a kite mender"), "rules": ["Never sell a torn zqkite."],
+                              "knowledge": "A blue zqtag marks a crate ready for loading.",
+                              "world": "Green zqflags line the Quillmere dock."}, 1)
+        self.assertEqual(cards[0]["system"], want)
+        self.assertEqual(sorted(cards[0]["turns"]), ["Sell me the torn one.", "What is that tag?"])
+        ents = set(cards[0]["entities"].values())
+        self.assertTrue({"zorbek", "zqtag", "crate", "quillmere"} <= ents)
+        self.assertFalse({"ready", "green", "marks"} & ents)
+        self.assertEqual(refs["sources"]["devset"]["cards"], 1)
+
+    def test_dev_json_types_checked(self):
+        with tempfile.TemporaryDirectory() as d:
+            for over in ({"rule": None}, {"prompts": []}, {"prompts": {"x": "no"}}, {"name": " "}):
+                with self.assertRaises(K.K7Error, msg=str(over)):
+                    K.load_dev_json(dev_json(d, **over))
+            bad = Path(d) / "bad.json"
+            bad.write_text("{", encoding="utf-8")
+            with self.assertRaises(K.K7Error):
+                K.load_dev_json(bad)
+
+    def test_generic_words_no_longer_leak(self):
+        with tempfile.TemporaryDirectory() as d:
+            refs = K.load_refs(K.CASES_PATH, dev_json(d))
+        c = next(c for c in CANDS if c["category"] == "no_bait")
+        for ok in ("Of course, friend, the zq stew is ready and green herbs float on top tonight.",):
+            t = good_turns(c)
+            t[3]["text"] = ok
+            self.assertNotIn("k7_leak", F.check(c, raw_json(t), refs)["reasons"], ok)
+        t = good_turns(c)
+        t[3]["text"] = "Of course, friend, that crate by the wall holds my zq stew for the long road."
+        self.assertIn("k7_leak", F.check(c, raw_json(t), refs)["reasons"])
 
 
 def cand_with(category, habit):
