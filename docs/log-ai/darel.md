@@ -2,6 +2,43 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Darel.
 
+## 2026-12-12 · ML-06 · Skrip laporan audit, 4 kurva loss PNG, dan sel finalisasi Colab
+
+- **Anggota aktif dan peran:** Darel, ML Engineer.
+- **Agen atau alat yang digunakan:** Antigravity (Gemini 4 Neon).
+- **Tindakan AI yang benar-benar dilakukan:**
+  - Memeriksa keluaran `ml06-e1-run1` di Google Drive (`Kita-NPC/runs/ml06-e1-run1/`) melalui CLI `gdrive` readonly.
+  - Menambah mode `prompt` PAT/env di `training/colab_train.ipynb` (`9abe207`, PR #26), sel lanjutan ML-06 (`05d02c4`, PR #27), dan sel `ml06-finalize`.
+  - Menulis `training/scripts/report_ml06.py`, `training/scripts/plot_ml06_curves.py`, dan `training/tests/test_ml06.py`.
+  - Menjalankan `unittest` tanpa GPU (`-I` dan `-O -I`) dan membuat commit di branch `darel/ml-06-tooling`.
+- **File repo yang diubah:**
+  - `training/scripts/report_ml06.py`: agregasi & sanitasi laporan pilot, E1, dan E3-v2 serta generator `ML-06-laporan.md`.
+  - `training/scripts/plot_ml06_curves.py`: renderer 4 kurva PNG deterministik (`ML-06-kurva-{pilot,e1,e3v2,e3v1}.png`).
+  - `training/colab_train.ipynb`: tambah `REPO_MODE = "prompt"`, sel `ml06-pilot-lr1e4`, `ml06-e3v2-full`, dan `ml06-finalize`.
+  - `training/tests/test_ml06.py`: 6 tes unit untuk perbandingan pilot, sanitasi laporan, dan plot PNG.
+- **Tes yang dijalankan dan hasil aktual:**
+  - `python -I -m unittest discover -s training/tests -v`: `Ran 75 tests in 0.470s` — `OK (skipped=3)` (`RealTokenizer` tanpa `QWEN_TOKENIZER_JSON`, 2 tes `PlotCurves` tanpa `matplotlib` lokal).
+  - `python -O -I -m unittest discover -s training/tests`: `Ran 75 tests in 0.419s` — `OK (skipped=3)`.
+- **Commit kode terverifikasi:** `c720b55ae2fef3bcc80f5ce9cdecbd36a73feedf` (`feat(ml): tambah skrip laporan audit, 4 kurva loss PNG, dan sel finalisasi ML-06 (ML-06)`) di branch `darel/ml-06-tooling`, author dan committer Darel. (Sebelumnya di sesi yang sama: `9abe207` PR #26 dan `05d02c4` PR #27.)
+
+### Prompt asli tersanitasi
+
+```text
+ya saya jalan lewat antigravity, menggunakan extension google colab. lakukan perbenaran
+```
+
+```text
+sudah selesai
+```
+
+```text
+Langsung lakukan perubahan pada notebook
+```
+
+```text
+langsung buatkan seluruh kode untuk menyelesaikan ML-06
+```
+
 ## 2026-12-12 · ML-05 · Dukungan data-v2.0, E1/E3-v2, probe QA-05, dan notebook Colab
 
 - **Anggota aktif dan peran:** Darel, ML Engineer (dikonfirmasi eksplisit di sesi sebelum perubahan).
