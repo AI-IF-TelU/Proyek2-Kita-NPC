@@ -8,7 +8,7 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | ML-02 | Siap ditinjau | Konfigurasi terkunci `training/configs/e3.json`, rencana CPU dan kelayakan GPU `run-20261208-164946` di riwayat · [PR #9](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/9) | Konfigurasi dipakai ML-03. |
 | ML-03 | Siap ditinjau | Pelatihan E3 `run-20261208-170902` di riwayat, adapter terbaik langkah 508 · [PR #9](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/9) | Unggah adapter_best ke penyimpanan tim dan catat lokasinya. |
 | ML-04 | Siap ditinjau | Batch E0/E3 seed 42 lengkap: 1.076/1.076 keluaran, 0 kegagalan; rekonsiliasi [`ML-04-batch.json`](../../training/audit/ML-04-batch.json), lihat riwayat · [PR #11](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/11) di-merge ke `main` | Serah terima ke Yasser (QA-03): [`training/audit/ML-04/README.md`](../../training/audit/ML-04/README.md), tersedia di `main`. Menunggu konfirmasi bahwa paket dapat diaudit. |
-| ML-05 | Belum mulai | — | Dukungan `data-v2.0`, E1, masking per giliran, dan probe perilaku. Menunggu DATA-09 (alur DATA dulu, baru ML). |
+| ML-05 | Siap ditinjau | Dukungan `data-v2.0`, E1/E3-v2, masking per giliran, probe QA-05, dan notebook Colab [`colab_train.ipynb`](../../training/colab_train.ipynb) · commit `925d265` di branch `darel/ml-05-v2` | Terverifikasi `unittest` 68/68 lulus (1 skipped: tokenizer lokal). Menunggu tinjauan PR dan eksekusi GPU (ML-06) setelah paket `data-v2.0` tersedia di penyimpanan tim. |
 | ML-06 | Belum mulai | — | Menunggu DATA-09 (`data-v2.0`), ML-05, dan dev set QA-05. Termasuk pilot sebelum training penuh. |
 | ML-07 | Belum mulai | — | Menunggu ML-06 dan paket QA-05 terkunci. |
 | ML-08 | Belum mulai | — | Serah terima kandidat ke Debby setelah rekomendasi QA-07 (QA-04 dibatalkan, lihat [keputusan training ulang](../RETRAIN-V2.md)). Termasuk model merged 16-bit. |
@@ -17,6 +17,19 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-12 · ML-05 · Dukungan `data-v2.0`, E1/E3-v2, probe QA-05, dan notebook Colab
+
+- **Branch & commit:** `darel/ml-05-v2` (dari `main` `e80f9e0` yang memuat PR #23 `DATA-09`), commit `925d265` (author dan committer Darel, belum di-push).
+- **Perubahan:**
+  - `training/scripts/chat_data.py`: skema `dialog-jsonl/2` (`language: "en"`, `loss` opsional boolean khusus `assistant`, menolak baris tanpa target `loss: true`) dan masking per giliran lewat `is_target()`.
+  - `training/scripts/behavior_probe.py`: probe otomatis 40 prompt dev set QA-05 (`evaluation/qa05_dev_cards.json`, kartu varian 1), mengukur panjang jawaban, bahasa Inggris, frasa keluar peran, dan kata kunci aturan, serta gerbang penolakan checkpoint (`probe_passes`).
+  - `training/scripts/e3_common.py`, `ml02_plan.py`, `e3_train.py`: sumber data terkonfigurasi (`E1` hanya `npc_v2`, menolak `light`/`synthetic`; `E3-v2` memakai `npc_v2`, `light` dengan potongan `rank <= light_max_rank` dari `DATA-06-peringkat.csv`, dan `synthetic` dengan batas keras 30% giliran/token LIGHT & 15% giliran `synthetic`), NLL valid per sumber, seleksi checkpoint dengan gerbang probe QA-05, override pilot (`--max-steps`, `--lr`, `--light-max-rank`), gerbang v2 (`feasibility` -> `train` tanpa `ML-01` lama), serta kompatibilitas penuh `e3.json` (v1).
+  - `training/configs/e1.json` dan `training/configs/e3v2.json` (`light_max_rank: 927`).
+  - `training/colab_train.ipynb`: notebook tipis Google Colab (mount Drive untuk `data-v2.0` & output run, clone/pull repo via Colab Secret `GITHUB_TOKEN` atau Drive, install dependensi, jalankan `ml02_plan.py` -> `feasibility` -> `train`, dan plot kurva loss ke Drive).
+- **Tes tanpa GPU (`python -I` dan `python -O -I -m unittest discover -s training/tests`):** 69 tes dijalankan (`68` lulus, `1` skipped: `RealTokenizer` karena `QWEN_TOKENIZER_JSON` tidak diset), mencakup seluruh tes v1 (`test_ml01.py`, `test_ml04.py`) dan 13 tes baru di `training/tests/test_ml05.py`.
+- **Belum diuji:** eksekusi training GPU di Colab/PC (menunggu ML-06 dan paket `data-v2.0` di penyimpanan tim).
+- **Langkah berikut:** tinjauan dan PR ke `main`, lalu ML-06 setelah paket `data-v2.0` dan QA-05 terkunci siap.
 
 ### 2026-12-11 · DATA-08 · Generasi 560 kandidat untuk Dianne
 
