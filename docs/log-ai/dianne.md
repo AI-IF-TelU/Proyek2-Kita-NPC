@@ -2,6 +2,86 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Dianne.
 
+## 2026-12-12 · DATA-08 · Perbaikan filter dari cek sampel Dianne
+
+- Anggota aktif dan peran: Dianne, Data Engineer
+- Agen atau alat yang digunakan: Claude Code (ekstensi VS Code), model Claude Opus 5.5
+- Tindakan AI yang benar-benar dilakukan:
+  - Mengukur setiap poin cek sampel pada 560 kandidat raw dengan skrip analisis sementara di luar repo (read-only), lalu menyusun rencana. Keputusan Dianne: batas 5 dialog per aksi dengan menghapus aksinya, kandidat 7 tetap dibuang, dan sampel `action_review` lewat skrip sementara yang tidak di-commit.
+  - Mengubah `synth_filter.py` dan menulis tes regresi, lalu menjalankan tes baru pada `synth_filter.py` lama (gagal) dan baru (lulus).
+  - Menemukan saat run asli bahwa 5 penghapusan aksi mematahkan kalimat ("*Wipes the counter* and serves tea…"). Dialog seperti itu kini dibuang, dan tes regresinya ditambahkan.
+  - Menjalankan `synth_filter --devset` dua kali (byte-identik) dan memeriksa `spec_sha256` serta hash gabungan `prompt_sha256`.
+  - Menulis skrip sementara `data/scripts/sample_action_review.py` (tidak di-commit, sesuai keputusan Dianne) dan membuat `data/samples/DATA-05-action-review-sample.md` (diabaikan Git). `normalize_v2` tidak diubah.
+  - Memperbarui laporan DATA-08, statistik, progres, dan log.
+- File repo yang diubah:
+  - `data/scripts/synth_filter.py`: `cap_repeated_actions` (batas 5 dialog per aksi, transform `action_repeat_removed`, buang bila kalimat patah atau giliran NPC < 8 kata), OOC hanya pengakuan diri (`OOC_PHRASES` dipersempit, `OOC_MADE` baru, `npc`/`qwen`/`chatgpt` di `OOC_SELF`), 8 stem kata kerja aturan di `HABIT_FILTERS`, `rule_not_kept` untuk aturan mana pun di kartu, `TURN_MIN_FOR` (minimum hanya NPC), `filter_sha256` mencakup aturan baru.
+  - `data/tests/test_synth.py`: kelas `FilterSampleReviewDianne` (12 tes) dan `test_turn_length` disesuaikan.
+  - `data/audit/DATA-08-kepatuhan.md` dan `DATA-08-stats.json`: angka sebelum/sesudah, alasan poin 4–6, dan tabel revisi.
+  - Tidak di-commit: `data/scripts/sample_action_review.py` (skrip sementara).
+- Tes yang dijalankan:
+  - Tes baru pada `synth_filter.py` `23cc582`: `FAILED (failures=5, errors=4)` dari 12 tes; 3 tes penjaga keputusan (kandidat 7, tabrakan dev set) lulus pada kode lama dan baru.
+  - `unittest` seluruh `data/tests`: 310 tes OK.
+  - `synth_filter.py --devset evaluation/qa05_dev_cards.json` dua kali: ketiga keluaran byte-identik; terpilih 387 dialog, K7 keluaran 0/0/0; `validate_v2` 387/387.
+  - `spec_sha256` `f55a897a…` dan hash gabungan prompt `991ca93a…` tidak berubah; `filter_sha256` `75c2dd83…` → `4f748ac6…`.
+  - `verify_data.py`: `LULUS`. `check_no_light_text.py`: bersih.
+  - `sample_action_review.py` dua kali: sampel byte-identik (8 dari 46, seed `20261212`).
+- Commit kode terverifikasi di branch `dianne/data-05-08-revisi`, author dan committer Dianne:
+  - `de6a4db269d35f7590c1c94999f5d61bb77b72e2` (`fix(data): filter kepatuhan dari cek sampel Dianne (DATA-08)`)
+- Status push: belum di-push.
+
+### Prompt asli tersanitasi
+
+Prompt pemeriksaan kondisi repo di antara prompt kedua dan ketiga tidak dicatat karena hanya membaca (keputusan Dianne).
+
+```text
+Hasil cek sampel DATA-08: 15 yang lolos semuanya tepat. Perbaiki filter (tanpa
+mengubah spec/prompt hash):
+1. *wipes the counter* muncul di 6/15 sampel lolos; batasi aksi yang sama persis
+   (usulkan batas dan cara seleksi yang tetap deterministik).
+2. out_of_character membuang penolakan in-character yang mengulang pertanyaan
+   pemain ("A language model? I am Wendel…", kandidat 17, 167, 363). Hanya
+   pengakuan diri yang dihitung.
+3. rule_not_kept membuang penolakan yang jelas (kandidat 350, 386); periksa stem
+   kata kuncinya.
+4. turn_length: batas minimal 8 kata hanya untuk giliran NPC; pertanyaan pemain
+   yang pendek wajar (kandidat 237, 249, 437). Batas 120 tetap untuk semua.
+   Catat alasannya di laporan.
+5. Cek kandidat 7: apa aturannya, dan apakah menuang anggur memang pelanggaran.
+6. Cek apakah daftar barang/tempat synth_spec bertabrakan dengan dev set QA-05.
+7. Tampilkan juga 8 contoh acak dari 46 dialog valid/test action_review (hanya
+   giliran yang ditandai, dipotong pendek) di data/samples untuk aku cek.
+Tes regresi tiap poin. Tunjukkan jumlah per alasan sebelum dan sesudah, lalu
+sampel baru. Buat rencana dulu.
+```
+
+```text
+Rencana disetujui, termasuk batas 5 dialog per aksi dan kandidat 7 tetap
+dibuang. Satu perubahan: poin 7 jangan dijadikan skrip yang di-commit; buat
+sampel action_review dengan skrip sementara (tidak di-commit), hasilnya tetap di
+data/samples. Jadi commit hanya fix DATA-08 dan docs. Lanjut.
+```
+
+```text
+Lanjutkan implementasi dari kondisi repository saat ini.
+
+Gunakan lokasi `data/scripts/sample_action_review.py` sesuai rencana awal. Skrip tersebut bersifat sementara dan TIDAK BOLEH masuk commit. Hasil sampel tetap disimpan di `data/samples/DATA-05-action-review-sample.md`.
+
+Sebelum implementasi, pastikan kembali bahwa seluruh perubahan yang sudah ada tetap dipertahankan. Jangan mengulang pekerjaan yang sudah selesai.
+
+Beberapa ketentuan tambahan:
+
+1. Pastikan hasil akhir DATA-08 tetap memenuhi kriteria checklist Dianne, khususnya audit K7 terhadap `evaluation/cases.jsonl` dan dev set harus bernilai 0 pada data yang lolos filter.
+2. Collision `a wax-sealed deed` dengan entity `wax` harus didokumentasikan dan dipertahankan sebagai kasus khusus dalam regression test.
+3. Jangan mengubah pekerjaan DATA-05 atau `normalize_v2` karena revisi tersebut berada di luar scope DATA-08.
+4. Pastikan semua perubahan kode dicatat di `docs/log-ai/dianne.md` sesuai aturan logging project. Gunakan prompt asli yang benar-benar menghasilkan perubahan kode, bukan prompt pemeriksaan awal.
+5. Sebelum commit, periksa `git status`, `git diff`, dan `git diff --cached`. Pastikan skrip sementara action_review tidak ikut ter-stage maupun ter-commit.
+6. Jangan melakukan push tanpa persetujuan saya.
+
+Silakan lanjutkan implementasi dan pengujian sesuai urutan yang telah disepakati. Jika menemukan konflik dengan checklist, kontrak, atau aturan agen, berhenti dan laporkan terlebih dahulu.
+
+Setelah seluruh pekerjaan selesai, tampilkan laporan perubahan, hasil pengujian, hash, statistik before/after, isi action_review sample, dan commit yang sudah terverifikasi.
+```
+
 ## 2026-12-12 · DATA-05, DATA-06, DATA-08 · Revisi DATA-05 dari Darel dan tahap filter DATA-08
 
 - Anggota aktif dan peran: Dianne, Data Engineer
