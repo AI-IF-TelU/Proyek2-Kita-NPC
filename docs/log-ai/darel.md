@@ -11,8 +11,9 @@ Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau meng
   - `training/colab_ml07.ipynb`: notebook batch ML-07 yang memanggil skrip QA-05.
   - `training/scripts/ml07_package.py`: rekonsiliasi E0/E1/E3-v2.
   - `training/tests/test_ml07.py`: 5 tes dengan run sintetis.
-- **Tes dan hasil aktual:** `unittest` training 80 lulus (3 skipped), evaluasi 14 lulus. Notebook belum dijalankan di Colab.
+- **Tes dan hasil aktual:** `unittest` training 80 tes: 77 lulus, 3 skipped, 0 gagal, evaluasi 14 lulus. Notebook belum dijalankan di Colab.
 - **Commit kode:** `4559616` (`feat(ml): tambah notebook Colab dan rekonsiliasi batch ML-07 (ML-07)`). Author dan committer: Darel.
+- **Perbaikan sesudah tinjauan:** `0b90a54` (batch mewajibkan penanda smoke judge; runner pindah ke sel pemeriksaan awal).
 
 ### Prompt asli tersanitasi
 

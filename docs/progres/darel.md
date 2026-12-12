@@ -22,7 +22,7 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 
 - **Masukan:** manifest QA-05 `qa-05-v1` (terkunci, [PR #31](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/31) di-merge) dan adapter ML-06 ([PR #29](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/29) di-merge).
 - **Hasil:** notebook Colab terpisah (cek held-out dan adapter, smoke dev tiga model, judge E0 dengan Ollama 0.17.7, batch 538 keluaran per model) dan rekonsiliasi 1.614 keluaran. Commit `4559616`.
-- **Tes tanpa GPU:** `unittest` training 80 lulus (3 skipped), evaluasi 14 lulus.
+- **Tes tanpa GPU:** `unittest` training 80 tes: 77 lulus, 3 skipped, 0 gagal, evaluasi 14 lulus.
 - **Belum diuji:** notebook belum pernah dijalankan di Colab, termasuk pemasangan Ollama.
 - **Langkah berikut:** merge ke `main` (notebook mengambil kode dari `main`), jalankan di Colab, salin `ML-07-batch.json` ke `training/audit/`, lalu minta Yasser mengonfirmasi paket (QA-06).
 
