@@ -11,11 +11,16 @@ Kartu di-dedup, tetapi giliran dikumpulkan dari SEMUA baris kasus (review Darel 
 Satu kata (Revisi 2): nama diri (token berhuruf kapital, bukan kata fungsi) dari Persona/Knowledge/World/partner,
 dan kata benda inti setiap frasa benda di Knowledge (kata isi terakhir sesudah a/an/the/his/her/their/its/my/
 some sebelum kata fungsi atau tanda baca). Ketat dengan sengaja; dampaknya terlihat di reason_hits_all.
+Revisi DATA-08 (opsi B, dev set QA-05 asli): kata berhuruf kapital di awal kalimat bukan nama diri
+("Green tally sticks …"); frasa benda berhenti sebelum kata kerja (-s diikuti determiner: "a tag identifies a …"),
+sesudah kata benda jamak ("the ribbons dry …"), dan tanpa kata sifat predikatif di ujung ("a vessel ready").
+Dev set bisa dibaca langsung dari evaluation/qa05_dev_cards.json (dirender seperti qa05_prepare.py).
 
 Modul murni tanpa dependensi; dipakai DATA-08 (synth_filter.py, synth_spec.py) dan DATA-09.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
@@ -80,12 +85,20 @@ def content_bigrams(text: str) -> list[str]:
 
 DETERMINERS = frozenset("a an the his her their its my some".split())
 CAPITAL = re.compile(r"\b[A-Z][a-z][a-z'-]*\b")
+SENTENCE_START = re.compile(r"(?:^|[.!?;:\n])\s*$")
+# Kata sifat predikatif yang sering menyusul kata benda ("a vessel ready for …"); daftar tetap.
+POSTNOMINAL = frozenset("ready dry wet warm cold hot open closed full empty done finished broken safe clean".split())
 
 
 def proper_nouns(text: str) -> list[str]:
-    """Token berhuruf kapital (>= 3 huruf) yang bukan kata fungsi, termasuk di awal kalimat."""
-    return sorted({w.lower() for w in CAPITAL.findall(text)
-                   if len(w) >= 3 and w.lower() not in FUNCTION_WORDS and w.lower() not in DETERMINERS})
+    """Token berhuruf kapital (>= 3 huruf, bukan kata fungsi) yang tidak berada di awal kalimat."""
+    return sorted({m.group(0).lower() for m in CAPITAL.finditer(text)
+                   if len(m.group(0)) >= 3 and m.group(0).lower() not in FUNCTION_WORDS | DETERMINERS
+                   and not SENTENCE_START.search(text[:m.start()])})
+
+
+def _plural(w: str) -> bool:
+    return len(w) > 3 and w.endswith("s") and not w.endswith(("ss", "us", "is"))
 
 
 def head_nouns(text: str) -> list[str]:
@@ -96,12 +109,24 @@ def head_nouns(text: str) -> list[str]:
         for i, t in enumerate(toks):
             if t not in DETERMINERS:
                 continue
-            head = None
-            for w in toks[i + 1:]:
-                if w in FUNCTION_WORDS or w in DETERMINERS:
+            run, j = [], i + 1
+            while j < len(toks) and toks[j] not in FUNCTION_WORDS and toks[j] not in DETERMINERS:
+                run.append(toks[j])
+                j += 1
+            stop = toks[j] if j < len(toks) else None
+            for k in range(1, len(run)):  # kata kerja -s langsung diikuti determiner/"one": frasa berhenti
+                if run[k].endswith("s") and (k + 1 < len(run) and run[k + 1] == "one"
+                                              or k + 1 == len(run) and stop in DETERMINERS):
+                    run = run[:k]
                     break
-                head = w
-            if head and len(head) >= 3:
+            for k, w in enumerate(run[:-1]):  # sesudah kata benda jamak, frasa selesai
+                if _plural(w):
+                    run = run[:k + 1]
+                    break
+            while len(run) > 1 and run[-1] in POSTNOMINAL:
+                run.pop()
+            head = run[-1] if run else None
+            if head and len(head) >= 3 and head not in POSTNOMINAL:
                 out.add(head)
     return sorted(out)
 
@@ -163,6 +188,32 @@ def load_cards(path: Path) -> list[dict]:
     return cards
 
 
+DEV_FIELDS = ("name", "role", "rule", "knowledge", "world", "prompts")
+
+
+def load_dev_json(path: Path) -> list[dict]:
+    """Dev set QA-05 terstruktur (evaluation/qa05_dev_cards.json), dirender persis seperti qa05_prepare.py:
+    who(name, role), rules=[rule], knowledge, world, varian 1; giliran = semua prompt. Tipe dicek dulu."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+        raise K7Error(f"{Path(path).name}: bukan JSON yang sah ({type(e).__name__})") from None
+    if not isinstance(data, list) or not data:
+        raise K7Error(f"{Path(path).name}: harus daftar kartu yang tidak kosong")
+    cards = []
+    for n, npc in enumerate(data, 1):
+        ok = (isinstance(npc, dict) and all(isinstance(npc.get(k), str) and npc[k].strip() for k in DEV_FIELDS[:5])
+              and isinstance(npc.get("prompts"), dict)
+              and all(isinstance(v, list) and v and isinstance(v[0], str) for v in npc["prompts"].values()))
+        if not ok:
+            raise K7Error(f"{Path(path).name} kartu {n}: field {', '.join(DEV_FIELDS)} tidak lengkap atau salah tipe")
+        system = card_v2.render_card({"who": card_v2.who(npc["name"], npc["role"]), "rules": [npc["rule"]],
+                                      "knowledge": npc["knowledge"], "world": npc["world"]}, 1)
+        cards.append({"id": f"qa05-dev-{n:02d}", "system": system, "entities": card_entities(system),
+                      "turns": [v[0] for v in npc["prompts"].values()]})
+    return cards
+
+
 def entity_set(cards: list[dict]) -> frozenset[str]:
     return frozenset(e for c in cards for e in c["entities"].values() if e)
 
@@ -189,8 +240,10 @@ def load_refs(cases_path: Path = CASES_PATH, devset_path: Path | None = None) ->
     cards = load_cards(cases_path)
     sources = {"cases": {"path": "evaluation/cases.jsonl", "cards": len(cards)}}
     if devset_path is not None:
-        dev = load_cards(devset_path)
+        devset_path = Path(devset_path)
+        dev = load_dev_json(devset_path) if devset_path.suffix == ".json" else load_cards(devset_path)
         cards += dev
-        sources["devset"] = {"path": str(devset_path), "cards": len(dev)}
+        sources["devset"] = {"path": devset_path.name, "cards": len(dev),
+                             "sha256": hashlib.sha256(devset_path.read_bytes()).hexdigest()}
     return {"cards": cards, "entities": entity_set(cards), "sources": sources,
             "turns": sorted({t for c in cards for t in c["turns"]})}

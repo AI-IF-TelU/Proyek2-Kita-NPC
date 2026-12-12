@@ -12,7 +12,13 @@ Keluaran : data/processed_v2/{npc_v2,light}.jsonl     (diabaikan Git; berisi tek
 
 Semua baris DATA-02 dirender; example_id, conversation_id, split, dan isi giliran (selain bentuk aksi)
 tidak berubah. Baris tanpa satu pun giliran target dibuang dan dicatat (`no_loss_target`); jika baris
-itu anggota valid/test data-v1.0 (manifest DATA-03), proses gagal. Tanpa RNG kecuali sampel rules (seed tetap), sehingga dua kali run byte-identik.
+itu anggota valid/test data-v1.0 (manifest DATA-03), proses gagal.
+
+Batas aksi (revisi Darel, giliran user dan assistant): maksimal satu *aksi* per giliran, maksimal 15 kata.
+Penekanan satu kata di tengah kalimat (`*do*`) bukan aksi: bintangnya dilepas di semua giliran. Aksi
+berdampingan yang totalnya <= 15 kata digabung menjadi satu. Giliran yang tetap melanggar tidak bisa
+dipendekkan tanpa mengubah makna (`action_review`): dialog dipotong tepat sebelum giliran itu; anggota
+valid/test data-v1.0 dipertahankan utuh (assistant loss:false) dan ID-nya dicatat untuk ditinjau. Tanpa RNG kecuali sampel rules (seed tetap), sehingga dua kali run byte-identik.
 Semua keluaran disiapkan sebagai .tmp, divalidasi validate_v2, lalu diganti bersama (atomic.py).
 Kode keluar 1 tanpa traceback jika input tidak sah, ada baris gagal validasi, ada percakapan
 > 2.048 token, atau penulisan gagal; pada kasus itu tidak ada berkas yang diubah.
@@ -78,7 +84,7 @@ def words(text: str) -> int:
 
 
 # ---------- rules: hanya kebiasaan/larangan yang jelas dan berlaku sekarang ----------
-# Dipakai untuk persona LIGHT saja; rules NPC v2 dikosongkan (lihat npc_parts).
+# Dipakai untuk persona LIGHT dan bio NPC v2 (revisi Darel DATA-05).
 # Syarat: subjek tepat sebelum kata kunci adalah karakter (I/he/she atau bagian namanya), boleh
 # diselingi modal, lalu kata kerja bentuk sekarang. Kasus ragu tetap di persona: subjek lain ("her
 # courage never fades"), kata sifat/partisip ("always ready", "never resting"), bentuk lampau
@@ -87,6 +93,9 @@ def words(text: str) -> int:
 FREQ = re.compile(r"\b([A-Za-z]+)\s+(?:(will|would|shall)\s+)?(always|never)\s+([a-z']+)\b")
 REFUSE = re.compile(r"\b([A-Za-z]+)\s+(?:will\s+|would\s+)?(?:always\s+)?refuses?\s+to\b")
 PRONOUNS = {"I", "he", "she", "He", "She"}
+# Kalimat yang dibuka anak kalimat/keterangan adalah deskripsi, bukan aturan ("Though he never …, …").
+SUBORDINATE_START = re.compile(r"(?:Though|Although|While|Despite|With|As|Beneath|Behind|Having|Hailing|Once|"
+                               r"When|If|After|Before|Since|Because|Even)\b")
 DOUBT_BEFORE = re.compile(r"\b(has|have|had|'ve|was|were|is|are|am|'s|'m|not|n't|can|could|hope|hopes|almost|nearly)"
                           r"\s+(always|never)\b", re.I)
 NOT_VERB = {
@@ -102,14 +111,18 @@ NOT_VERB = {
 }
 
 
-def is_rule(sentence: str, names: set[str] = frozenset()) -> bool:
-    if sentence.endswith("?") or DOUBT_BEFORE.search(sentence):
+def is_rule(sentence: str, names: set[str] = frozenset(), at_start: bool = False) -> bool:
+    """at_start (bio NPC): subjek harus kata pertama kalimat, agar anak kalimat deskripsi ("…, yet she would
+    never admit …", "Fueled by …, Sonic always welcomes …") tidak menjadi aturan (cek Dianne DATA-05)."""
+    if sentence.endswith("?") or DOUBT_BEFORE.search(sentence) or SUBORDINATE_START.match(sentence):
         return False
     subjects = PRONOUNS | set(names)
-    if any(m.group(1) in subjects for m in REFUSE.finditer(sentence)):
+    if any(m.group(1) in subjects and (not at_start or m.start() == 0) for m in REFUSE.finditer(sentence)):
         return True
     for m in FREQ.finditer(sentence):
         subj, modal, w = m.group(1), m.group(2), m.group(4).lower()
+        if at_start and m.start() != 0:
+            continue
         if subj not in subjects or w in NOT_VERB or w.endswith(("ing", "ed", "ly", "'s")):
             continue
         if modal or subj == "I":  # bentuk dasar: "I always fight", "he will never stop"
@@ -119,8 +132,9 @@ def is_rule(sentence: str, names: set[str] = frozenset()) -> bool:
     return False
 
 
-def split_rules(persona_sents: list[str], names: set[str] = frozenset()) -> tuple[list[str], list[str]]:
-    rules = [x for x in persona_sents if is_rule(x, names)]
+def split_rules(persona_sents: list[str], names: set[str] = frozenset(),
+                at_start: bool = False) -> tuple[list[str], list[str]]:
+    rules = [x for x in persona_sents if is_rule(x, names, at_start)]
     return [x for x in persona_sents if x not in rules], rules
 
 
@@ -220,9 +234,9 @@ def npc_parts(name: str, info: dict) -> tuple[dict, dict]:
     ext = parse_extracted(info.get("Extracted Info", ""))
     bio = sentences(ext["bio"])
     role = npc_role(name, bio[0]) if bio else None
-    # Rules NPC v2 dikosongkan (cek Dianne DATA-05): kalimat bio yang lolos is_rule ternyata deskripsi
-    # panjang ("Though/While/Despite …"), bukan aturan eksplisit. Semua kalimat tetap di persona.
-    persona, rules = sentences(info.get("Character Bio", "")), []
+    # Rules hanya kebiasaan/larangan eksplisit di bio (is_rule, subjek = nama atau kata ganti); bio yang
+    # hanya menggambarkan kepribadian atau masa lalu menghasilkan rules kosong (revisi Darel DATA-05).
+    persona, rules = split_rules(sentences(info.get("Character Bio", "")), {name, *name.split()}, at_start=True)
     flags = {"role": role is not None, "mood": False}
     if ext["emotion"] and words(ext["emotion"]) <= 8:
         persona.append(f"Current mood: {ext['emotion']}.")
@@ -275,6 +289,9 @@ BRACKET = re.compile(r"\[([^\[\]\n]*\S[^\[\]\n]*)\]")
 UNDER = re.compile(r"(?<![\w*])_([^_\n]*[^\s_][^_\n]*)_(?![\w*])")
 PAREN = re.compile(r"\(([^()\n]*\S[^()\n]*)\)")
 STAR = re.compile(r"(?<!\*)\*([^*\n]+)\*(?!\*)")
+# Penekanan: satu kata berbintang di tengah kalimat ("what makes you think *I* fit", "if you *do* find").
+EMPHASIS = re.compile(r"(?<=[A-Za-z,] )\*([A-Za-z']+)\*(?=[,.!?;:]+(?:\s|$)|\s+[a-z])")
+FORM_TRANSFORMS = {"emphasis": "emphasis_unstarred", "merged": "actions_merged"}
 
 
 FIRST_PERSON = {"i", "i'm", "i'd", "i'll", "i've", "me", "my", "mine", "myself",
@@ -352,7 +369,35 @@ def normalize_actions(text: str, paren_log: list | None = None) -> tuple[str, li
     sub("bracket", BRACKET, lambda m: not PLACEHOLDER.fullmatch(m.group(0)))
     sub("underscore", UNDER)
     sub("paren", PAREN, paren)
+    unstarred = EMPHASIS.sub(lambda m: m.group(0) if _verb_3s(m.group(1).lower()) else m.group(1), text)
+    if unstarred != text:  # "*sighs*" (kata kerja orang ketiga) tetap aksi
+        text = unstarred
+        forms.append("emphasis")
+    merged = merge_adjacent_actions(text)
+    if merged != text:
+        text = merged
+        forms.append("merged")
     return text, forms
+
+
+def merge_adjacent_actions(text: str) -> str:
+    """Aksi berdampingan (hanya spasi di antaranya) dengan total <= ACTION_MAX_WORDS kata menjadi satu aksi."""
+    spans = list(STAR.finditer(text))
+    groups, cur = [], spans[:1]
+    for prev, m in zip(spans, spans[1:]):
+        if text[prev.end():m.start()].strip():
+            groups.append(cur)
+            cur = [m]
+        else:
+            cur.append(m)
+    if cur:
+        groups.append(cur)
+    for g in reversed(groups):
+        parts = [m.group(1).strip() for m in g]
+        if len(g) > 1 and sum(words(x) for x in parts) <= ACTION_MAX_WORDS:
+            joined = ", ".join([x.rstrip(".,;!") for x in parts[:-1]] + parts[-1:])
+            text = text[:g[0].start()] + f"*{joined}*" + text[g[-1].end():]
+    return text
 
 
 def action_nonconforming(text: str) -> bool:
@@ -367,7 +412,7 @@ def convert_turns(source: str, turns: list[dict], paren_log: list | None = None
     seen_user = False
     for m in turns:
         content, forms = normalize_actions(m["content"], paren_log)
-        transforms += [f"action_{f}_to_star" for f in forms]
+        transforms += [FORM_TRANSFORMS.get(f, f"action_{f}_to_star") for f in forms]
         if m["role"] == "user":
             seen_user = True
             out.append({"role": "user", "content": content})
@@ -421,6 +466,8 @@ def build(rows: dict[str, list[dict]], info_rows: list[dict], light_raw: dict[st
         recs, st = [], collections.Counter()
         reasons, forms, variants = collections.Counter(), collections.Counter(), collections.Counter()
         card_words, near_ratios, dropped, src_parens = [], [], [], []
+        review = {"flagged_turns": collections.Counter(), "cut_ids": [], "cut_dropped_ids": [],
+                  "protected_kept_ids": []}
         for k, r in enumerate(rows[src]):
             prov = r["provenance"]
             if src == "npc_v2":
@@ -454,10 +501,24 @@ def build(rows: dict[str, list[dict]], info_rows: list[dict], light_raw: dict[st
             card = card_v2.render_card(fields, variant)
             plog = []
             turns, t_actions, r_reasons = convert_turns(src, r["messages"][1:], plog)
-            if not any(m.get("loss") for m in turns):
+            flagged = [i for i, m in enumerate(turns) if action_nonconforming(m["content"])]
+            if flagged:
+                review["flagged_turns"].update(turns[i]["role"] for i in flagged)
+                if r["example_id"] in protected:
+                    review["protected_kept_ids"].append(r["example_id"])
+                    extra = extra + ["action_review"]
+                else:
+                    keep = flagged[0]
+                    while keep and turns[keep - 1]["role"] != "assistant":
+                        keep -= 1
+                    plog = []
+                    turns, t_actions, r_reasons = convert_turns(src, r["messages"][1:1 + keep], plog)
+                    review["cut_ids"].append(r["example_id"])
+                    extra = extra + ["cut_action_review"]
+            if not any(validate_v2.is_target(m) for m in turns):
                 if r["example_id"] in protected:
                     raise InputError(f"{r['example_id']} (anggota valid/test data-v1.0) tidak punya giliran target")
-                dropped.append(r["example_id"])
+                (review["cut_dropped_ids"] if flagged else dropped).append(r["example_id"])
                 continue
             transforms = ["card_v2"] + extra + (["summarized"] if summarized else []) \
                 + (["rules_extracted"] if fields.get("rules") else []) + _dedup(t_actions)
@@ -471,7 +532,7 @@ def build(rows: dict[str, list[dict]], info_rows: list[dict], light_raw: dict[st
             src_parens += [(r["example_id"], inner, act) for inner, act in plog]
             variants[variant] += 1
             reasons.update(r_reasons)
-            forms.update(f for f in t_actions if f.startswith("action_"))
+            forms.update(f for f in t_actions if f.startswith("action_") or f in FORM_TRANSFORMS.values())
             wc = card_v2.word_count(card)
             card_words.append(wc)
             st["cards_under_60"] += wc < CARD_WORDS[0]
@@ -483,7 +544,7 @@ def build(rows: dict[str, list[dict]], info_rows: list[dict], light_raw: dict[st
                 st["rules_total"] += len(fields["rules"])
                 with_rules.append((r["example_id"], fields["rules"]))
         a_turns = [m for rec in recs for m in rec["messages"] if m["role"] == "assistant"]
-        targets = [words(m["content"]) for m in a_turns if m["loss"]]
+        targets = [words(m["content"]) for m in a_turns if validate_v2.is_target(m)]
         entry = {"rows_in": len(rows[src]), "rows": len(recs),
                  "rows_dropped_no_target": len(dropped), "rows_dropped_no_target_ids": dropped,
                  "splits": dict(sorted(collections.Counter(x["split"] for x in recs).items())),
@@ -494,6 +555,18 @@ def build(rows: dict[str, list[dict]], info_rows: list[dict], light_raw: dict[st
                  "actions_converted_messages": dict(sorted(forms.items())),
                  "paren_standalone": {"converted": sum(x[2] for x in src_parens),
                                       "kept_as_speech": sum(not x[2] for x in src_parens)},
+                 "action_review": {"rule": "giliran user/assistant dengan > 1 aksi atau aksi > "
+                                           f"{ACTION_MAX_WORDS} kata setelah penekanan dilepas dan aksi "
+                                           "berdampingan digabung; dialog dipotong sebelum giliran itu, "
+                                           "anggota valid/test data-v1.0 dipertahankan",
+                                   "flagged_turns": {k: review["flagged_turns"][k] for k in ("user", "assistant")},
+                                   "rows_cut": len(review["cut_ids"]) - len(review["cut_dropped_ids"]),
+                                   "rows_cut_ids": [x for x in review["cut_ids"]
+                                                    if x not in set(review["cut_dropped_ids"])],
+                                   "rows_dropped_after_cut": len(review["cut_dropped_ids"]),
+                                   "rows_dropped_after_cut_ids": review["cut_dropped_ids"],
+                                   "protected_kept_for_review": len(review["protected_kept_ids"]),
+                                   "protected_kept_for_review_ids": review["protected_kept_ids"]},
                  "assistant_turns": len(a_turns), "loss_true_turns": len(targets),
                  "loss_false_turns": dict(sorted(reasons.items())),
                  "target_words": pdist(targets)}
@@ -544,7 +617,8 @@ def example_doc() -> dict:
                        "rules satu kalimat per butir.",
         "row_schema": {"fields": sorted(validate_v2.REQUIRED_FIELDS), "language": "en",
                        "assistant_message": {"role": "assistant", "content": "...", "loss": True},
-                       "loss": "wajib di setiap assistant; false = konteks, tidak ikut loss; dilarang di role lain"},
+                       "loss": "opsional di assistant, tanpa loss = true; false = konteks, tidak ikut loss; "
+                               "dilarang di role lain; sapaan pembuka NPC wajib loss:false eksplisit"},
         "validator": "data/scripts/validate_v2.py (kartu: card_v2.parse_card)",
     }
 
@@ -606,10 +680,11 @@ def load_raw() -> tuple[list[dict], dict[str, list[dict]]]:
     return info, light
 
 
-def stage_jsonl(path: Path, records: list[dict]) -> tuple[Path, str]:
+def stage_jsonl(path: Path, records: list[dict],
+                greeting_sources=validate_v2.GREETING_SOURCES) -> tuple[Path, str]:
     tmp = atomic.stage_text(path, "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records))
     written = validate_v2.read_jsonl(tmp)
-    bad = validate_v2.validate_rows(written) if written else [(0, ["empty"])]
+    bad = validate_v2.validate_rows(written, greeting_sources) if written else [(0, ["empty"])]
     if bad:
         first = "; ".join(f"baris {i}: {', '.join(e)}" for i, e in bad[:3])
         tmp.unlink(missing_ok=True)
