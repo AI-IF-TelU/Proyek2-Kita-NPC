@@ -18,6 +18,21 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 
 ## Riwayat
 
+### 2026-12-13 · ML-07 · Catatan serah terima untuk Yasser: menjalankan penilaian QA-07
+
+Saran dari sisi ML, belum diuji di laptop. Keputusan cara menjalankan tetap pada Yasser.
+
+- **Beban:** yang dinilai hanya kasus khusus, 100 kasus × 2 seed × 3 model = 600 penilaian. Baris held-out dilewati penilai.
+- **Laptop RTX 3050 4 GB:** bisa, tetapi lambat. `gemma2:9b` Q4 sekitar 5,4 GB, jadi sebagian model jalan di RAM/CPU (sebaiknya RAM 16 GB). Perkiraan kasar 1–3 jam. Kalau terlalu lambat, pakai Colab GPU T4.
+- **Versi:** Ollama 0.17.7 dan `gemma2:9b` sesuai digest manifest QA-05. Penilai menolak yang berbeda.
+- **Jalankan per model** (200 penilaian). Penilai tidak bisa melanjutkan dari tengah dan menolak berkas keluaran yang sudah ada. Unduh dulu folder `ml07-*` dari Drive, lalu dari root repo:
+
+```powershell
+python -B evaluation/qa05_score.py --manifest evaluation/qa05-manifest.json --predictions PATH/ml07-e0/predictions.jsonl --output PATH/ml07-e0-scores.jsonl
+```
+
+Ulangi untuk `ml07-e1` dan `ml07-e3v2`.
+
 ### 2026-12-13 · ML-07 · Batch E0/E1/E3-v2 selesai
 
 - **Run:** `colab_ml07.ipynb` di Colab L4, `torch 2.14.1+cu130`, `transformers 5.18.0`, bf16, manifest QA-05 `5c4f784b…`. Smoke judge lulus (E0 dev OK 38/40).
