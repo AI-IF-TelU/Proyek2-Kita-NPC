@@ -1,4 +1,4 @@
-"""Loader dialog-jsonl/1 dan tokenisasi dengan masking assistant untuk Qwen3-4B-Instruct-2507.
+"""Loader dialog-jsonl/1 & dialog-jsonl/2 dan tokenisasi dengan masking assistant untuk Qwen3-4B-Instruct-2507.
 
 Hanya memakai pustaka standar. Tokenizer disuntikkan sebagai fungsi `encode_fn(text) -> (ids, offsets)`,
 sehingga modul ini bisa diuji di laptop tanpa torch. Di mesin GPU, `encode_fn` berasal dari
@@ -7,9 +7,9 @@ sehingga modul ini bisa diuji di laptop tanpa torch. Di mesin GPU, `encode_fn` b
 Format render sama dengan `render_chat` di data/scripts/split.py (DATA-03), yaitu chat template Qwen
 tanpa tools dan tanpa generation prompt: '<|im_start|>{role}\\n{content}<|im_end|>\\n' per pesan.
 
-Aturan label (smoke ML-01; aturan final diputuskan di ML-02):
-- Token yang ikut loss: isi setiap pesan assistant + token '<|im_end|>' penutupnya.
-- Header '<|im_start|>role\\n', pesan system/user, dan '\\n' setelah '<|im_end|>' diberi label -100.
+Aturan label (ML-01/ML-05):
+- Token yang ikut loss: isi setiap pesan assistant target (`is_target`) + token '<|im_end|>' penutupnya.
+- Header '<|im_start|>role\\n', pesan system/user, assistant `loss: false`, dan '\\n' setelah '<|im_end|>' diberi -100.
 - Token yang melintasi batas target dan non-target tidak ikut loss dan dihitung di `boundary_tokens`.
 """
 from __future__ import annotations
@@ -20,7 +20,9 @@ from pathlib import Path
 from typing import Callable
 
 SCHEMA = "dialog-jsonl/1"
+SCHEMA_V2 = "dialog-jsonl/2"
 FIELDS = ("example_id", "source", "conversation_id", "split", "messages", "provenance")
+FIELDS_V2 = (*FIELDS, "language")
 ROLES = ("system", "user", "assistant")
 IM_START, IM_END = "<|im_start|>", "<|im_end|>"
 IGNORE = -100
@@ -29,25 +31,46 @@ EncodeFn = Callable[[str], tuple[list[int], list[tuple[int, int]]]]
 
 
 class DataError(ValueError):
-    """Baris atau berkas tidak sesuai skema dialog-jsonl/1."""
+    """Baris atau berkas tidak sesuai skema dialog-jsonl/1 atau dialog-jsonl/2."""
 
 
-def check_row(row: object, where: str = "") -> dict:
-    """Validasi struktur satu baris dialog-jsonl/1. Mengembalikan baris bila sah."""
-    if not isinstance(row, dict) or tuple(sorted(row)) != tuple(sorted(FIELDS)):
-        raise DataError(f"{where}: field harus tepat {FIELDS}")
+def is_target(msg: dict) -> bool:
+    """Pesan assistant ikut loss kecuali bila `loss: false` eksplisit."""
+    return msg["role"] == "assistant" and msg.get("loss", True) is not False
+
+
+def check_row(row: object, where: str = "", schema: str = SCHEMA) -> dict:
+    """Validasi struktur satu baris dialog-jsonl/1 atau dialog-jsonl/2. Mengembalikan baris bila sah."""
+    if schema == SCHEMA:
+        expected_fields = FIELDS
+    elif schema == SCHEMA_V2:
+        expected_fields = FIELDS_V2
+    else:
+        raise DataError(f"{where}: skema tidak dikenal {schema}")
+    if not isinstance(row, dict) or tuple(sorted(row)) != tuple(sorted(expected_fields)):
+        raise DataError(f"{where}: field harus tepat {expected_fields}")
     for k in ("example_id", "source", "conversation_id", "split"):
         if not isinstance(row[k], str) or not row[k]:
             raise DataError(f"{where}: {k} harus string tidak kosong")
+    if schema == SCHEMA_V2 and row["language"] != "en":
+        raise DataError(f"{where}: language harus 'en' untuk {SCHEMA_V2}")
     if not isinstance(row["provenance"], dict):
         raise DataError(f"{where}: provenance harus objek")
     msgs = row["messages"]
     if not isinstance(msgs, list) or len(msgs) < 2:
         raise DataError(f"{where}: messages minimal 2 pesan")
     for i, m in enumerate(msgs):
-        if (not isinstance(m, dict) or set(m) != {"role", "content"} or m["role"] not in ROLES
-                or not isinstance(m["content"], str) or not m["content"].strip()):
+        if not isinstance(m, dict) or m.get("role") not in ROLES or not isinstance(m.get("content"), str) \
+                or not m["content"].strip():
             raise DataError(f"{where}: pesan {i} harus {{role, content}} dengan isi tidak kosong")
+        if schema == SCHEMA or m["role"] != "assistant":
+            if set(m) != {"role", "content"}:
+                raise DataError(f"{where}: pesan {i} hanya boleh berisi {{role, content}}")
+        else:
+            if not set(m) <= {"role", "content", "loss"}:
+                raise DataError(f"{where}: pesan {i} memuat field tidak dikenal {sorted(set(m) - {'role', 'content', 'loss'})}")
+            if "loss" in m and type(m["loss"]) is not bool:
+                raise DataError(f"{where}: pesan {i} field loss harus boolean")
     roles = [m["role"] for m in msgs]
     if roles[0] != "system" or "system" in roles[1:]:
         raise DataError(f"{where}: hanya pesan pertama yang boleh system")
@@ -55,11 +78,13 @@ def check_row(row: object, where: str = "") -> dict:
         raise DataError(f"{where}: pesan terakhir harus assistant")
     if any(a == b for a, b in zip(roles[1:], roles[2:])):
         raise DataError(f"{where}: assistant/user harus bergantian")
+    if schema == SCHEMA_V2 and not any(is_target(m) for m in msgs):
+        raise DataError(f"{where}: baris tanpa target assistant loss:true")
     return row
 
 
-def load_jsonl(path: Path) -> list[dict]:
-    """Baca dan validasi berkas dialog-jsonl/1. `example_id` harus unik."""
+def load_jsonl(path: Path, schema: str = SCHEMA) -> list[dict]:
+    """Baca dan validasi berkas dialog-jsonl/1 atau dialog-jsonl/2. `example_id` harus unik."""
     rows, seen = [], set()
     with open(path, encoding="utf-8") as f:
         for n, line in enumerate(f, 1):
@@ -68,7 +93,7 @@ def load_jsonl(path: Path) -> list[dict]:
                 row = json.loads(line)
             except json.JSONDecodeError as e:
                 raise DataError(f"{where}: bukan JSON ({e})") from None
-            check_row(row, where)
+            check_row(row, where, schema=schema)
             if row["example_id"] in seen:
                 raise DataError(f"{where}: example_id ganda {row['example_id']}")
             seen.add(row["example_id"])
@@ -90,7 +115,7 @@ def segments(messages: list[dict]) -> list[tuple[str, bool]]:
     """Potongan teks hasil render beserta penanda target loss."""
     out = []
     for m in messages:
-        target = m["role"] == "assistant"
+        target = is_target(m)
         out += [(f"{IM_START}{m['role']}\n", False), (m["content"], target), (IM_END, target), ("\n", False)]
     return out
 

@@ -2,6 +2,48 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Darel.
 
+## 2026-12-12 · ML-05 · Dukungan data-v2.0, E1/E3-v2, probe QA-05, dan notebook Colab
+
+- **Anggota aktif dan peran:** Darel, ML Engineer (dikonfirmasi eksplisit di sesi sebelum perubahan).
+- **Agen atau alat yang digunakan:** Antigravity (Gemini 4 Neon).
+- **Tindakan AI yang benar-benar dilakukan:**
+  - Memeriksa `main` terbaru (`e80f9e0`, termasuk PR #23 `DATA-09`), checklist `ML-05`, dan skrip `training/scripts/` serta `evaluation/qa05_*`.
+  - Melakukan klarifikasi keputusan desain lewat `/grill-me` (gerbang v2 di Colab, probe 40 prompt QA-05 + gerbang penolakan checkpoint, default `light_max_rank=927` + flag pilot, dan alur Drive + `GITHUB_TOKEN` Colab).
+  - Memperbarui `chat_data.py`, `e3_common.py`, `ml02_plan.py`, dan `e3_train.py` sambil menjaga kompatibilitas E3 v1 (`e3.json`).
+  - Menulis `behavior_probe.py`, `training/configs/e1.json`, `training/configs/e3v2.json`, `training/colab_train.ipynb`, dan `training/tests/test_ml05.py`.
+  - Menjalankan `unittest` tanpa GPU dan membuat commit di branch baru `darel/ml-05-v2`.
+- **File repo yang diubah:**
+  - `training/scripts/chat_data.py`: tambah `SCHEMA_V2`, `is_target()`, validasi `language`/`loss`, dan masking per giliran.
+  - `training/scripts/behavior_probe.py`: muat 40 prompt dev set QA-05 (kartu varian 1), metrik panjang/Inggris/out-of-role/kata kunci aturan, gerbang `probe_passes`, dan helper `run_gpu_probe`.
+  - `training/scripts/e3_common.py`: konfigurasi & sumber dinamis (`E1`, `E3-v2`, `e3.json`), filter rank LIGHT, cek batas porsi 30%/15%, gerbang v2, dan seleksi checkpoint dengan gerbang probe.
+  - `training/scripts/ml02_plan.py`: dukungan v2, cek batas porsi, dan flag override `--light-max-rank`, `--max-steps`, `--lr`.
+  - `training/scripts/e3_train.py`: gerbang sesi v2, integrasi probe QA-05 per checkpoint, override pilot, dan metrik valid per sumber.
+  - `training/configs/e1.json`, `training/configs/e3v2.json`: konfigurasi terkunci v2 (`light_max_rank: 927`).
+  - `training/colab_train.ipynb`: notebook launcher Google Colab (Drive + `GITHUB_TOKEN` secret).
+  - `training/tests/test_ml05.py`: 13 tes CPU dengan fixture sintetis.
+- **Tes yang dijalankan dan hasil aktual:**
+  - `python -I -m unittest discover -s training/tests -v`: `Ran 69 tests in 0.365s` — `OK (skipped=1)` (`RealTokenizer` dilewati karena `QWEN_TOKENIZER_JSON` tidak diset).
+  - `python -O -I -m unittest discover -s training/tests`: `Ran 69 tests in 0.374s` — `OK (skipped=1)`.
+- **Commit kode terverifikasi:** `925d26523f7102e7834133f2361d275af3d2932a` (`feat(ml): tambah dukungan data-v2.0, E1/E3-v2, probe QA-05, dan notebook Colab (ML-05)`) di branch `darel/ml-05-v2`, author dan committer Darel, belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+Periksa dahulu project ini, karena DATA-09 sudah selesai saya bisa mulai mengerjakan ML-05. Lanjutkan dari main, dan kode untuk training buatkan dalam format jupyter notebook agar dapat dijalankan menggunakan kernel Colab.
+```
+
+Jawaban konfirmasi dan `/grill-me` Darel berurutan:
+
+```text
+(1) Modul Python di training/scripts/ (teruji unittest + jaga E3 v1) + notebook tipis Colab (training/colab_train.ipynb) yang memanggil skrip tersebut
+(2) Ya, saya Darel (ML Engineer), kerjakan ML-05 di branch baru dari main terbaru (e80f9e0)
+/grill-me
+(Q1) Pertahankan gerbang ketat untuk e3.json (v1); untuk v2 izinkan feasibility -> train (atau pilot) langsung dalam satu sesi Colab/PC tanpa butuh bukti ML-01 lama, sambil tetap mencatat env/GPU, SHA config, dan SHA data-v2.0
+(Q2) Jalankan semua 40 prompt dev QA-05 per checkpoint (greedy deterministik, batched agar cepat, max_new_tokens 160), dan langsung pasang gerbang tolak checkpoint di select_best (median kata < 0.5x median referensi valid atau rasio bahasa Inggris < 100%)
+(Q3) Pasang default light_max_rank=927 di e3v2.json (dengan cek keras batas <=30% giliran & <=30% token target) + sediakan flag CLI opsional --max-steps, --lr, dan --light-max-rank yang dicatat di konfigurasi efektif untuk pilot ML-06
+(Q4) Mount Google Drive: data-v2.0 dibaca dari folder Drive (mis. MyDrive/Kita-NPC/data-v2.0), output & checkpoint langsung ditulis ke Drive (MyDrive/Kita-NPC/runs/<run_id>), dan repo diambil via git clone/pull memakai Colab Secret GITHUB_TOKEN (atau path lokal di Drive)
+```
+
 ## 2026-12-06 · ML-01 · Smoke run QLoRA dan lingkungan GPU portabel
 
 - **Anggota aktif dan peran:** Darel, ML Engineer. Identitas dikonfirmasi Darel di sesi sebelum file diubah.
