@@ -9,7 +9,7 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | ML-03 | Siap ditinjau | Pelatihan E3 `run-20261208-170902` di riwayat, adapter terbaik langkah 508 · [PR #9](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/9) | Unggah adapter_best ke penyimpanan tim dan catat lokasinya. |
 | ML-04 | Siap ditinjau | Batch E0/E3 seed 42 lengkap: 1.076/1.076 keluaran, 0 kegagalan; rekonsiliasi [`ML-04-batch.json`](../../training/audit/ML-04-batch.json), lihat riwayat · [PR #11](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/11) di-merge ke `main` | Serah terima ke Yasser (QA-03): [`training/audit/ML-04/README.md`](../../training/audit/ML-04/README.md), tersedia di `main`. Menunggu konfirmasi bahwa paket dapat diaudit. |
 | ML-05 | Siap ditinjau | Dukungan `data-v2.0`, E1/E3-v2, masking per giliran, probe QA-05, dan notebook Colab [`colab_train.ipynb`](../../training/colab_train.ipynb) · [PR #24](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/24), [PR #25](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/25), [PR #26](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/26) di-merge ke `main` | Terverifikasi `unittest` 68/68 lulus (1 skipped: tokenizer lokal). |
-| ML-06 | Berjalan | E1 penuh `ml06-e1-run1` (NVIDIA L4, `bf16`, `lr 2e-4`, 166 langkah) lulus 11/11 cek (`valid NLL 1,7295` vs E0 `3,1475`, probe 40/40 EN, `0391d7a3…`) · skrip [`report_ml06.py`](../../training/scripts/report_ml06.py) & [`plot_ml06_curves.py`](../../training/scripts/plot_ml06_curves.py) (`c720b55`) | Menunggu eksekusi Colab: `ml06-pilot-e1-lr1e4` (150 langkah), `ml06-e3v2-run1` (`light_max_rank=927`), dan `ml06-finalize`, lalu penguncian QA-05 oleh Yasser. |
+| ML-06 | Siap ditinjau | Pilot E1 (`lr 2e-4` dipilih vs `1e-4`), E1 penuh langkah 166 (`valid NLL 1,7295`), E3-v2 penuh langkah 50 (`macro NLL 2,2995`; langkah 100–330 ditolak gerbang probe QA-05) · [`ML-06-laporan.md`](../../training/audit/ML-06-laporan.md), [`ML-06-pilot.json`](../../training/audit/ML-06-pilot.json), [`ML-06-E1-run.json`](../../training/audit/ML-06-E1-run.json), [`ML-06-E3v2-run.json`](../../training/audit/ML-06-E3v2-run.json), dan 4 kurva PNG di `training/audit/` | Adapter E1 (`0391d7a3…`) & E3-v2 (`d5b5af17…`) tersimpan di Drive `Kita-NPC/runs/`; ML-07 menunggu penguncian QA-05 (Yasser) dan unggahan 3 berkas test `data-v2.0` ke Drive (Dianne). |
 | ML-07 | Belum mulai | — | Menunggu ML-06 dan paket QA-05 terkunci. |
 | ML-08 | Belum mulai | — | Serah terima kandidat ke Debby setelah rekomendasi QA-07 (QA-04 dibatalkan, lihat [keputusan training ulang](../RETRAIN-V2.md)). Termasuk model merged 16-bit. |
 | ML-09 | Belum mulai | — | Bagian tutorial training. Draf boleh mulai sejak ML-05. |
@@ -17,6 +17,26 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-12 · ML-06 · Hasil lengkap pilot, E1, E3-v2, laporan, dan 4 kurva
+
+- **Pilot E1 (`status=go`, langkah 150):**
+  - `ml06-pilot-e1-lr1e4` (`lr 1e-4`): `macro_valid_nll 1,7828`, probe QA-05 `med=97,0w`, EN `40/40`, OOR `0/40`, rule keywords `17/20` (lulus).
+  - `ml06-e1-run1` (`lr 2e-4`): `macro_valid_nll 1,7321`, probe QA-05 `med=78,0w`, EN `40/40`, OOR `0/40`, rule keywords `17/20` (lulus).
+  - **Keputusan:** pilih `lr 2e-4` karena `macro_valid_nll` lebih rendah dan kedua kandidat lulus probe QA-05.
+- **E1 penuh (`ml06-e1-run1`, Google Colab NVIDIA L4, `bf16`, status `ok`, 11/11 cek):**
+  - 166/166 langkah, durasi `1.487,7 s`, puncak VRAM `18,27 GiB` reserved, token target aktual `npc_v2: 1.365.004` (0 deviasi).
+  - Valid NLL: E0 `3,1475` → terbaik langkah **166** `1,7295` (probe `med=47,5w`, EN `40/40`, OOR `0`, rule `17/20`, 0 checkpoint ditolak); cek reload E0/adapter lulus.
+  - `adapter_model.safetensors` SHA-256: `0391d7a3b95d5edbda2942c4a21bf60aaa533be008187d22f831eb46147c65c8` di Drive `Kita-NPC/runs/ml06-e1-run1/train/adapter_best/`.
+- **E3-v2 penuh (`ml06-e3v2-run1`, Google Colab NVIDIA L4, `bf16`, `lr 2e-4`, status `ok`, 11/11 cek):**
+  - Potongan `light_max_rank=927` (`926` baris LIGHT): porsi giliran LIGHT `29,99%` (`0,299909`), token LIGHT `12,95%` (`0,129509`), giliran `synthetic` `8,06%` (`0,08064`).
+  - 330/330 langkah, durasi `2.682,3 s`, puncak VRAM `15,71 GiB` reserved, token target aktual `npc_v2: 1.365.004`, `light: 214.818`, `synthetic: 78.892` (0 deviasi).
+  - Valid NLL: E0 `npc_v2=3,1475`, `light=5,0464`, `macro=4,0970` → terbaik langkah **50** (`npc_v2=1,8526`, `light=2,7464`, `macro=2,2995`, probe `med=25,5w`, EN `40/40`, OOR `0`, rule `17/20`).
+  - **Penolakan probe QA-05:** langkah **100, 150, 200, 250, 300, 330** ditolak gerbang probe (`median_words < 22,5` dan `english_rate < 1,0`), membuktikan gerbang probe mencegah penyusutan panjang respons maupun pergeseran bahasa.
+  - Cek reload E0/adapter lulus (`e0_valid` `macro=4,0970`, `adapter_valid` `macro=2,2979`).
+  - `adapter_model.safetensors` SHA-256: `d5b5af17ffcc8073fb0143b011655e46f2b09124c03cc3f14eb62ce6b1b98ad2` di Drive `Kita-NPC/runs/ml06-e3v2-run1/train/adapter_best/`.
+- **Artefak audit & kurva di repo (`training/audit/`):** [`ML-06-laporan.md`](../../training/audit/ML-06-laporan.md), [`ML-06-pilot.json`](../../training/audit/ML-06-pilot.json), [`ML-06-E1-run.json`](../../training/audit/ML-06-E1-run.json), [`ML-06-E3v2-run.json`](../../training/audit/ML-06-E3v2-run.json), serta 4 kurva PNG ([`ML-06-kurva-pilot.png`](../../training/audit/ML-06-kurva-pilot.png), [`ML-06-kurva-e1.png`](../../training/audit/ML-06-kurva-e1.png), [`ML-06-kurva-e3v2.png`](../../training/audit/ML-06-kurva-e3v2.png), [`ML-06-kurva-e3v1.png`](../../training/audit/ML-06-kurva-e3v1.png)).
+- **Langkah berikut:** buka PR ke `main`; masuk ML-07 setelah QA-05 terkunci (Yasser) dan 3 berkas test `data-v2.0` diunggah ke Drive (Dianne).
 
 ### 2026-12-12 · ML-06 · Hasil E1 penuh (`ml06-e1-run1`) dan skrip laporan/kurva
 
