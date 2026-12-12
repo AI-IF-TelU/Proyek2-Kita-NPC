@@ -486,6 +486,7 @@ def split_stats(rows: list[dict], tok: dict) -> dict:
                                           if k.startswith("loss_false_")},
             "loss_kept_heldout_rows": transforms["loss_kept_heldout"],
             "target_words": n2.pdist(words),
+            "target_words_histogram": word_histogram(words),
             "target_tokens": sum(x["n_target"] for x in t),
             "target_tokens_per_row": n2.pdist([x["n_target"] for x in t]),
             "boundary_tokens": sum(x["boundary"] for x in t),
@@ -495,6 +496,19 @@ def split_stats(rows: list[dict], tok: dict) -> dict:
             "rows_template_variant_fixed": transforms["template_variant_fixed"],
             "rows_summarized": transforms["summarized"],
             "rows_synthetic": sum(r["source"] == "synthetic" for r in rows)}
+
+
+WORD_BINS = (1, 6, 11, 16, 21, 26, 31, 41, 51, 61, 81, 101, 151)
+
+
+def word_histogram(values: list[int]) -> list[list]:
+    """[[rentang, jumlah], ...] giliran target per rentang kata, berurutan (untuk grafik DATA-09; angka saja).
+    Daftar, bukan dict, karena dump_json mengurutkan kunci dict."""
+    labels = [f"{lo}-{hi - 1}" for lo, hi in zip(WORD_BINS, WORD_BINS[1:])] + [f"{WORD_BINS[-1]}+"]
+    counts = [0] * len(labels)
+    for v in values:
+        counts[max(0, bisect.bisect_right(WORD_BINS, v) - 1)] += 1
+    return [[lab, c] for lab, c in zip(labels, counts)]
 
 
 def median_sorted(v: list[int]) -> float | int:

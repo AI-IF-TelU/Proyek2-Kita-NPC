@@ -376,6 +376,17 @@ class TestPortion(unittest.TestCase):
             S.portion_table([], final, tok)
 
 
+class TestHistogram(unittest.TestCase):
+    def test_bins_ordered_after_json_dump(self):
+        h = S.word_histogram([1, 5, 6, 150, 151, 900])
+        self.assertEqual(h[0], ["1-5", 2])
+        self.assertEqual(h[1], ["6-10", 1])
+        self.assertEqual(h[-2], ["101-150", 1])
+        self.assertEqual(h[-1], ["151+", 2])
+        again = json.loads(S.atomic.dump_json({"h": h}))["h"]  # dump_json mengurutkan kunci dict
+        self.assertEqual([lab for lab, _ in again], [lab for lab, _ in h])
+
+
 class TestPackV2(unittest.TestCase):
     def test_cut_at_last_target_and_check(self):
         r = row("light", "light:test:00000", "test", "lt", last_loss=False)
