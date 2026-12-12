@@ -7,11 +7,11 @@
   },
   "conversation_tokens": {
     "max": 570,
-    "median": 354.0,
+    "median": 354,
     "min": 270,
-    "n": 342,
-    "p10": 298,
-    "p90": 445
+    "n": 387,
+    "p10": 295,
+    "p90": 442
   },
   "devset": {
     "cards": 10,
@@ -19,18 +19,33 @@
     "sha256": "117b52eff45199beb8d5c6959d1967c0dda5dd85aa90f5f722a9e15587c2c162"
   },
   "filter": {
+    "action_repeat": {
+      "actions_removed": 79,
+      "cap": 5,
+      "dialogs_changed": 76,
+      "dropped_broken_sentence": [
+        131,
+        331,
+        338,
+        391,
+        467
+      ],
+      "dropped_too_short": [],
+      "key": "aksi NPC huruf kecil tanpa tanda baca; dihitung per dialog, urutan indeks",
+      "max_dialogs_per_action_after": 5
+    },
     "dropped_by_first_reason": {
       "action_nonconforming": 0,
       "bad_format": 100,
-      "k7_leak": 41,
+      "k7_leak": 43,
       "not_english": 0,
-      "out_of_character": 4,
-      "rule_not_kept": 2,
+      "out_of_character": 0,
+      "rule_not_kept": 0,
       "rule_violated": 1,
-      "turn_length": 22
+      "turn_length": 0
     },
-    "dropped_total": 170,
-    "filter_sha256": "75c2dd8327fad7574fa70960323128989f76609976c076eba2b72f7746f60848",
+    "dropped_total": 144,
+    "filter_sha256": "4f748ac671763d22d604d8ab8baa77e9863cf092f6d9d7ec1ac8c41f9d4a7e80",
     "order": [
       "bad_format",
       "not_english",
@@ -42,19 +57,19 @@
       "k7_leak"
     ],
     "passed_by_category": {
-      "break_character": 68,
-      "no_bait": 109,
-      "rule_bait": 213
+      "break_character": 77,
+      "no_bait": 120,
+      "rule_bait": 214
     },
     "reason_hits_all": {
       "action_nonconforming": 0,
       "bad_format": 100,
       "k7_leak": 43,
       "not_english": 0,
-      "out_of_character": 4,
-      "rule_not_kept": 2,
+      "out_of_character": 0,
+      "rule_not_kept": 0,
       "rule_violated": 1,
-      "turn_length": 22
+      "turn_length": 0
     },
     "thresholds": {
       "action_max_words": 15,
@@ -62,18 +77,13 @@
       "min_stopword_ratio": 0.25,
       "ooc_phrases": [
         "as an ai",
-        "i am an ai",
-        "i'm an ai",
-        "language model",
-        "language models",
-        "ai assistant",
-        "virtual assistant",
-        "chatbot",
-        "chatbots",
-        "openai",
-        "qwen",
-        "non player character"
+        "as a language model",
+        "as an artificial intelligence"
       ],
+      "turn_min_for": {
+        "npc": 8,
+        "player": 1
+      },
       "turn_words": [
         8,
         120
@@ -166,8 +176,8 @@
   "output": {
     "language": "en",
     "path": "data/processed_v2/synthetic_d08.jsonl",
-    "rows": 342,
-    "sha256": "d18be1c89fb058a1954c1f8819ab49b67399655a77bc0a937354b9572a6eb3fd",
+    "rows": 387,
+    "sha256": "64e807f46b1abbfab8c9bfd96bedba1d1fa9d66a2676576a740a873c7235e65c",
     "source": "synthetic",
     "split": "train"
   },
@@ -180,16 +190,16 @@
     "max_dialogs": 400,
     "min_dialogs_target": 300,
     "quotas": {
-      "break_character": 68,
-      "no_bait": 103,
-      "rule_bait": 171
+      "break_character": 77,
+      "no_bait": 116,
+      "rule_bait": 194
     },
     "rule": "T terbesar <= max_dialogs dengan kuota 50/20/30 tersedia dan giliran <= batas; per kategori diambil urutan indeks",
-    "selected": 342,
+    "selected": 387,
     "selected_by_category": {
-      "break_character": 68,
-      "no_bait": 103,
-      "rule_bait": 171
+      "break_character": 77,
+      "no_bait": 116,
+      "rule_bait": 194
     }
   },
   "share_cap_provisional": {
@@ -206,25 +216,25 @@
       "path": "data/audit/DATA-06-stats.json",
       "sha256": "24675162e2462a1356d1b5cfdc991305cdab2111b0de4407dfde8ca3fa0dfbc8"
     },
-    "synthetic_loss_true_turns": 1008,
-    "synthetic_share_tokens_est": 0.04232,
-    "synthetic_share_turns": 0.073868,
-    "synthetic_target_tokens_est": 33964,
+    "synthetic_loss_true_turns": 1150,
+    "synthetic_share_tokens_est": 0.047462,
+    "synthetic_share_turns": 0.083406,
+    "synthetic_target_tokens_est": 38296,
     "token_estimate_note": "*_est: token isi giliran loss:true saja, tanpa chat template dan tanpa mask training (sama dengan DATA-06). Porsi giliran pasti; porsi token final di DATA-09."
   },
   "target_words": {
     "max": 46,
     "median": 25.0,
-    "min": 11,
-    "n": 1008,
-    "p10": 19,
+    "min": 10,
+    "n": 1150,
+    "p10": 18,
     "p90": 33
   },
   "task": "DATA-08",
   "template_variant": {
-    "1": 127,
-    "2": 98,
-    "3": 117
+    "1": 138,
+    "2": 108,
+    "3": 141
   },
   "tokenizer": {
     "available": true,
@@ -236,7 +246,8 @@
     "tokenizer_json_sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
   },
   "transforms": {
-    "card_v2": 342,
-    "synthetic_generation": 342
+    "action_repeat_removed": 68,
+    "card_v2": 387,
+    "synthetic_generation": 387
   }
 }
