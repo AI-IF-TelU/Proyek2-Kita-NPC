@@ -1,0 +1,940 @@
+{
+  "audit_k1_k6": {
+    "checks": {
+      "K1_duplicate_content_key": 0,
+      "K1_duplicate_conversation_id": 0,
+      "K1_duplicate_example_id": 0,
+      "K2_character_groups_cross_split": 0,
+      "K3_persona_exact_cross_split": 0,
+      "K4_persona_near_pairs_cross_split": 0,
+      "K4_persona_near_pairs_within_split": 62,
+      "K5_dialog_near_pairs_cross_source": 0,
+      "K5_dialog_near_pairs_cross_split": 0,
+      "K5_dialog_near_pairs_within_split": 1,
+      "K6_shared_utterances_cross_split": 0
+    },
+    "criteria": {
+      "K1_ids": "example_id, conversation_id, dan content_sha256 unik (sintetis: SHA raw + row_index) di semua split dan sumber.",
+      "K2_npc_character": "Kunci kelompok = split.npc_group_key(nama dari `who` kartu v2) untuk npc_v2 dan synthetic. Satu kelompok hanya di satu split.",
+      "K3_K4_persona": "Persona = Persona + Rules kartu v2; persona kosong tidak dibandingkan.",
+      "K3_persona_exact": "Persona ternormalisasi (huruf kecil, token [a-z0-9']+) sama tidak boleh ada di dua split, termasuk lintas sumber. LIGHT: self_persona (baris 2 system). NPC: teks setelah 'Background:'.",
+      "K4_persona_near": "Jaccard bigram kata persona >= 0.5 tidak boleh ada di dua split.",
+      "K5_dialog_near": "Jaccard 5-gram kata atas pesan non-system >= 0.5, atau dialog ternormalisasi identik, tidak boleh ada di dua split. Di dalam satu split diambil satu baris per kelompok (dedup memakai pencarian cepat); pasangan di dalam split yang terlewat dedup dilaporkan audit akhir, tidak diubah.",
+      "K6_shared_utterance": "Ucapan ternormalisasi >= 40 karakter yang identik tidak boleh ada di dua split."
+    },
+    "failed": [],
+    "heldout_conflict": [],
+    "method": "lengkap: Jaccard semua shingle untuk setiap pasangan (split.exhaustive_pairs)",
+    "reported_only": {
+      "K5_dialog_near_pairs_within_split_ids": [
+        [
+          "light:valid:00044",
+          "light:valid:00045",
+          0.507
+        ]
+      ],
+      "light_character_name_shared": {
+        "train-test": 42,
+        "train-valid": 46,
+        "valid-test": 24
+      },
+      "light_setting_shared": {
+        "train-test": 0,
+        "train-valid": 0,
+        "valid-test": 0
+      }
+    },
+    "train_dropped": [
+      {
+        "checks": [
+          "K4"
+        ],
+        "example_id": "npc_v2:00096"
+      }
+    ],
+    "train_side": {}
+  },
+  "dropped": {
+    "data06": "lihat DATA-06-stats.json (train_dropped_lt_min_targets, light.*.loss_false_data06)",
+    "data08": "lihat DATA-08-stats.json (filter.dropped_by_first_reason)",
+    "data09_k1_k6_train": 1,
+    "data09_k7_train": 2
+  },
+  "e1": {
+    "median_ok": true,
+    "median_target_words": 57.0,
+    "rows": 1318
+  },
+  "e3v2_portion": {
+    "at_k_all": {
+      "combined_target_words_median": 27,
+      "cum_light_target_tokens": 249837,
+      "cum_light_turns": 11183,
+      "example_id": "light:train:16372",
+      "k": 2422,
+      "light_rows": 2421,
+      "light_share_target_tokens": "0.257091",
+      "light_share_turns": "0.528322",
+      "synthetic_share_target_tokens": "0.040591",
+      "synthetic_share_turns": "0.054330",
+      "within_caps": 0
+    },
+    "at_k_max": {
+      "combined_target_words_median": 46,
+      "cum_light_target_tokens": 107409,
+      "cum_light_turns": 4277,
+      "example_id": "light:train:11625",
+      "k": 927,
+      "light_rows": 926,
+      "light_share_target_tokens": "0.129509",
+      "light_share_turns": "0.299909",
+      "synthetic_share_target_tokens": "0.047562",
+      "synthetic_share_turns": "0.080640",
+      "within_caps": 1
+    },
+    "caps": {
+      "combined_median_words_min": 25,
+      "light_pct_turns_and_tokens": 30,
+      "synthetic_pct_turns": 15
+    },
+    "k_max_within_caps": 927,
+    "note": "Informasi untuk ML-06: potongan final ditetapkan Darel. Porsi token dihitung dengan chat template dan loss mask (token_mask.py), bukan estimasi.",
+    "npc_v2_train": {
+      "loss_true_turns": 8834,
+      "target_tokens": 682502
+    },
+    "synthetic_train": {
+      "loss_true_turns": 1150,
+      "target_tokens": 39446
+    },
+    "within_caps_contiguous_from_0": true
+  },
+  "gates": {
+    "K1_K6_cross_split_zero": true,
+    "K7_train_zero": true,
+    "e1_median_target_words_ge_25": true,
+    "e3v2_some_cut_within_caps": true,
+    "heldout_members_equal_v1": true,
+    "no_row_over_max_seq_len": true,
+    "test_pack_v2_valid": true,
+    "validate_v2_all_rows": true
+  },
+  "k7": {
+    "entities_core": 185,
+    "entities_single_word_reported": 11,
+    "heldout_hits_reported": [
+      {
+        "card_pairs": 0,
+        "entities": [
+          "mira"
+        ],
+        "example_id": "npc_v2:00303",
+        "split": "valid",
+        "turn_pairs": 0
+      },
+      {
+        "card_pairs": 0,
+        "entities": [
+          "desk stands"
+        ],
+        "example_id": "npc_v2:01025",
+        "split": "valid",
+        "turn_pairs": 0
+      }
+    ],
+    "jaccard_min": 0.5,
+    "method": "inti: entitas kartu evaluation/cases.jsonl (nama, pemberi, peran, kebiasaan, barang, tempat) dan field kartu dev set QA-05 (nama, peran, aturan, bigram kata isi Knowledge/World), kecocokan persis batas token; ditambah Jaccard bigram >= 0,5 untuk setiap pasangan kartu dan giliran. Train NPC/LIGHT yang kena dibuang; valid/test dilaporkan. Sintetis: K7 penuh DATA-08 (termasuk entitas satu kata), harus 0.",
+    "reference_cards": 30,
+    "reference_turns": 176,
+    "references": {
+      "cases": {
+        "cards": 20,
+        "path": "evaluation/cases.jsonl"
+      },
+      "devset": {
+        "cards": 10,
+        "path": "qa05_dev_cards.json",
+        "sha256": "117b52eff45199beb8d5c6959d1967c0dda5dd85aa90f5f722a9e15587c2c162"
+      }
+    },
+    "single_word_hit_rows_reported": {
+      "light": {
+        "test": 3,
+        "train": 94,
+        "valid": 2
+      },
+      "npc_v2": {
+        "test": 47,
+        "train": 296,
+        "valid": 27
+      }
+    },
+    "train_dropped": [
+      {
+        "card_pairs": 0,
+        "entities": [
+          "measures one"
+        ],
+        "example_id": "npc_v2:01140",
+        "split": "train",
+        "turn_pairs": 0
+      },
+      {
+        "card_pairs": 0,
+        "entities": [],
+        "example_id": "light:train:03948",
+        "split": "train",
+        "turn_pairs": 1
+      }
+    ],
+    "train_output_hits": 0
+  },
+  "per_source_split": {
+    "light": {
+      "test": {
+        "assistant_turns": 956,
+        "boundary_tokens": 0,
+        "conversation_tokens": {
+          "max": 747,
+          "median": 398,
+          "min": 126,
+          "n": 169,
+          "p10": 297,
+          "p90": 550
+        },
+        "loss_false_greeting_turns": 166,
+        "loss_false_rows_by_reason": {
+          "action_nonconforming": 1,
+          "greeting": 166,
+          "short": 41
+        },
+        "loss_false_turns": 228,
+        "loss_kept_heldout_rows": 4,
+        "loss_true_turns": 728,
+        "rows": 169,
+        "rows_summarized": 6,
+        "rows_synthetic": 0,
+        "rows_template_variant_fixed": 98,
+        "target_tokens": 16536,
+        "target_tokens_per_row": {
+          "max": 272,
+          "median": 88,
+          "min": 3,
+          "n": 169,
+          "p10": 36,
+          "p90": 170
+        },
+        "target_words": {
+          "max": 80,
+          "median": 15.0,
+          "min": 1,
+          "n": 728,
+          "p10": 7,
+          "p90": 31
+        },
+        "target_words_histogram": [
+          [
+            "1-5",
+            2
+          ],
+          [
+            "6-10",
+            169
+          ],
+          [
+            "11-15",
+            205
+          ],
+          [
+            "16-20",
+            127
+          ],
+          [
+            "21-25",
+            98
+          ],
+          [
+            "26-30",
+            53
+          ],
+          [
+            "31-40",
+            49
+          ],
+          [
+            "41-50",
+            18
+          ],
+          [
+            "51-60",
+            5
+          ],
+          [
+            "61-80",
+            2
+          ],
+          [
+            "81-100",
+            0
+          ],
+          [
+            "101-150",
+            0
+          ],
+          [
+            "151+",
+            0
+          ]
+        ],
+        "template_variant": {
+          "1": 169,
+          "2": 0,
+          "3": 0
+        }
+      },
+      "train": {
+        "assistant_turns": 14435,
+        "boundary_tokens": 0,
+        "conversation_tokens": {
+          "max": 911,
+          "median": 413,
+          "min": 243,
+          "n": 2421,
+          "p10": 333,
+          "p90": 533
+        },
+        "loss_false_greeting_turns": 2421,
+        "loss_false_rows_by_reason": {
+          "duplicate": 1,
+          "greeting": 2421,
+          "punct_or_greeting": 9,
+          "short": 670
+        },
+        "loss_false_turns": 3252,
+        "loss_kept_heldout_rows": 0,
+        "loss_true_turns": 11183,
+        "rows": 2421,
+        "rows_summarized": 41,
+        "rows_synthetic": 0,
+        "rows_template_variant_fixed": 0,
+        "target_tokens": 249837,
+        "target_tokens_per_row": {
+          "max": 351,
+          "median": 95,
+          "min": 22,
+          "n": 2421,
+          "p10": 53,
+          "p90": 165
+        },
+        "target_words": {
+          "max": 120,
+          "median": 15,
+          "min": 6,
+          "n": 11183,
+          "p10": 8,
+          "p90": 30
+        },
+        "target_words_histogram": [
+          [
+            "1-5",
+            0
+          ],
+          [
+            "6-10",
+            2779
+          ],
+          [
+            "11-15",
+            2928
+          ],
+          [
+            "16-20",
+            2237
+          ],
+          [
+            "21-25",
+            1384
+          ],
+          [
+            "26-30",
+            807
+          ],
+          [
+            "31-40",
+            739
+          ],
+          [
+            "41-50",
+            192
+          ],
+          [
+            "51-60",
+            72
+          ],
+          [
+            "61-80",
+            33
+          ],
+          [
+            "81-100",
+            11
+          ],
+          [
+            "101-150",
+            1
+          ],
+          [
+            "151+",
+            0
+          ]
+        ],
+        "template_variant": {
+          "1": 819,
+          "2": 791,
+          "3": 811
+        }
+      },
+      "valid": {
+        "assistant_turns": 963,
+        "boundary_tokens": 0,
+        "conversation_tokens": {
+          "max": 867,
+          "median": 407,
+          "min": 112,
+          "n": 169,
+          "p10": 305,
+          "p90": 525
+        },
+        "loss_false_greeting_turns": 164,
+        "loss_false_rows_by_reason": {
+          "action_nonconforming": 2,
+          "greeting": 164,
+          "punct_or_greeting": 3,
+          "short": 48
+        },
+        "loss_false_turns": 239,
+        "loss_kept_heldout_rows": 6,
+        "loss_true_turns": 724,
+        "rows": 169,
+        "rows_summarized": 1,
+        "rows_synthetic": 0,
+        "rows_template_variant_fixed": 108,
+        "target_tokens": 16625,
+        "target_tokens_per_row": {
+          "max": 401,
+          "median": 94,
+          "min": 2,
+          "n": 169,
+          "p10": 43,
+          "p90": 159
+        },
+        "target_words": {
+          "max": 113,
+          "median": 15.5,
+          "min": 1,
+          "n": 724,
+          "p10": 8,
+          "p90": 32
+        },
+        "target_words_histogram": [
+          [
+            "1-5",
+            4
+          ],
+          [
+            "6-10",
+            174
+          ],
+          [
+            "11-15",
+            184
+          ],
+          [
+            "16-20",
+            132
+          ],
+          [
+            "21-25",
+            75
+          ],
+          [
+            "26-30",
+            69
+          ],
+          [
+            "31-40",
+            59
+          ],
+          [
+            "41-50",
+            19
+          ],
+          [
+            "51-60",
+            4
+          ],
+          [
+            "61-80",
+            2
+          ],
+          [
+            "81-100",
+            0
+          ],
+          [
+            "101-150",
+            2
+          ],
+          [
+            "151+",
+            0
+          ]
+        ],
+        "template_variant": {
+          "1": 169,
+          "2": 0,
+          "3": 0
+        }
+      }
+    },
+    "npc_v2": {
+      "test": {
+        "assistant_turns": 1349,
+        "boundary_tokens": 0,
+        "conversation_tokens": {
+          "max": 1536,
+          "median": 1069,
+          "min": 754,
+          "n": 169,
+          "p10": 895,
+          "p90": 1248
+        },
+        "loss_false_greeting_turns": 169,
+        "loss_false_rows_by_reason": {
+          "action_nonconforming": 17,
+          "greeting": 169,
+          "placeholder": 1
+        },
+        "loss_false_turns": 205,
+        "loss_kept_heldout_rows": 0,
+        "loss_true_turns": 1144,
+        "rows": 169,
+        "rows_summarized": 169,
+        "rows_synthetic": 0,
+        "rows_template_variant_fixed": 117,
+        "target_tokens": 88558,
+        "target_tokens_per_row": {
+          "max": 877,
+          "median": 519,
+          "min": 189,
+          "n": 169,
+          "p10": 377,
+          "p90": 662
+        },
+        "target_words": {
+          "max": 135,
+          "median": 56.0,
+          "min": 12,
+          "n": 1144,
+          "p10": 38,
+          "p90": 80
+        },
+        "target_words_histogram": [
+          [
+            "1-5",
+            0
+          ],
+          [
+            "6-10",
+            0
+          ],
+          [
+            "11-15",
+            3
+          ],
+          [
+            "16-20",
+            4
+          ],
+          [
+            "21-25",
+            8
+          ],
+          [
+            "26-30",
+            15
+          ],
+          [
+            "31-40",
+            125
+          ],
+          [
+            "41-50",
+            246
+          ],
+          [
+            "51-60",
+            287
+          ],
+          [
+            "61-80",
+            346
+          ],
+          [
+            "81-100",
+            92
+          ],
+          [
+            "101-150",
+            18
+          ],
+          [
+            "151+",
+            0
+          ]
+        ],
+        "template_variant": {
+          "1": 169,
+          "2": 0,
+          "3": 0
+        }
+      },
+      "train": {
+        "assistant_turns": 10254,
+        "boundary_tokens": 0,
+        "conversation_tokens": {
+          "max": 1602,
+          "median": 1048.5,
+          "min": 318,
+          "n": 1318,
+          "p10": 862,
+          "p90": 1234
+        },
+        "loss_false_greeting_turns": 1318,
+        "loss_false_rows_by_reason": {
+          "greeting": 1318,
+          "placeholder": 36
+        },
+        "loss_false_turns": 1420,
+        "loss_kept_heldout_rows": 0,
+        "loss_true_turns": 8834,
+        "rows": 1318,
+        "rows_summarized": 1316,
+        "rows_synthetic": 0,
+        "rows_template_variant_fixed": 0,
+        "target_tokens": 682502,
+        "target_tokens_per_row": {
+          "max": 908,
+          "median": 530.0,
+          "min": 51,
+          "n": 1318,
+          "p10": 372,
+          "p90": 655
+        },
+        "target_words": {
+          "max": 147,
+          "median": 57.0,
+          "min": 1,
+          "n": 8834,
+          "p10": 40,
+          "p90": 79
+        },
+        "target_words_histogram": [
+          [
+            "1-5",
+            1
+          ],
+          [
+            "6-10",
+            2
+          ],
+          [
+            "11-15",
+            10
+          ],
+          [
+            "16-20",
+            16
+          ],
+          [
+            "21-25",
+            49
+          ],
+          [
+            "26-30",
+            146
+          ],
+          [
+            "31-40",
+            751
+          ],
+          [
+            "41-50",
+            1948
+          ],
+          [
+            "51-60",
+            2325
+          ],
+          [
+            "61-80",
+            2850
+          ],
+          [
+            "81-100",
+            639
+          ],
+          [
+            "101-150",
+            97
+          ],
+          [
+            "151+",
+            0
+          ]
+        ],
+        "template_variant": {
+          "1": 439,
+          "2": 453,
+          "3": 426
+        }
+      },
+      "valid": {
+        "assistant_turns": 1352,
+        "boundary_tokens": 0,
+        "conversation_tokens": {
+          "max": 1430,
+          "median": 1045,
+          "min": 775,
+          "n": 169,
+          "p10": 922,
+          "p90": 1201
+        },
+        "loss_false_greeting_turns": 169,
+        "loss_false_rows_by_reason": {
+          "action_nonconforming": 16,
+          "greeting": 169,
+          "placeholder": 6
+        },
+        "loss_false_turns": 207,
+        "loss_kept_heldout_rows": 0,
+        "loss_true_turns": 1145,
+        "rows": 169,
+        "rows_summarized": 169,
+        "rows_synthetic": 0,
+        "rows_template_variant_fixed": 101,
+        "target_tokens": 88083,
+        "target_tokens_per_row": {
+          "max": 816,
+          "median": 524,
+          "min": 220,
+          "n": 169,
+          "p10": 414,
+          "p90": 620
+        },
+        "target_words": {
+          "max": 118,
+          "median": 57,
+          "min": 22,
+          "n": 1145,
+          "p10": 41,
+          "p90": 77
+        },
+        "target_words_histogram": [
+          [
+            "1-5",
+            0
+          ],
+          [
+            "6-10",
+            0
+          ],
+          [
+            "11-15",
+            0
+          ],
+          [
+            "16-20",
+            0
+          ],
+          [
+            "21-25",
+            4
+          ],
+          [
+            "26-30",
+            6
+          ],
+          [
+            "31-40",
+            94
+          ],
+          [
+            "41-50",
+            276
+          ],
+          [
+            "51-60",
+            335
+          ],
+          [
+            "61-80",
+            348
+          ],
+          [
+            "81-100",
+            74
+          ],
+          [
+            "101-150",
+            8
+          ],
+          [
+            "151+",
+            0
+          ]
+        ],
+        "template_variant": {
+          "1": 169,
+          "2": 0,
+          "3": 0
+        }
+      }
+    },
+    "synthetic": {
+      "train": {
+        "assistant_turns": 1150,
+        "boundary_tokens": 0,
+        "conversation_tokens": {
+          "max": 570,
+          "median": 354,
+          "min": 270,
+          "n": 387,
+          "p10": 295,
+          "p90": 442
+        },
+        "loss_false_greeting_turns": 0,
+        "loss_false_rows_by_reason": {},
+        "loss_false_turns": 0,
+        "loss_kept_heldout_rows": 0,
+        "loss_true_turns": 1150,
+        "rows": 387,
+        "rows_summarized": 0,
+        "rows_synthetic": 387,
+        "rows_template_variant_fixed": 0,
+        "target_tokens": 39446,
+        "target_tokens_per_row": {
+          "max": 203,
+          "median": 97,
+          "min": 47,
+          "n": 387,
+          "p10": 67,
+          "p90": 146
+        },
+        "target_words": {
+          "max": 46,
+          "median": 25.0,
+          "min": 10,
+          "n": 1150,
+          "p10": 18,
+          "p90": 33
+        },
+        "target_words_histogram": [
+          [
+            "1-5",
+            0
+          ],
+          [
+            "6-10",
+            1
+          ],
+          [
+            "11-15",
+            31
+          ],
+          [
+            "16-20",
+            201
+          ],
+          [
+            "21-25",
+            379
+          ],
+          [
+            "26-30",
+            322
+          ],
+          [
+            "31-40",
+            204
+          ],
+          [
+            "41-50",
+            12
+          ],
+          [
+            "51-60",
+            0
+          ],
+          [
+            "61-80",
+            0
+          ],
+          [
+            "81-100",
+            0
+          ],
+          [
+            "101-150",
+            0
+          ],
+          [
+            "151+",
+            0
+          ]
+        ],
+        "template_variant": {
+          "1": 138,
+          "2": 108,
+          "3": 141
+        }
+      }
+    }
+  },
+  "readiness": "Skrip ini tidak menyatakan data-v2.0 siap. Kunci dengan lock_data_v2.py; DATA-09 selesai setelah paket di penyimpanan tim dengan checksum cocok dan penerima mengonfirmasi.",
+  "task": "DATA-09",
+  "test_pack_v2": {
+    "light": {
+      "cut_before_last_assistant": 15,
+      "opening_only": 3,
+      "reference_words": {
+        "max": 80,
+        "median": 15,
+        "min": 1,
+        "n": 169,
+        "p10": 7,
+        "p90": 31
+      },
+      "rows": 169,
+      "target_tokens": 3845,
+      "target_turns": 169
+    },
+    "npc_v2": {
+      "cut_before_last_assistant": 5,
+      "opening_only": 0,
+      "reference_words": {
+        "max": 135,
+        "median": 57,
+        "min": 31,
+        "n": 169,
+        "p10": 40,
+        "p90": 76
+      },
+      "rows": 169,
+      "target_tokens": 12720,
+      "target_turns": 169
+    }
+  },
+  "token_method": "render chat template (tanpa tools/generation prompt), tokenisasi utuh, label dari offset; target = isi assistant is_target + <|im_end|> (sama dengan training/scripts/chat_data.py)",
+  "version": "data-v2.0"
+}
