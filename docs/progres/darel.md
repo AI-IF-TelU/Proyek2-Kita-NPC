@@ -10,13 +10,21 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | ML-04 | Siap ditinjau | Batch E0/E3 seed 42 lengkap: 1.076/1.076 keluaran, 0 kegagalan; rekonsiliasi [`ML-04-batch.json`](../../training/audit/ML-04-batch.json), lihat riwayat · [PR #11](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/11) di-merge ke `main` | Serah terima ke Yasser (QA-03): [`training/audit/ML-04/README.md`](../../training/audit/ML-04/README.md), tersedia di `main`. Menunggu konfirmasi bahwa paket dapat diaudit. |
 | ML-05 | Siap ditinjau | Dukungan `data-v2.0`, E1/E3-v2, masking per giliran, probe QA-05, dan notebook Colab [`colab_train.ipynb`](../../training/colab_train.ipynb) · [PR #24](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/24), [PR #25](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/25), [PR #26](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/26) di-merge ke `main` | Terverifikasi `unittest` 68/68 lulus (1 skipped: tokenizer lokal). |
 | ML-06 | Siap ditinjau | Pilot E1 (`lr 2e-4` dipilih vs `1e-4`), E1 penuh langkah 166 (`valid NLL 1,7295`), E3-v2 penuh langkah 50 (`macro NLL 2,2995`; baru 0,30 epoch karena langkah 100–330 ditolak gerbang probe) · [`ML-06-laporan.md`](../../training/audit/ML-06-laporan.md), [`ML-06-pilot.json`](../../training/audit/ML-06-pilot.json), [`ML-06-E1-run.json`](../../training/audit/ML-06-E1-run.json), [`ML-06-E3v2-run.json`](../../training/audit/ML-06-E3v2-run.json), dan 4 kurva PNG di `training/audit/` | Adapter E1 (`0391d7a3…`) & E3-v2 (`d5b5af17…`) tersimpan di Drive `Kita-NPC/runs/`; ML-07 menunggu penguncian QA-05 (Yasser) dan unggahan 3 berkas test `data-v2.0` ke Drive (Dianne). |
-| ML-07 | Belum mulai | — | Menunggu ML-06 dan paket QA-05 terkunci. |
+| ML-07 | Dikerjakan | Notebook [`colab_ml07.ipynb`](../../training/colab_ml07.ipynb) dan [`ml07_package.py`](../../training/scripts/ml07_package.py) siap; batch GPU belum dijalankan | Menunggu `test_heldout_v2.jsonl` di Drive, lalu smoke dan batch di Colab L4. |
 | ML-08 | Belum mulai | — | Serah terima kandidat ke Debby setelah rekomendasi QA-07 (QA-04 dibatalkan, lihat [keputusan training ulang](../RETRAIN-V2.md)). Termasuk model merged 16-bit. |
 | ML-09 | Belum mulai | — | Bagian tutorial training. Draf boleh mulai sejak ML-05. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-13 · ML-07 · Notebook batch dan rekonsiliasi tiga model
+
+- **Masukan:** manifest QA-05 `qa-05-v1` (terkunci, [PR #31](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/31) di-merge) dan adapter ML-06 ([PR #29](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/29) di-merge).
+- **Hasil:** notebook Colab terpisah (cek held-out dan adapter, smoke dev tiga model, judge E0 dengan Ollama 0.17.7, batch 538 keluaran per model) dan rekonsiliasi 1.614 keluaran. Commit `4559616`.
+- **Tes tanpa GPU:** `unittest` training 80 lulus (3 skipped), evaluasi 14 lulus.
+- **Belum diuji:** notebook belum pernah dijalankan di Colab, termasuk pemasangan Ollama.
+- **Langkah berikut:** merge ke `main` (notebook mengambil kode dari `main`), jalankan di Colab, salin `ML-07-batch.json` ke `training/audit/`, lalu minta Yasser mengonfirmasi paket (QA-06).
 
 ### 2026-12-12 · ML-06 · Hasil lengkap pilot, E1, E3-v2, laporan, dan 4 kurva
 
