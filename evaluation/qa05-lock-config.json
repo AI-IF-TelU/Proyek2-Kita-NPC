@@ -20,5 +20,10 @@
       "max_category_drop": 0.1,
       "max_truncated_rate": 0.05
     }
+  },
+  "judge": {
+    "model": "gemma2:9b",
+    "digest": "ff02c3702f322b9e075e9568332d96c0a7028002f1a5a056e0a6784320a4db0b",
+    "ollama_version": "0.17.7"
   }
 }

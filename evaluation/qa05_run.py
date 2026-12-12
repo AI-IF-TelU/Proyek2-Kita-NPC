@@ -27,6 +27,9 @@ def load_batch(manifest_path, heldout_path, dev_path, data09_manifest_path=None)
     locked = manifest["heldout"]
     if not locked or manifest.get("status") != "locked":
         raise ValueError("Batch requires a locked DATA-09 manifest")
+    if manifest["version"] == expected["version"] and any(
+            locked.get(key) != value for key, value in expected["heldout"].items()):
+        raise ValueError("Held-out metadata differs from the QA-05 lock")
     if data09_manifest_path is None or digest(data09_manifest_path) != locked.get("data09_manifest_sha256"):
         raise ValueError("Missing or mismatched DATA-09 manifest checksum")
     data09 = json.loads(data09_manifest_path.read_text(encoding="utf-8"))["heldout"]

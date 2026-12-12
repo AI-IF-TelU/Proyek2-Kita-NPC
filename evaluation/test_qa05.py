@@ -193,3 +193,44 @@ class LockQA05(unittest.TestCase):
             heldout.write_bytes(b"tampered")
             with self.assertRaisesRegex(ValueError, "checksum mismatch"):
                 verify_handoff(folder, heldout, manifest, lock)
+
+
+class FinalLockQA05(unittest.TestCase):
+    def test_committed_manifest_matches_sources(self):
+        path = Path(__file__).with_name("qa05-manifest.json")
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        expected, _ = build()
+        self.assertEqual(manifest["status"], "locked")
+        for key, value in expected.items():
+            if key == "heldout":
+                for field, field_value in value.items():
+                    self.assertEqual(manifest[key][field], field_value)
+            elif key != "status":
+                self.assertEqual(manifest[key], value, key)
+
+    def test_runtime_judge_checks(self):
+        from unittest.mock import patch
+        from qa05_score import checked_judge
+
+        config = build()[0]["judge"]
+        version = {"version": config["ollama_version"]}
+        model = {"name": config["model"], "digest": config["digest"]}
+        tags = {"models": [model]}
+        with patch("qa05_score.ollama", return_value={"version": "wrong"}):
+            with self.assertRaisesRegex(ValueError, "version"):
+                checked_judge(config)
+        with patch("qa05_score.ollama", side_effect=[version, tags]):
+            with self.assertRaisesRegex(ValueError, "digest"):
+                checked_judge(dict(config, digest="0" * 64))
+        for ok in (True, False):
+            result = {"response": json.dumps({"english": True, "persona_ok": ok})}
+            with patch("qa05_score.ollama", side_effect=[version, tags, result]):
+                if ok:
+                    self.assertTrue(callable(checked_judge(config)))
+                else:
+                    with self.assertRaisesRegex(ValueError, "smoke"):
+                        checked_judge(config)
+
+
+if __name__ == "__main__":
+    unittest.main()
