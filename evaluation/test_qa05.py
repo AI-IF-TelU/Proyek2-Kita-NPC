@@ -35,7 +35,10 @@ class PrepareQA05(unittest.TestCase):
         for row in dev:
             self.assertEqual(row["language"], "en")
             self.assertEqual(card_v2.parse_card(row["messages"][0]["content"])[0], 1)
-        self.assertIsNone(manifest["heldout"])
+        self.assertEqual(manifest["status"], "awaiting-verification")
+        self.assertEqual(manifest["version"], "qa-05-v1")
+        self.assertEqual(manifest["heldout"]["by_source"], {"npc_v2": 169, "light": 169})
+        self.assertEqual(manifest["heldout"]["count"], 338)
 
 class ScoringQA05(unittest.TestCase):
     def test_normalization_synonyms_and_memory(self):
@@ -119,7 +122,7 @@ class RunnerQA05(unittest.TestCase):
                 heldout.write_text("".join(json.dumps(row) + "\n" for row in pack_rows), encoding="utf-8")
                 entry = dict(sha256=digest(heldout), count=len(pack_rows), by_source=coverage)
                 data09.write_text(json.dumps({"heldout": dict(**entry, ids_by_source=ids)}), encoding="utf-8")
-                manifest.update(version="qa-05-fixture",
+                manifest.update(version="qa-05-fixture", status="locked",
                                 heldout=dict(**entry, data09_manifest_sha256=digest(data09)))
                 lock.write_text(json.dumps(manifest), encoding="utf-8")
 
@@ -141,3 +144,52 @@ class RunnerQA05(unittest.TestCase):
             write_package([dict(rows[0], source="light"), *rows[1:]], coverage)
             with self.assertRaisesRegex(ValueError, "source coverage mismatch"):
                 load_batch(lock, heldout, None, data09)
+
+class LockQA05(unittest.TestCase):
+    def test_handoff_cross_checks_last_training_target(self):
+        from tempfile import TemporaryDirectory
+
+        from qa05_lock import verify_handoff
+        from run import digest
+        from test_pack_v2 import EXPECTED, build_rows, render
+
+        _, dev = build()
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            rows, artifacts = [], {}
+            for source, count in EXPECTED.items():
+                split_rows = [
+                    dict(example_id=f"{source}-{i:03}", source=source, split="test", language="en",
+                         messages=[*dev[0]["messages"],
+                                   dict(role="assistant", content="Accepted training target.", loss=True),
+                                   dict(role="user", content="Anything else?"),
+                                   dict(role="assistant", content="Excluded from training.", loss=False)])
+                    for i in range(count)
+                ]
+                rows.extend(split_rows)
+                name = f"{source}_test.jsonl"
+                path = folder / name
+                path.write_bytes(render(split_rows).encode())
+                artifacts[f"data/splits_v2/{name}"] = {"sha256": digest(path)}
+            heldout, manifest, lock = (folder / name for name in ("heldout.jsonl", "data09.json", "lock.json"))
+            packed = build_rows(rows)
+            self.assertTrue(all(row["reference"] == "Accepted training target." for row in packed))
+
+            def save():
+                heldout.write_bytes(render(packed).encode())
+                entry = dict(sha256=digest(heldout), schema="test-pack/2", count=len(packed),
+                             by_source=EXPECTED)
+                manifest.write_text(json.dumps({"heldout": entry}), encoding="utf-8")
+                artifacts["data/audit/DATA-09-manifest.json"] = {"sha256": digest(manifest)}
+                artifacts["data/packages/v2/test_heldout_v2.jsonl"] = {"sha256": digest(heldout)}
+                lock.write_text(json.dumps({"artifacts": artifacts}), encoding="utf-8")
+
+            save()
+            self.assertEqual(verify_handoff(folder, heldout, manifest, lock)["count"], 338)
+            packed[0]["reference"] = "Excluded from training."
+            save()
+            with self.assertRaisesRegex(ValueError, "split cross-check failed"):
+                verify_handoff(folder, heldout, manifest, lock)
+            heldout.write_bytes(b"tampered")
+            with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                verify_handoff(folder, heldout, manifest, lock)

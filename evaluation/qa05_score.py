@@ -1,5 +1,6 @@
 """Score QA-05 custom or development predictions using a local Ollama judge."""
 import argparse
+import hashlib
 import json
 import re
 import unicodedata
@@ -137,6 +138,14 @@ def main():
     args = parser.parse_args()
     if args.manifest:
         manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+        config = manifest.get("judge")
+        if (manifest.get("version") != "qa-05-v1" or manifest.get("status") != "locked" or not config
+                or config["model"] != args.judge
+                or config["digest"] != args.judge_digest.removeprefix("sha256:")
+                or config["scorer_sha256"] != hashlib.sha256(Path(__file__).read_bytes()).hexdigest()):
+            parser.error("Batch scorer and judge must match the QA-05 lock")
+        if config["ollama_version"] != ollama("/api/version")["version"]:
+            parser.error("Ollama version differs from the QA-05 lock")
         rows = manifest["cases"]
         if args.max_tokens != manifest["decoding"]["max_new_tokens"]:
             parser.error("--max-tokens must match the manifest")

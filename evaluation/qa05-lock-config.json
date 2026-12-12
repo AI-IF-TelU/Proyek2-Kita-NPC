@@ -1,0 +1,24 @@
+{
+  "version": "qa-05-v1",
+  "heldout": {
+    "count": 338,
+    "by_source": {
+      "light": 169,
+      "npc_v2": 169
+    },
+    "sha256": "4536724e75ac49bf30ca1c5abc30718a23d6292faa92846ac11098280992ec97",
+    "data09_manifest_sha256": "6b02547f701df5cfa80213c960e62129de9b890337c347fa2e08f3d722b5ddc4"
+  },
+  "criteria_date": "2026-12-12",
+  "criteria": {
+    "pilot": {
+      "min_ok_delta_vs_e0": 0,
+      "max_truncated_rate": 0.05
+    },
+    "batch": {
+      "min_ok_delta_vs_e0": 0,
+      "max_category_drop": 0.1,
+      "max_truncated_rate": 0.05
+    }
+  }
+}

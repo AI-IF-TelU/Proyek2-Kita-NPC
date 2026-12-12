@@ -46,6 +46,7 @@ def render_case(row):
 
 
 def build():
+    lock = json.loads((HERE / "qa05-lock-config.json").read_text(encoding="utf-8"))
     source = HERE / "cases.jsonl"
     cards = HERE / "qa05_dev_cards.json"
     rows = [json.loads(line) for line in source.read_text(encoding="utf-8").splitlines()]
@@ -66,9 +67,9 @@ def build():
                             messages=[dict(role="system", content=card), dict(role="user", content=prompt)]))
     if len(dev) != 40:
         raise ValueError("Expected 40 development prompts")
-    return dict(version="qa-05-draft", base=BASE, revision=REV, decoding=DECODE,
+    return dict(**lock, status="awaiting-verification", base=BASE, revision=REV, decoding=DECODE,
                 models=["E0", "E1", "E3-v2"], custom_seeds=[42, 43], heldout_seeds=[42],
-                heldout=None, source_sha256=digest(source), dev_source_sha256=digest(cards),
+                source_sha256=digest(source), dev_source_sha256=digest(cards),
                 rubric_sha256=digest(HERE / "rubrik.md"),
                 renderer_sha256=digest(HERE.parent / "data" / "scripts" / "card_v2.py"),
                 cases=cases), dev
