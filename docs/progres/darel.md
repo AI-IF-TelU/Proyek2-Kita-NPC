@@ -17,11 +17,18 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | DATA-11 | Siap ditinjau | [Skenario](../../data/scripts/behavior_spec.py), [pembuat jawaban](../../data/scripts/behavior_generate.py), [notebook](../../data/colab_data11.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | 1.148 data lolos, dikunci di [`data-v2.1.lock.json`](../../data/audit/data-v2.1.lock.json). Dipakai ML-11. |
 | ML-11 | Siap ditinjau | [Konfigurasi](../../training/configs/e4.json), [notebook](../../training/colab_ml11.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | E4 = langkah 121, lolos Gerbang B. [Laporan](../../training/audit/ML-11-E4-run.json), [kurva](../../training/audit/ML-11-kurva.png). |
 | ML-12 | Siap ditinjau | [Skrip](../../training/scripts/ml12_package.py), [notebook](../../training/colab_ml12.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | E4 lulus kriteria QA-05: 85,0% dibanding E0 82,0%. [Laporan](../../training/audit/ML-12-laporan.md), [data](../../training/audit/ML-12-evaluasi.json). |
-| ML-09 | Belum mulai | — | Bagian tutorial training. Draf boleh mulai sejak ML-05. |
+| ML-09 | Siap ditinjau | [Tutorial training](../tutorial/02-training.md) | Screenshot Colab belum ada. Menunggu penerimaan Yasser di QA-08. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-13 · ML-09 · Tutorial training
+
+- **Hasil:** [`docs/tutorial/02-training.md`](../tutorial/02-training.md) dengan tiga grafik. Isinya lingkungan, konfigurasi, perintah, pemilihan checkpoint, merge, studi kasus kegagalan, dan daftar error.
+- **Pemeriksaan:** angka utama dicocokkan dengan berkas audit, dan semua tautan mengarah ke berkas yang ada.
+- **Belum:** screenshot Colab, dan uji replikasi oleh anggota lain (QA-08).
+- **Koreksi ML-08:** panduan serah terima sebelumnya menulis default demo tetap E0. Sesuai RETRAIN-V3, E4 yang lulus menjadi default.
 
 ### 2026-12-13 · ML-08 · Paket final E0 + E4 jadi
 
