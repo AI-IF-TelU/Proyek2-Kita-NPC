@@ -11,7 +11,7 @@ Dari Darel untuk Debby. Dipakai di [DEP-01 dan DEP-02](../docs/tugas/debby.md).
 
 Lokasi: Drive tim, `Kita-NPC/paket-demo/`. Ukuran sekitar 16 GB per paket. Kalau paket sementara belum diunduh, langsung unduh paket final saja. Kalau sudah, `base-e0/` tidak perlu diunduh lagi karena semua SHA-256-nya sama. Salin folder itu ke folder paket final sebelum menjalankan `verify`, lalu unduh sisanya (sekitar 8 GB).
 
-Pada 200 respons yang sama, E4 mendapat 85,0% OK, E0 82,0%, dan E3-v2 65,5%. E4 menggantikan E3-v2 sebagai model fine-tuning di demo. Demo tetap menampilkannya berdampingan dengan E0. Model default tetap E0 sampai Yasser memberi rekomendasi baru.
+Pada 200 respons yang sama, E4 mendapat 85,0% OK, E0 82,0%, dan E3-v2 65,5%. E4 menggantikan E3-v2 sebagai model fine-tuning di demo. Sesuai [RETRAIN-V3](../docs/RETRAIN-V3.md), E4 yang lulus kriteria menjadi **model default** di demo. Demo tetap menampilkannya berdampingan dengan E0.
 
 ## Isi
 
