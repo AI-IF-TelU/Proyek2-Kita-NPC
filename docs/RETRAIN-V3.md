@@ -48,7 +48,7 @@ Jalur A sampai selesai kira-kira **1 hari**. Dengan Fase B kira-kira **2–3 har
 **ML-08 tahap sementara didahulukan.** Paket E0 + E3-v2 diserahkan ke Debby sebelum pekerjaan E4, supaya deployment dan tutorial (45% nilai di panduan proyek) tidak menunggu. E4 menggantikannya lewat paket final tanpa mengubah simulator.
 
 - [x] Merge PR #35, karena ML-12 memakai notebook penilaiannya.
-- [x] Jalankan `training/colab_ml08.ipynb` untuk paket sementara ([panduan serah terima](../training/ML-08-serah-terima.md)).
+- [x] Jalankan `training/notebooks/colab_ml08.ipynb` untuk paket sementara ([panduan serah terima](../training/ML-08-serah-terima.md)).
 - [x] Isi dua tanggal di atas.
 
 ## Fase A · Perbaikan tanpa training
@@ -91,7 +91,7 @@ Jalur A sampai selesai kira-kira **1 hari**. Dengan Fase B kira-kira **2–3 har
 
 Melemahkan adapter memindahkan model kembali mendekati E0. Tujuannya mencari titik yang masih memperbaiki gaya NPC tetapi tidak melupakan aturan. `lora_alpha` diubah pada salinan folder adapter, sehingga hasilnya langsung bisa dipakai runner dan ML-08.
 
-**Berkas:** buat `training/scripts/sweep_adapters.py`, `training/colab_ml10.ipynb`, `training/tests/test_ml10.py`.
+**Berkas:** buat `training/scripts/sweep_adapters.py`, `training/notebooks/colab_ml10.ipynb`, `training/tests/test_ml10.py`.
 
 **Antarmuka:**
 
@@ -142,7 +142,7 @@ E0 menjawab skenario buatan kita beberapa kali, lalu hanya jawaban yang lolos pe
 
 ### ML-11 · Training E4
 
-**Berkas:** ubah `training/scripts/e3_common.py` dan `training/scripts/e3_train.py`; buat `training/configs/e4.json`, `training/colab_ml11.ipynb`, `training/tests/test_ml11.py`.
+**Berkas:** ubah `training/scripts/e3_common.py` dan `training/scripts/e3_train.py`; buat `training/configs/e4.json`, `training/notebooks/colab_ml11.ipynb`, `training/tests/test_ml11.py`.
 
 **Perubahan kode:**
 
@@ -186,7 +186,7 @@ ML-12 tetap dijalankan satu kali untuk E4 itu. Data DATA-11 disaring dengan peme
 
 ## ML-12 · Evaluasi akhir E4
 
-**Berkas:** ubah `evaluation/qa05_run.py` (tambah pilihan `E4` di `--experiment` saja); buat `training/scripts/ml12_package.py`, `training/colab_ml12.ipynb`, `training/tests/test_ml12.py`. Judge dijalankan di notebook yang sama lewat `evaluation/qa05_score.py`, jadi notebook judge terpisah tidak dibuat.
+**Berkas:** ubah `evaluation/qa05_run.py` (tambah pilihan `E4` di `--experiment` saja); buat `training/scripts/ml12_package.py`, `training/notebooks/colab_ml12.ipynb`, `training/tests/test_ml12.py`. Judge dijalankan di notebook yang sama lewat `evaluation/qa05_score.py`, jadi notebook judge terpisah tidak dibuat.
 
 - [x] `ml12_package.py freeze` memilih E4 menurut Gerbang B dan mencatat SHA-256 di Drive `runs/E4.json` **sebelum** batch. Catatan yang sudah ada tidak pernah diganti. Salin ke progres.
 - [x] Jalankan batch E4 dengan `qa05-manifest.json` yang sama (538 keluaran). Keluaran dan skor E0 dari ML-07 dan QA-07 dipakai ulang, karena manifest dan seed-nya sama. Notebook berhenti bila dtype, torch, atau transformers berbeda dari `same_meta` di `ML-07-batch.json`. Nama GPU dicatat di laporan.

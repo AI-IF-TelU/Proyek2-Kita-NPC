@@ -44,7 +44,7 @@ Nama model yang dipakai di seluruh tutorial:
 
 ### Buka notebook
 
-1. Clone repo, lalu buka [`training/colab_ml11.ipynb`](../../training/colab_ml11.ipynb) di VS Code dengan ekstensi **Google Colab**. Notebook juga bisa diunggah ke [colab.research.google.com](https://colab.research.google.com).
+1. Clone repo, lalu buka [`training/notebooks/colab_ml11.ipynb`](../../training/notebooks/colab_ml11.ipynb) di VS Code dengan ekstensi **Google Colab**. Notebook juga bisa diunggah ke [colab.research.google.com](https://colab.research.google.com).
 
    ```powershell
    git clone https://github.com/AI-IF-TelU/Proyek2-Kita-NPC.git
@@ -206,7 +206,7 @@ Saat itu 2e-4 dipilih karena NLL-nya lebih rendah. Belakangan terbukti bahwa NLL
 
 ## 7. Gabungkan adapter
 
-Ollama membutuhkan satu model utuh, jadi adapter digabungkan dengan model asli 16-bit. Buka [`training/colab_ml08.ipynb`](../../training/colab_ml08.ipynb). T4 seharusnya cukup, karena tidak ada training.
+Ollama membutuhkan satu model utuh, jadi adapter digabungkan dengan model asli 16-bit. Buka [`training/notebooks/colab_ml08.ipynb`](../../training/notebooks/colab_ml08.ipynb). T4 seharusnya cukup, karena tidak ada training.
 
 Untuk adapter hasil latihanmu sendiri, ubah sel parameter:
 
