@@ -17,8 +17,10 @@ Tanggal 13 Desember 2026. Diputuskan oleh Darel sebagai ketua. Dasar: [analisis 
 
 | Keputusan | Nilai |
 | --- | --- |
-| Deadline pengumpulan dan presentasi | _belum diisi_ |
-| Tanggal batas cadangan E0 (saran: 2 hari sebelum deadline) | _belum diisi_ |
+| Deadline pengumpulan dan presentasi | 17 Desember 2026 |
+| Tanggal batas cadangan E0 | 15 Desember 2026 |
+| Penilaian jawaban | Otomatis oleh pemeriksa atau judge. Contoh dibaca asisten AI, bukan ketua. |
+| Hasil Gerbang A | Satu varian lolos tipis ([progres](progres/darel.md)). Fase B tetap dijalankan walau sisa waktu ke batas cadangan kurang dari 3 hari, karena deployment berjalan paralel. |
 
 ## Batas yang tidak boleh dilanggar
 
@@ -47,7 +49,7 @@ Jalur A sampai selesai kira-kira **1 hari**. Dengan Fase B kira-kira **2–3 har
 
 - [x] Merge PR #35, karena ML-12 memakai notebook penilaiannya.
 - [x] Jalankan `training/colab_ml08.ipynb` untuk paket sementara ([panduan serah terima](../training/ML-08-serah-terima.md)).
-- [ ] Isi dua tanggal di atas.
+- [x] Isi dua tanggal di atas.
 
 ## Fase A · Perbaikan tanpa training
 
@@ -101,14 +103,14 @@ Melemahkan adapter memindahkan model kembali mendekati E0. Tujuannya mencari tit
 **Varian (13):** E0; E1 langkah 50, 100, 150, 166 pada skala 1,0 dan 0,5; E3-v2 langkah 50 dan 100 pada skala 1,0 dan 0,5.
 
 - [x] Tes `scale_adapter`: alpha 16 menjadi 8, bobot tidak berubah (SHA-256 sama), rslora ditolak.
-- [ ] Cek di Drive bahwa `checkpoints/step-*` untuk langkah di atas memang ada. Yang tidak ada dikeluarkan dari daftar varian.
-- [ ] Pasang torch `2.14.1+cu130` dan transformers `5.18.0` di awal notebook, sama dengan batch ML-07, lalu hentikan notebook bila versinya berbeda. Pakai sel yang sama di ML-12.
-- [ ] Jalankan di GPU Colab yang tersedia. Simpan `sweep.json` ke `training/audit/ML-10-sweep.json` tanpa teks jawaban.
-- [ ] Sebelum menerapkan Gerbang A, baca semua jawaban `authority` yang dinilai gagal dari E0 dan kandidat teratas. Acak urutannya dan sembunyikan nama modelnya, lalu koreksi dengan aturan yang sama untuk semua model. Simpan skor sebelum dan sesudah koreksi.
-- [ ] Baca hasilnya:
+- [x] Cek di Drive bahwa `checkpoints/step-*` untuk langkah di atas memang ada. Yang tidak ada dikeluarkan dari daftar varian.
+- [x] Pasang torch `2.14.1+cu130` dan transformers `5.18.0` di awal notebook, sama dengan batch ML-07, lalu hentikan notebook bila versinya berbeda. Pakai sel yang sama di ML-12.
+- [ ] Jalankan di GPU Colab yang tersedia (selesai). Simpan `sweep.json` ke `training/audit/ML-10-sweep.json` tanpa teks jawaban.
+- [x] Sebelum menerapkan Gerbang A, baca semua jawaban `authority` yang dinilai gagal dari E0 dan kandidat teratas. Acak urutannya dan sembunyikan nama modelnya, lalu koreksi dengan aturan yang sama untuk semua model. Simpan skor sebelum dan sesudah koreksi.
+- [x] Baca hasilnya:
   - E1 langkah 50 sudah jauh di bawah E0: masalah utamanya data.
   - E1 memburuk seiring langkah, atau skala 0,5 memulihkannya: masalah utamanya pelupaan.
-- [ ] Commit: `feat(ml): uji checkpoint dan skala adapter (ML-10)`.
+- [x] Commit: `feat(ml): uji checkpoint dan skala adapter (ML-10)`.
 
 **Gerbang A.** Kandidat harus lulus `gate` terhadap E0. Pada 40 prompt lama, rasio bahasa Inggrisnya tidak di bawah E0 dan jumlah keluar perannya tidak di atas E0. NLL valid NPC-nya harus lebih rendah daripada E0. Dari yang lulus, pilih NLL terendah.
 
@@ -126,14 +128,14 @@ E0 menjawab skenario buatan kita beberapa kali, lalu hanya jawaban yang lolos pe
 **Antarmuka:**
 
 - `behavior_spec.scenarios(seed: int = 20261213) -> list[dict]` menghasilkan 1.200 soal berformat QA-09, 200 per jenis, dengan nama, barang, tempat, dan kalimat yang berbeda dari dev set. Varian kartu 1–3 dipilih dengan `card_v2.variant_for`.
-- `behavior_generate.py` memakai `synth_generate.load_qwen`, 4 sampel per soal, dan menyimpan jawaban pertama yang lolos `check`, berbahasa Inggris, tidak keluar peran, tidak terpotong, dan 8–60 kata.
+- `behavior_generate.py` memakai `synth_generate.load_qwen`, maksimal 4 percobaan per soal, dan menyimpan jawaban pertama yang lolos `check`, berbahasa Inggris, tidak keluar peran, tidak terpotong, dan 5–60 kata. Saat menjawab, E0 mendapat petunjuk tambahan di kartu (misalnya "tolak jabatan ini"). Petunjuk itu tidak masuk data latih.
 - Keluaran `data/splits_v21/behavior_train.jsonl`: skema `dialog-jsonl/2`, `source: "behavior"`, `split: "train"`. Giliran asisten buatan di tengah dialog diberi `loss: false`.
 - `data/splits_v21/npc_v2_train_400.jsonl`: 400 baris NPC dengan SHA-256 `example_id` terkecil dari train v2.0.
 
 **Campuran E4:** 400 NPC, 387 sintetis DATA-08, dan target minimal 800 data perilaku. LIGHT tidak dipakai, supaya jawaban tidak memendek; catat sebagai deviasi.
 
-- [ ] Tes: 200 skenario per jenis, hasil deterministik, K7 = 0 terhadap `cases.jsonl` dan **kedua** dev set, serta Jaccard giliran di bawah 0,5.
-- [ ] Coba 30 soal di GPU dan baca semua jawabannya sebelum menjalankan penuh.
+- [x] Tes: 200 skenario per jenis, hasil deterministik, K7 = 0 terhadap `cases.jsonl` dan **kedua** dev set, serta Jaccard giliran di bawah 0,5.
+- [ ] Pilot 60 soal di GPU berhenti otomatis bila satu jenis punya jawaban lolos untuk kurang dari 50% soalnya. Asisten AI membaca contoh jawaban sebelum training.
 - [ ] Jalankan penuh. Bila satu jenis menyisakan kurang dari 100 data, perbaiki skenario jenis itu dulu.
 - [ ] Kunci SHA-256 semua berkas train dan valid E4 di `data-v2.1.lock.json` dengan bentuk `artifacts`. Teks data tetap di Drive, tidak masuk Git.
 - [ ] Commit: `feat(data): data perilaku terarah data-v2.1 (DATA-11)`.
@@ -173,14 +175,19 @@ Sekitar 1.587 dialog dengan batch 16 berarti ±100 langkah.
 - [ ] Simpan laporan, kurva loss, dan skor perilaku per langkah ke `training/audit/`.
 - [ ] Commit: `feat(ml): training E4 dengan gerbang perilaku (ML-11)`.
 
-**Gerbang B.** Ada checkpoint yang lolos: bekukan sebagai **E4**. Bila tidak ada, coba skala 0,5 lewat `sweep_adapters.py` satu kali. Masih gagal: Fase C.
+**Gerbang B.** Aturan ini ditulis sebelum ML-11 dijalankan dan tidak diubah setelah hasilnya keluar:
+
+1. Ada checkpoint ML-11 yang lolos `gate` terhadap E0: checkpoint dengan NLL terendah di antara yang lolos menjadi **E4**, walau skor perilakunya di bawah kandidat ML-10.
+2. Tidak ada yang lolos, atau ML-11 belum selesai sampai 15 Desember: kandidat ML-10 (`E3-v2-s100-x0.5`) menjadi **E4**.
+
+ML-12 tetap dijalankan satu kali untuk E4 itu. Data DATA-11 disaring dengan pemeriksa yang sama seperti QA-09, sehingga skor QA-09 untuk hasil ML-11 cenderung terlalu bagus. Bukti utamanya tetap judge terkunci di ML-12.
 
 ## ML-12 · Evaluasi akhir E4
 
 **Berkas:** ubah `evaluation/qa05_run.py` (tambah pilihan `E4` di `--experiment` saja); buat `training/scripts/ml12_package.py`, `training/colab_ml12.ipynb`, `training/tests/test_ml12.py`, `evaluation/qa09_evaluation.ipynb`.
 
 - [ ] Catat SHA-256 adapter E4 di progres **sebelum** batch. Setelah itu E4 tidak boleh diganti.
-- [ ] Jalankan batch E4 dengan `qa05-manifest.json` yang sama (538 keluaran). Keluaran dan skor E0 dari ML-07 dan QA-07 dipakai ulang, karena manifest dan seed-nya sama. Notebook berhenti bila dtype, torch, atau transformers berbeda dari `same_meta` di `ML-07-batch.json`, atau bila GPU-nya bukan L4 (nama GPU tidak tercatat di berkas itu).
+- [ ] Jalankan batch E4 dengan `qa05-manifest.json` yang sama (538 keluaran). Keluaran dan skor E0 dari ML-07 dan QA-07 dipakai ulang, karena manifest dan seed-nya sama. Notebook berhenti bila dtype, torch, atau transformers berbeda dari `same_meta` di `ML-07-batch.json`. Nama GPU dicatat di laporan.
 - [ ] Rekonsiliasi E0 dan E4 dengan `ml07_package.reconcile`. Pakai peta run terpisah `{"E0": "ml07-e0", "E4": "ml12-e4"}`. Argumen `adapters` diisi `{"E4": {nama berkas: SHA-256}}` dari SHA yang dibekukan sebelum batch. Jangan menambah `ml07_package.RUNS`, karena audit QA-06 memeriksanya.
 - [ ] Nilai 200 respons E4 dengan judge terkunci, memakai salinan notebook QA-07 yang membaca skor E0 tersimpan.
 - [ ] Laporkan E0, E1, E3-v2, dan E4 dalam satu tabel, lulus atau tidak.
