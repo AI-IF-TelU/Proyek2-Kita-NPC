@@ -74,12 +74,12 @@ def main():
     inputs.add_argument("--heldout", type=Path)
     inputs.add_argument("--dev", type=Path)
     parser.add_argument("--data09-manifest", type=Path)
-    parser.add_argument("--experiment", required=True, choices=("E0", "E1", "E3-v2"))
+    parser.add_argument("--experiment", required=True, choices=("E0", "E1", "E3-v2", "E4"))
     parser.add_argument("--adapter", type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     if (args.experiment != "E0") != bool(args.adapter):
-        parser.error("E1 and E3-v2 require an adapter; E0 takes none")
+        parser.error("E1, E3-v2 and E4 require an adapter; E0 takes none")
     if bool(args.heldout) != bool(args.data09_manifest):
         parser.error("--heldout and --data09-manifest must be supplied together")
     manifest, jobs = load_batch(args.manifest, args.heldout, args.dev, args.data09_manifest)
