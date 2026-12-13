@@ -61,3 +61,32 @@ Manifest qa-05-v1 kini membawa checksum resmi DATA-09 dan ambang bertanggal. Sta
 ### 2026-12-13 - Penguncian judge QA-05
 
 Permintaan ringkas: pilih judge non-Qwen, kunci manifest dan siapkan perintah ML-07. AI membantu memisahkan verifikasi paket dari smoke server, mengunci gemma2:9b dan Ollama 0.17.7, serta menambahkan tes manifest dan pemeriksaan server. Verifikasi DATA-09 dan 14 tes lokal lulus. Inferensi GPU dan judge asli belum dijalankan.
+
+## 2026-12-13 - QA-06 - Audit paket ML-07
+
+- Anggota aktif: pemilik log, Evaluation & QA. Alat: Codex.
+- AI membuat pemeriksaan paket lokal dengan fungsi rekonsiliasi ML-07 dan validasi QA-05. Tidak mengubah data, prediksi, atau konfigurasi terkunci.
+- `evaluation/qa06_audit.py` memeriksa cakupan, metadata, checksum dan loss. `evaluation/QA-06.md` mencatat hasil, batas audit dan daftar rerun kosong. Progres dan log pribadi diperbarui.
+- Audit pada empat folder dan tiga berkas DATA-09 lulus 29/29 pemeriksaan untuk 1.614 keluaran. Tujuh simulasi dalam memori ditolak sesuai harapan (duplikat, seed, penyebut, sumber, status, adapter, hash). `python -B -m unittest discover -s evaluation` lulus 14/14.
+- Commit kode [275d37b](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/commit/275d37b75bcad988736a8e94251e80dfda8d0f99) pada branch `yasser/qa-06`.
+
+### Prompt asli tersanitasi
+
+```text
+saya sudah menyimpan keempat folder di download di dalam folder bernama ML07
+```
+
+## 2026-12-13 - QA-07 - Notebook penilaian otomatis
+
+- Anggota aktif: pemilik log, Evaluation & QA. Alat: Codex.
+- AI membuat `evaluation/qa07_evaluation.ipynb` untuk memeriksa input, menjalankan penilai QA-05 di runtime Colab, menyimpan checkpoint, membandingkan model dan membuat laporan. `evaluation/QA-07-metrics.csv` berisi agregat dari hasil asli ML-07. Progres dan log pribadi diperbarui.
+- Uji lokal membaca tiga run asli, memeriksa checksum dan menghitung metrik teks. Simulasi terpisah dengan 600 skor menguji pemulihan sesi, penolakan checkpoint rusak, McNemar, grafik dan laporan. Skor simulasi tidak dipakai sebagai hasil proyek. Tahap GPU kemudian berhasil di Colab T4.
+- Penilaian asli Gemma selesai 600/600. AI memeriksa ID, seed, 54 baris agregat, empat uji McNemar, sensitivitas pencocokan frasa dan checksum grafik. Audit QA-06 serta 14 tes evaluasi lulus.
+- `evaluation/QA-07.md` memuat keputusan dan batas analisis. Berkas QA-07-categories (CSV dan PNG), QA-07-mcnemar.csv dan QA-07-provenance.json menyimpan bukti agregat. Atribut Git lokal di evaluation menjaga PNG sebagai berkas biner.
+- Commit kode [40d5b07](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/commit/40d5b0700e9d94165133f75c3f979d148f4af765) di branch `yasser/qa-07`.
+
+### Prompt asli tersanitasi
+
+```text
+kalau begitu mulai kerjakan
+```
