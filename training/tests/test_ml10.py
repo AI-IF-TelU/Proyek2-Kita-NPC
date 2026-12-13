@@ -65,6 +65,16 @@ class Plan(unittest.TestCase):
             self.assertTrue(set(sw.ADAPTER_FILES) <= set(e["adapter_sha256"]))
 
 
+    def test_valid_tokens_must_match_ml06(self):
+        expected = sw.audit_doc("E1")["tokens"]["valid"]["npc_v2"]
+        self.assertEqual((expected["rows"], expected["target_tokens_total"]), (169, 88083))
+        example = {"n_tokens": 2, "n_target": 1, "boundary_tokens": 0, "truncated": False}
+        self.assertEqual(set(cd.summarize([example])), set(expected))
+        sw.check_valid_tokens(dict(expected))
+        with self.assertRaises(sw.SweepError):
+            sw.check_valid_tokens({**expected, "target_tokens_total": 1})
+
+
 class Report(Tmp):
     def write(self, *docs, review=None):
         (self.dir / "results").mkdir(exist_ok=True)
@@ -104,6 +114,7 @@ class Report(Tmp):
     def test_nll_must_match_ml06(self):
         good = sw.audit_eval("E1", 50)["npc_v2"]
         self.assertEqual(self.write(result("E0", 3.1), result("E1-s50-x1.0", good + 0.01))["candidate"], "E1-s50-x1.0")
+        self.assertAlmostEqual(self.write()["e0_nll_minus_ml06"], 3.1 - 3.1475, places=3)
         doc = self.write(result("E1-s50-x1.0", good + 0.2))
         self.assertEqual((doc["nll_reproduced"], doc["candidate"]), (False, None))
 

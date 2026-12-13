@@ -48,9 +48,19 @@ def variants() -> list[dict]:
         for model, (_, _, steps) in SOURCES.items() for step in steps for factor in FACTORS]
 
 
+def audit_doc(model: str) -> dict:
+    return json.loads((REPO / "training" / "audit" / SOURCES[model][1]).read_text(encoding="utf-8"))
+
+
 def audit_eval(model: str, step: int) -> dict:
-    doc = json.loads((REPO / "training" / "audit" / SOURCES[model][1]).read_text(encoding="utf-8"))
-    return next(e for e in doc["evals"] if e["step"] == step)
+    return next(e for e in audit_doc(model)["evals"] if e["step"] == step)
+
+
+def check_valid_tokens(summary: dict) -> None:
+    """Token data valid harus sama dengan ML-06, supaya NLL bisa dibandingkan."""
+    expected = audit_doc("E1")["tokens"]["valid"]["npc_v2"]
+    if summary != expected:
+        raise SweepError(f"token data valid berbeda dari ML-06: {summary} != {expected}")
 
 
 def checkpoint_dir(runs_dir: Path, model: str, step: int) -> Path:
@@ -134,6 +144,7 @@ def run(runs_dir: Path, data_root: Path, out: Path) -> None:
         tok(text, add_special_tokens=False, return_offsets_mapping=True))
     valid = [cd.encode(r["messages"], encode_fn, cfg["max_seq_len"])
              for r in ec.load_split(cfg, data_root, "valid")["npc_v2"]]
+    check_valid_tokens(cd.summarize(valid))
     active = None
     with tempfile.TemporaryDirectory() as tmp:
         for i, v in enumerate(todo, 1):
@@ -238,6 +249,7 @@ def report(out: Path) -> dict:
     ready = not pending and nll_ok
     return {"task": "ML-10", "runtime": json.loads((Path(out) / "runtime.json").read_text(encoding="utf-8")),
             "missing_variants": [v["name"] for v in variants() if v["name"] not in docs], "complete": complete,
+            "e0_nll_minus_ml06": round(docs["E0"]["valid_nll"] - audit_doc("E1")["e0_valid"]["npc_v2"], 4),
             "nll_minus_ml06": repro, "nll_reproduced": nll_ok,
             "review": {"judged": len(fixes), "corrected_to_ok": sum(fixes.values()), "pending": len(pending)},
             "variants": rows, "passing": passing if ready else None,
@@ -264,6 +276,7 @@ def print_table(doc: dict) -> None:
         why = "acuan" if n == "E0" else "LULUS" if not r["reject_reasons"] else "; ".join(r["reject_reasons"])
         print(f"{n:<18}{r['valid_nll']:>7.3f}{r['raw']['total']:>7.3f}{r['reviewed']['total']:>8.3f}  "
               + " ".join(f"{r['reviewed']['by_kind'][k]:>9.2f}" for k in bc.KINDS) + f"  {r['median_words']:>4.0f}  {why}")
+    print(f"Selisih NLL dengan ML-06: E0 {doc['e0_nll_minus_ml06']} | {doc['nll_minus_ml06']}")
     print(f"Status: {doc['status']} | tinjauan tersisa {doc['review']['pending']} | kandidat {doc['candidate'] or '-'}")
 
 
