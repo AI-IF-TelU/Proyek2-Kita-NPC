@@ -9,9 +9,9 @@ Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau meng
 - **Tindakan AI yang benar-benar dilakukan:** menulis skrip pembekuan dan laporan, tes, dan notebook; menambah pilihan `E4` di runner QA-05; membuat commit.
 - **File repo yang diubah:**
   - `evaluation/qa05_run.py`: `--experiment` menerima `E4`. Berkas yang terkunci hash QA-05 tidak diubah.
-  - `training/scripts/ml12_package.py`, `training/tests/test_ml12.py`, `training/colab_ml12.ipynb`.
-- **Tes dan hasil aktual:** training 131 tes (128 lulus, 3 skipped), 9 di antaranya baru. Tes QA-05 dan runner lulus. Sel batch notebook dicoba dengan tujuh keadaan tiruan. Batch dan judge di GPU belum dijalankan.
-- **Commit kode:** `2f3fbff` (`feat(qa): alat evaluasi akhir E4 (ML-12)`). Belum di-push.
+  - `training/scripts/ml12_package.py`, `training/tests/test_ml12.py`, `training/colab_ml12.ipynb`, `training/colab_ml11.ipynb`.
+- **Tes dan hasil aktual:** training 133 tes (130 lulus, 3 skipped), 11 di antaranya baru. Tes QA-05 dan runner lulus. Sel batch notebook dicoba dengan tujuh keadaan tiruan. Batch dan judge di GPU belum dijalankan.
+- **Commit kode:** `2f3fbff` (`feat(qa): alat evaluasi akhir E4 (ML-12)`) dan `322a863` (perbaikan setelah tinjauan). Belum di-push.
 
 ### Prompt asli tersanitasi
 
