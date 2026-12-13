@@ -188,12 +188,12 @@ ML-12 tetap dijalankan satu kali untuk E4 itu. Data DATA-11 disaring dengan peme
 
 **Berkas:** ubah `evaluation/qa05_run.py` (tambah pilihan `E4` di `--experiment` saja); buat `training/scripts/ml12_package.py`, `training/colab_ml12.ipynb`, `training/tests/test_ml12.py`. Judge dijalankan di notebook yang sama lewat `evaluation/qa05_score.py`, jadi notebook judge terpisah tidak dibuat.
 
-- [ ] `ml12_package.py freeze` memilih E4 menurut Gerbang B dan mencatat SHA-256 di Drive `runs/E4.json` **sebelum** batch. Catatan yang sudah ada tidak pernah diganti. Salin ke progres.
-- [ ] Jalankan batch E4 dengan `qa05-manifest.json` yang sama (538 keluaran). Keluaran dan skor E0 dari ML-07 dan QA-07 dipakai ulang, karena manifest dan seed-nya sama. Notebook berhenti bila dtype, torch, atau transformers berbeda dari `same_meta` di `ML-07-batch.json`. Nama GPU dicatat di laporan.
-- [ ] Rekonsiliasi E0 dan E4 dengan `ml07_package.reconcile`. Pakai peta run terpisah `{"E0": "ml07-e0", "E4": "ml12-e4"}`. Argumen `adapters` diisi `{"E4": {nama berkas: SHA-256}}` dari SHA yang dibekukan sebelum batch. Jangan menambah `ml07_package.RUNS`, karena audit QA-06 memeriksanya.
-- [ ] Nilai 200 respons E4 dengan judge terkunci. Rasio OK E0 dibaca dari `QA-07-categories.csv`.
-- [ ] Laporkan E0, E1, E3-v2, dan E4 dalam satu tabel, lulus atau tidak.
-- [ ] Commit: `feat(qa): evaluasi akhir E4 (ML-12)`.
+- [x] `ml12_package.py freeze` memilih E4 menurut Gerbang B dan mencatat SHA-256 di Drive `runs/E4.json` **sebelum** batch. Catatan yang sudah ada tidak pernah diganti. Salin ke progres.
+- [x] Jalankan batch E4 dengan `qa05-manifest.json` yang sama (538 keluaran). Keluaran dan skor E0 dari ML-07 dan QA-07 dipakai ulang, karena manifest dan seed-nya sama. Notebook berhenti bila dtype, torch, atau transformers berbeda dari `same_meta` di `ML-07-batch.json`. Nama GPU dicatat di laporan.
+- [x] Rekonsiliasi E0 dan E4 dengan `ml07_package.reconcile`. Pakai peta run terpisah `{"E0": "ml07-e0", "E4": "ml12-e4"}`. Argumen `adapters` diisi `{"E4": {nama berkas: SHA-256}}` dari SHA yang dibekukan sebelum batch. Jangan menambah `ml07_package.RUNS`, karena audit QA-06 memeriksanya.
+- [x] Nilai 200 respons E4 dengan judge terkunci. Rasio OK E0 dibaca dari `QA-07-categories.csv`.
+- [x] Laporkan E0, E1, E3-v2, dan E4 dalam satu tabel, lulus atau tidak.
+- [x] Commit: `feat(qa): evaluasi akhir E4 (ML-12)`.
 
 **Keputusan:** lulus semua kriteria berarti E4 jadi model default di demo. Tidak lulus berarti Fase C, dan E4 tampil sebagai pembanding bila lebih baik daripada E3-v2. Batch tidak diulang dengan kandidat lain.
 

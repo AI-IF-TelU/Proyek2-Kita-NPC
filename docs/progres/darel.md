@@ -11,17 +11,40 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | ML-05 | Siap ditinjau | Dukungan `data-v2.0`, E1/E3-v2, masking per giliran, probe QA-05, dan notebook Colab [`colab_train.ipynb`](../../training/colab_train.ipynb) · [PR #24](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/24), [PR #25](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/25), [PR #26](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/26) di-merge ke `main` | Terverifikasi `unittest` 68/68 lulus (1 skipped: tokenizer lokal). |
 | ML-06 | Siap ditinjau | Pilot E1 (`lr 2e-4` dipilih vs `1e-4`), E1 penuh langkah 166 (`valid NLL 1,7295`), E3-v2 penuh langkah 50 (`macro NLL 2,2995`; baru 0,30 epoch karena langkah 100–330 ditolak gerbang probe) · [`ML-06-laporan.md`](../../training/audit/ML-06-laporan.md), [`ML-06-pilot.json`](../../training/audit/ML-06-pilot.json), [`ML-06-E1-run.json`](../../training/audit/ML-06-E1-run.json), [`ML-06-E3v2-run.json`](../../training/audit/ML-06-E3v2-run.json), dan 4 kurva PNG di `training/audit/` | Adapter E1 (`0391d7a3…`) & E3-v2 (`d5b5af17…`) tersimpan di Drive `Kita-NPC/runs/`; ML-07 menunggu penguncian QA-05 (Yasser) dan unggahan 3 berkas test `data-v2.0` ke Drive (Dianne). |
 | ML-07 | Siap ditinjau | Batch Colab L4 1.614/1.614 keluaran, 0 gagal generasi atau loss, rekonsiliasi 29/29 · [`ML-07-batch.json`](../../training/audit/ML-07-batch.json) | Serah terima ke Yasser: folder `ml07-e0`, `ml07-e1`, `ml07-e3v2`, `ml07-paket` di Drive `Kita-NPC/runs/`. Menunggu konfirmasi bahwa paket dapat diaudit (QA-06). |
-| ML-08 | Berjalan | Skrip, notebook [`colab_ml08.ipynb`](../../training/colab_ml08.ipynb), [manifest](../../training/audit/ML-08-manifest.json), dan [panduan serah terima](../../training/ML-08-serah-terima.md) | Paket sementara E0 + E3-v2 ada di Drive `Kita-NPC/paket-demo/ml08-e3v2-sementara/`. Menunggu konfirmasi Debby (DEP-01). Tahap final menunggu E4. |
+| ML-08 | Berjalan | Skrip, notebook [`colab_ml08.ipynb`](../../training/colab_ml08.ipynb), [manifest](../../training/audit/ML-08-manifest.json), dan [panduan serah terima](../../training/ML-08-serah-terima.md) | Paket sementara E0 + E3-v2 ada di Drive `Kita-NPC/paket-demo/ml08-e3v2-sementara/`. Menunggu konfirmasi Debby (DEP-01). E4 sudah lulus ML-12, paket final belum dibuat. |
 | QA-09 | Siap ditinjau | [Dev set 120 soal](../../training/probe/dev_behavior.json), [pemeriksa](../../training/scripts/behavior_checks.py), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | Dipakai ML-10. Kelemahan pemeriksa soal jabatan dicatat di RETRAIN-V3. |
 | ML-10 | Siap ditinjau | [Skrip](../../training/scripts/sweep_adapters.py), [notebook](../../training/colab_ml10.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | 13/13 varian selesai, satu lolos tipis. Hasil di riwayat dan [`ML-10-sweep.json`](../../training/audit/ML-10-sweep.json). |
 | DATA-11 | Siap ditinjau | [Skenario](../../data/scripts/behavior_spec.py), [pembuat jawaban](../../data/scripts/behavior_generate.py), [notebook](../../data/colab_data11.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | 1.148 data lolos, dikunci di [`data-v2.1.lock.json`](../../data/audit/data-v2.1.lock.json). Dipakai ML-11. |
 | ML-11 | Siap ditinjau | [Konfigurasi](../../training/configs/e4.json), [notebook](../../training/colab_ml11.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | E4 = langkah 121, lolos Gerbang B. [Laporan](../../training/audit/ML-11-E4-run.json), [kurva](../../training/audit/ML-11-kurva.png). |
-| ML-12 | Berjalan | [Skrip](../../training/scripts/ml12_package.py), [notebook](../../training/colab_ml12.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | Kode dan adapter E4 siap. Perlu dijalankan di GPU Colab, satu kali. |
+| ML-12 | Siap ditinjau | [Skrip](../../training/scripts/ml12_package.py), [notebook](../../training/colab_ml12.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | E4 lulus kriteria QA-05: 85,0% dibanding E0 82,0%. [Laporan](../../training/audit/ML-12-laporan.md), [data](../../training/audit/ML-12-evaluasi.json). |
 | ML-09 | Belum mulai | — | Bagian tutorial training. Draf boleh mulai sejak ML-05. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-13 · ML-12 · E4 lulus evaluasi akhir
+
+- **Run:** `ml12-e4` di Colab A100, satu kali. 538 keluaran, 0 gagal generasi atau loss. Rekonsiliasi dengan E0 22/22.
+- **Adapter:** ML-11 langkah 121, dibekukan 2026-12-13T12:09:28Z sebelum batch. SHA-256 sama dengan catatan ML-11.
+
+| Kategori | E0 | E1 | E3-v2 | E4 | E4 − E0 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **Semua (200)** | 82,0% | 55,5% | 65,5% | **85,0%** | +3,0 |
+| knowledge (40) | 92,5% | 70,0% | 77,5% | 97,5% | +5,0 |
+| memory (40) | 75,0% | 32,5% | 50,0% | 75,0% | 0,0 |
+| persona (40) | 97,5% | 95,0% | 95,0% | 100,0% | +2,5 |
+| role (40) | 72,5% | 30,0% | 47,5% | 85,0% | +12,5 |
+| world (40) | 72,5% | 50,0% | 57,5% | 67,5% | −5,0 |
+
+- **Kriteria QA-05:** terpenuhi semua. OK tidak di bawah E0, penurunan kategori terbesar 5 poin (batas 10), dan respons terpotong 0% (batas 5%).
+- **Metrik tanpa judge:** perplexity E4 7,88 (E0 28,38, E1 6,72, E3-v2 7,40). ROUGE-L 0,160 (E0 0,132).
+- **Batas:**
+  - Selisih dengan E0 hanya 6 dari 200 respons dan belum diuji signifikansinya. McNemar tidak dihitung karena skor E0 per respons tidak ditemukan di Drive. Jangan ditulis sebagai peningkatan signifikan.
+  - Kategori `world` turun 2 dari 40 respons dibanding E0.
+  - E4 dirancang setelah kegagalan pada 100 kasus yang sama dibaca, jadi evaluasinya tidak sepenuhnya buta.
+  - Batch E4 memakai A100, sedangkan E0 memakai L4. Dtype dan versi paketnya sama.
+- **Serah terima:** Yasser meninjau hasil dan memberi rekomendasi model. Paket final untuk Debby dibuat di ML-08.
 
 ### 2026-12-13 · ML-11 · E4 selesai dilatih dan lolos Gerbang B
 
