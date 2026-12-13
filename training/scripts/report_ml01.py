@@ -103,7 +103,7 @@ def entry(run_id: str, a, b, cmp, receipt, lock: str | None, ok: bool, problems:
     lines.append(f"- **Bukti lengkap:** `training/runs/{run_id}/` di mesin GPU (diabaikan Git).")
     lines.append("- **Langkah berikut:** " + ("buka PR `darel/ml-01-gpu` untuk ditinjau, lalu ML-02."
                                              if ok else "perbaiki masalah di atas (bila OOM, ulangi dengan "
-                                             "konfigurasi lebih ringan) lalu jalankan ulang gpu_run.ps1."))
+                                             "konfigurasi lebih ringan) lalu jalankan ulang."))
     return "\n".join(lines) + "\n"
 
 

@@ -17,3 +17,5 @@ processed_v2/
 synth_raw/
 # Split v2 berisi teks data (DATA-09).
 splits_v2/
+# Split v2.1 berisi teks data latih E4 (DATA-11).
+splits_v21/

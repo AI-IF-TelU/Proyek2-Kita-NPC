@@ -23,7 +23,7 @@ from test_ml01 import char_encode  # noqa: E402
 
 E1_CONFIG = TRAINING / "configs" / "e1.json"
 E3V2_CONFIG = TRAINING / "configs" / "e3v2.json"
-NOTEBOOK = TRAINING / "colab_train.ipynb"
+NOTEBOOK = TRAINING / "notebooks" / "colab_train.ipynb"
 DEV_CARDS = REPO / "evaluation" / "qa05_dev_cards.json"
 
 MSGS_V2 = [

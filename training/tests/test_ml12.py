@@ -194,7 +194,7 @@ class Report(Base):
 
 class Notebook(unittest.TestCase):
     def test_notebook_is_valid_and_has_no_token(self):
-        cells = json.loads((TRAINING / "colab_ml12.ipynb").read_text(encoding="utf-8"))["cells"]
+        cells = json.loads((TRAINING / "notebooks" / "colab_ml12.ipynb").read_text(encoding="utf-8"))["cells"]
         code = ["".join(c["source"]) for c in cells if c["cell_type"] == "code"]
         for c in code:
             ast.parse(c)
