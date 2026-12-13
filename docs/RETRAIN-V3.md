@@ -25,13 +25,13 @@ Tanggal 13 Desember 2026. Diputuskan oleh Darel sebagai ketua. Dasar: [analisis 
 - **Kunci QA-05 tidak disentuh.** Jangan mengubah berkas berikut, karena checksum-nya dipakai manifest dan perubahan apa pun membuat batch ditolak: `evaluation/cases.jsonl`, `qa05_dev_cards.json`, `rubrik.md`, `qa05_score.py`, `qa05-lock-config.json`, `qa05-manifest.json`, dan `data/scripts/card_v2.py`.
 - **Kriteria lulus tetap:** rasio OK minimal sama dengan E0, penurunan per kategori maksimal 10 poin, terpotong maksimal 5%.
 - **Kasus evaluasi tidak dipakai** untuk memilih checkpoint, skala, atau data. Pemilihan hanya memakai dev set baru.
-- Base tetap `Qwen/Qwen3-4B-Instruct-2507` @ `cdbee75f…`. Batch memakai GPU L4 dan versi paket yang sama dengan ML-07.
+- Base tetap `Qwen/Qwen3-4B-Instruct-2507` @ `cdbee75f…`. Batch memakai dtype `bf16` dan versi paket yang sama dengan ML-07. GPU boleh apa saja yang tersedia di Colab. L4 diutamakan untuk ML-12 karena E0 dijalankan di sana. Bila berbeda, catat GPU-nya sebagai batasan.
 
 ## Jadwal
 
 Waktu GPU diambil dari pengukuran ML-06, ML-07, dan QA-07. Waktu kerja adalah perkiraan.
 
-| Fase | Tugas | Kerja | GPU L4 |
+| Fase | Tugas | Kerja | GPU (waktu di L4; T4 kira-kira 2–3 kali lebih lama) |
 | --- | --- | --- | --- |
 | A | QA-09 dev set perilaku dan pemeriksa | 2–3 jam | — |
 | A | ML-10 uji checkpoint dan skala | 1–2 jam | ±1 jam |
@@ -103,7 +103,7 @@ Melemahkan adapter memindahkan model kembali mendekati E0. Tujuannya mencari tit
 - [x] Tes `scale_adapter`: alpha 16 menjadi 8, bobot tidak berubah (SHA-256 sama), rslora ditolak.
 - [ ] Cek di Drive bahwa `checkpoints/step-*` untuk langkah di atas memang ada. Yang tidak ada dikeluarkan dari daftar varian.
 - [ ] Pasang torch `2.14.1+cu130` dan transformers `5.18.0` di awal notebook, sama dengan batch ML-07, lalu hentikan notebook bila versinya berbeda. Pakai sel yang sama di ML-12.
-- [ ] Jalankan di Colab L4. Simpan `sweep.json` ke `training/audit/ML-10-sweep.json` tanpa teks jawaban.
+- [ ] Jalankan di GPU Colab yang tersedia. Simpan `sweep.json` ke `training/audit/ML-10-sweep.json` tanpa teks jawaban.
 - [ ] Sebelum menerapkan Gerbang A, baca semua jawaban `authority` yang dinilai gagal dari E0 dan kandidat teratas. Acak urutannya dan sembunyikan nama modelnya, lalu koreksi dengan aturan yang sama untuk semua model. Simpan skor sebelum dan sesudah koreksi.
 - [ ] Baca hasilnya:
   - E1 langkah 50 sudah jauh di bawah E0: masalah utamanya data.
@@ -169,7 +169,7 @@ Sekitar 1.587 dialog dengan batch 16 berarti ±100 langkah.
 
 - [ ] Tes: v2.1 dikenali sebagai v2, sumber `behavior` diterima, E1 tetap menolaknya, berkas test tetap ditolak, checkpoint dengan NLL lebih rendah tetapi gagal `gate` tidak terpilih.
 - [ ] Seluruh tes lama tetap lulus: `python -B -m unittest discover -s training/tests`.
-- [ ] Jalankan mode `feasibility` lalu `train` dengan `e4.json` di sesi Colab L4 yang sama. Mode `train` menolak laporan kelayakan dari konfigurasi atau mesin lain.
+- [ ] Jalankan mode `feasibility` lalu `train` dengan `e4.json` di sesi Colab dengan GPU yang sama. Mode `train` menolak laporan kelayakan dari konfigurasi atau mesin lain.
 - [ ] Simpan laporan, kurva loss, dan skor perilaku per langkah ke `training/audit/`.
 - [ ] Commit: `feat(ml): training E4 dengan gerbang perilaku (ML-11)`.
 

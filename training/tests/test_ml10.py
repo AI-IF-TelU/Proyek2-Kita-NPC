@@ -22,7 +22,7 @@ def result(name, nll, bad=(), english=1.0, oor=0, tag=""):
     """Hasil sintetis: semua jawaban benar kecuali ID di `bad`."""
     v = next(v for v in sw.variants() if v["name"] == name)
     replies = {p["id"]: (i["bad"] + tag if p["id"] in bad else i["good"]) for p, i in zip(DEV, ITEMS)}
-    return {**v, "valid_nll": nll, "old_dev": {"english_rate": english, "out_of_role_count": oor}, "replies": replies}
+    return {**v, "gpu": "Tesla T4", "valid_nll": nll, "old_dev": {"english_rate": english, "out_of_role_count": oor}, "replies": replies}
 
 
 class Tmp(unittest.TestCase):
@@ -117,6 +117,12 @@ class Report(Tmp):
         self.assertAlmostEqual(self.write()["e0_nll_minus_ml06"], 3.1 - 3.1475, places=3)
         doc = self.write(result("E1-s50-x1.0", good + 0.2))
         self.assertEqual((doc["nll_reproduced"], doc["candidate"]), (False, None))
+
+    def test_mixed_gpus_are_allowed_and_reported(self):
+        self.write({**result("E0", 3.1), "gpu": "NVIDIA L4"}, result("E1-s50-x0.5", 2.0))
+        with mock.patch("builtins.print") as out:
+            self.assertEqual(sw.main(["report", "--out", str(self.dir)]), 0)
+        self.assertIn("NVIDIA L4, Tesla T4 (campuran", " ".join(str(a) for c in out.call_args_list for a in c.args))
 
     def test_audit_has_no_reply_text(self):
         self.write(result("E0", 3.1))
