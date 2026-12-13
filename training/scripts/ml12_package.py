@@ -2,6 +2,8 @@
 
     # sebelum batch: pilih E4 menurut Gerbang B dan catat SHA-256. Catatan yang sudah ada tidak pernah diganti.
     python -B training/scripts/ml12_package.py freeze --runs-dir DIR [--fallback]
+    # sebelum batch: pastikan data dan keluaran E0 di Drive cocok dengan QA-05, ML-07, dan QA-07
+    python -B training/scripts/ml12_package.py check --runs-dir DIR --heldout FILE
     # sesudah batch qa05_run.py dan judge qa05_score.py
     python -B training/scripts/ml12_package.py report --runs-dir DIR --heldout FILE --scores FILE --out DIR \
            [--e0-scores FILE]
@@ -54,7 +56,7 @@ def freeze(runs_dir: Path, fallback: bool = False) -> dict:
     else:
         report_path = runs_dir / ML11_RUN / "train" / "report.json"
         report = ml07.read_json(report_path) if report_path.exists() else {}
-        if report.get("status") == "ok":
+        if report.get("best"):  # hanya terisi bila ada checkpoint yang lolos gerbang, apa pun hasil cek sesudahnya
             need(not fallback, "ML-11 punya checkpoint yang lolos, jadi cadangan tidak boleh dipakai")
             record = {"source": f"ML-11 langkah {report['best']['step']}", "adapter_dir": f"{ML11_RUN}/train/adapter_best",
                       "best": {"adapter_sha256": {n: report["best"]["adapter_sha256"][n] for n in ml07.ADAPTER_FILES}}}
@@ -158,16 +160,33 @@ def text_metrics(run: dict, references: dict[str, str]) -> dict:
             "distinct1": distinct(lines, 1), "distinct2": distinct(lines, 2), "words": mean(map(len, lines))}
 
 
-def report(runs_dir: Path, heldout: Path, scores: Path, e0_scores: Path | None = None) -> dict:
-    record = freeze(runs_dir)
+def load_e0(runs_dir: Path, heldout: Path) -> tuple[dict, dict, dict[str, str]]:
+    """Kunci QA-05, keluaran E0 dari ML-07, dan referensi held-out. Gagal bila salah satunya berubah."""
     manifest_path = EVALUATION / "qa05-manifest.json"
     manifest, data09_path = ml07.read_json(manifest_path), REPO / "data" / "audit" / "DATA-09-manifest.json"
     need(ml07.sha256(data09_path) == manifest["heldout"]["data09_manifest_sha256"], "manifest DATA-09 berbeda dari kunci QA-05")
     need(ml07.sha256(heldout) == manifest["heldout"]["sha256"], "held-out berbeda dari kunci QA-05")
-    runs = {"E0": ml07.load_run(runs_dir / ml07.RUNS["E0"]), "E4": ml07.load_run(runs_dir / RUN)}
-    need(runs["E0"]["sha256"] == ml07.read_json(AUDIT / "ML-07-batch.json")["runs"]["E0"]["files_sha256"],
+    e0 = ml07.load_run(runs_dir / ml07.RUNS["E0"])
+    need(e0["sha256"] == ml07.read_json(AUDIT / "ML-07-batch.json")["runs"]["E0"]["files_sha256"],
          "keluaran E0 berbeda dari audit ML-07")
-    batch = ml07.reconcile(runs, ml07.expected_pairs(manifest, ml07.read_json(data09_path)), ml07.sha256(manifest_path),
+    references = {r["test_id"]: r["reference"] for r in read_jsonl(heldout)}
+    old = qa07_metrics()["E0"]
+    need(all(math.isclose(v, old[k], rel_tol=1e-9) for k, v in text_metrics(e0, references).items()),
+         "metrik E0 tidak sama dengan QA-07")
+    return manifest, e0, references
+
+
+def qa07_metrics() -> dict[str, dict[str, float]]:
+    return {r["model"]: {k: float(v) for k, v in r.items() if k != "model"}
+            for r in read_csv(EVALUATION / "QA-07-metrics.csv")}
+
+
+def report(runs_dir: Path, heldout: Path, scores: Path, e0_scores: Path | None = None) -> dict:
+    record = freeze(runs_dir)
+    manifest, e0, references = load_e0(runs_dir, heldout)
+    runs = {"E0": e0, "E4": ml07.load_run(runs_dir / RUN)}
+    pairs = ml07.expected_pairs(manifest, ml07.read_json(REPO / "data" / "audit" / "DATA-09-manifest.json"))
+    batch = ml07.reconcile(runs, pairs, ml07.sha256(EVALUATION / "qa05-manifest.json"),
                            {"E4": record["best"]["adapter_sha256"]})
     need(batch["status"] == "ok", f"rekonsiliasi gagal: {[k for k, ok in batch['checks'].items() if not ok]}")
 
@@ -177,11 +196,7 @@ def report(runs_dir: Path, heldout: Path, scores: Path, e0_scores: Path | None =
     truncated = mean(bool(r["truncated"]) for r in rows)
     reasons = verdict(rates["E4"], rates["E0"], truncated, manifest["criteria"]["batch"])
 
-    references = {r["test_id"]: r["reference"] for r in read_jsonl(heldout)}
-    metrics = {r["model"]: {k: float(v) for k, v in r.items() if k != "model"}
-               for r in read_csv(EVALUATION / "QA-07-metrics.csv")}
-    again = text_metrics(runs["E0"], references)
-    need(all(math.isclose(v, metrics["E0"][k], rel_tol=1e-9) for k, v in again.items()), "metrik E0 tidak sama dengan QA-07")
+    metrics = qa07_metrics()
     metrics["E4"] = text_metrics(runs["E4"], references)
 
     tests = None
@@ -192,7 +207,7 @@ def report(runs_dir: Path, heldout: Path, scores: Path, e0_scores: Path | None =
         tests = [mcnemar(old, rows, seed) for seed in manifest["custom_seeds"]]
     return {"task": "ML-12", "e4": record, "passed": not reasons, "reject_reasons": reasons, "ok": rates,
             "truncated_rate": truncated, "english_rate": mean(bool(r["english"]) for r in rows),
-            "metrics": {m: {k: metrics[m][k] for k in again} for m in MODELS}, "mcnemar_vs_e0": tests,
+            "metrics": {m: {k: metrics[m][k] for k in metrics["E4"]} for m in MODELS}, "mcnemar_vs_e0": tests,
             "scores_sha256": ml07.sha256(scores), "batch": batch}
 
 
@@ -224,17 +239,23 @@ def main(argv: list[str]) -> int:
     sub = ap.add_subparsers(dest="mode", required=True)
     f = sub.add_parser("freeze")
     f.add_argument("--fallback", action="store_true", help="pakai kandidat ML-10 karena ML-11 tidak selesai sampai batas waktu")
+    c = sub.add_parser("check")
     r = sub.add_parser("report")
-    r.add_argument("--heldout", type=Path, required=True)
     r.add_argument("--scores", type=Path, required=True)
     r.add_argument("--out", type=Path, required=True)
     r.add_argument("--e0-scores", type=Path)
-    for p in (f, r):
+    for p in (c, r):
+        p.add_argument("--heldout", type=Path, required=True)
+    for p in (f, c, r):
         p.add_argument("--runs-dir", type=Path, required=True)
     args = ap.parse_args(argv)
     try:
         if args.mode == "freeze":
             print(json.dumps(freeze(args.runs_dir, args.fallback), indent=1))
+            return 0
+        if args.mode == "check":
+            load_e0(args.runs_dir, args.heldout)
+            print("Keluaran E0, held-out, dan metrik QA-07 cocok.")
             return 0
         doc = report(args.runs_dir, args.heldout, args.scores, args.e0_scores)
     except (Ml12Error, sweep.SweepError, OSError, KeyError) as e:
