@@ -2,6 +2,25 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Darel.
 
+## 2026-12-13 · ML-12 · Alat evaluasi akhir E4
+
+- **Anggota aktif dan peran:** Darel, ML Engineer, dengan mandat ketua di [RETRAIN-V3](../RETRAIN-V3.md).
+- **Agen atau alat:** Claude Code di aplikasi desktop (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:** menulis skrip pembekuan dan laporan, tes, dan notebook; menambah pilihan `E4` di runner QA-05; membuat commit.
+- **File repo yang diubah:**
+  - `evaluation/qa05_run.py`: `--experiment` menerima `E4`. Berkas yang terkunci hash QA-05 tidak diubah.
+  - `training/scripts/ml12_package.py`, `training/tests/test_ml12.py`, `training/colab_ml12.ipynb`, `training/colab_ml11.ipynb`.
+- **Tes dan hasil aktual:** training 133 tes (130 lulus, 3 skipped), 11 di antaranya baru. Tes QA-05 dan runner lulus. Sel batch notebook dicoba dengan tujuh keadaan tiruan. Batch dan judge di GPU belum dijalankan.
+- **Commit kode:** `2f3fbff` (`feat(qa): alat evaluasi akhir E4 (ML-12)`) dan `322a863` (perbaikan setelah tinjauan). Belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+Ya, push & merge
+```
+
+Lingkup ML-12 mengikuti persetujuan training ulang sebelumnya: "Boleh kalau training ulang".
+
 ## 2026-12-13 · ML-11 · Kode training E4
 
 - **Anggota aktif dan peran:** Darel, ML Engineer.
@@ -12,7 +31,7 @@ Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau meng
   - `training/scripts/e3_train.py`: soal QA-09 dijawab E0 lalu setiap checkpoint. Checkpoint yang gagal gerbang tidak bisa terpilih.
   - `training/configs/e4.json`, `training/colab_ml11.ipynb`, `training/tests/test_ml11.py`.
 - **Tes dan hasil aktual:** training 122 tes (119 lulus, 3 skipped), 5 di antaranya baru. Sel hasil notebook dicoba dengan laporan tiruan. Training di GPU belum dijalankan.
-- **Commit kode:** `e81f027` (`feat(ml): training E4 dengan gerbang perilaku (ML-11)`). Belum di-push.
+- **Commit kode:** `e81f027` (`feat(ml): training E4 dengan gerbang perilaku (ML-11)`). [PR #45](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/45) sudah di-merge.
 
 ### Prompt asli tersanitasi
 

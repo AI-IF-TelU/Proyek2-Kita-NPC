@@ -180,16 +180,18 @@ Sekitar 1.587 dialog dengan batch 16 berarti ±100 langkah.
 1. Ada checkpoint ML-11 yang lolos `gate` terhadap E0: checkpoint dengan NLL terendah di antara yang lolos menjadi **E4**, walau skor perilakunya di bawah kandidat ML-10.
 2. Tidak ada yang lolos, atau ML-11 belum selesai sampai 15 Desember: kandidat ML-10 (`E3-v2-s100-x0.5`) menjadi **E4**.
 
+Checkpoint yang lolos gerbang tetap menjadi E4 walau pemeriksaan sesudahnya gagal, misalnya muat ulang adapter. Training tidak diulang untuk mencari skor lain. Training hanya diulang bila berhenti sebelum ada keputusan.
+
 ML-12 tetap dijalankan satu kali untuk E4 itu. Data DATA-11 disaring dengan pemeriksa yang sama seperti QA-09, sehingga skor QA-09 untuk hasil ML-11 cenderung terlalu bagus. Bukti utamanya tetap judge terkunci di ML-12.
 
 ## ML-12 · Evaluasi akhir E4
 
-**Berkas:** ubah `evaluation/qa05_run.py` (tambah pilihan `E4` di `--experiment` saja); buat `training/scripts/ml12_package.py`, `training/colab_ml12.ipynb`, `training/tests/test_ml12.py`, `evaluation/qa09_evaluation.ipynb`.
+**Berkas:** ubah `evaluation/qa05_run.py` (tambah pilihan `E4` di `--experiment` saja); buat `training/scripts/ml12_package.py`, `training/colab_ml12.ipynb`, `training/tests/test_ml12.py`. Judge dijalankan di notebook yang sama lewat `evaluation/qa05_score.py`, jadi notebook judge terpisah tidak dibuat.
 
-- [ ] Catat SHA-256 adapter E4 di progres **sebelum** batch. Setelah itu E4 tidak boleh diganti.
+- [ ] `ml12_package.py freeze` memilih E4 menurut Gerbang B dan mencatat SHA-256 di Drive `runs/E4.json` **sebelum** batch. Catatan yang sudah ada tidak pernah diganti. Salin ke progres.
 - [ ] Jalankan batch E4 dengan `qa05-manifest.json` yang sama (538 keluaran). Keluaran dan skor E0 dari ML-07 dan QA-07 dipakai ulang, karena manifest dan seed-nya sama. Notebook berhenti bila dtype, torch, atau transformers berbeda dari `same_meta` di `ML-07-batch.json`. Nama GPU dicatat di laporan.
 - [ ] Rekonsiliasi E0 dan E4 dengan `ml07_package.reconcile`. Pakai peta run terpisah `{"E0": "ml07-e0", "E4": "ml12-e4"}`. Argumen `adapters` diisi `{"E4": {nama berkas: SHA-256}}` dari SHA yang dibekukan sebelum batch. Jangan menambah `ml07_package.RUNS`, karena audit QA-06 memeriksanya.
-- [ ] Nilai 200 respons E4 dengan judge terkunci, memakai salinan notebook QA-07 yang membaca skor E0 tersimpan.
+- [ ] Nilai 200 respons E4 dengan judge terkunci. Rasio OK E0 dibaca dari `QA-07-categories.csv`.
 - [ ] Laporkan E0, E1, E3-v2, dan E4 dalam satu tabel, lulus atau tidak.
 - [ ] Commit: `feat(qa): evaluasi akhir E4 (ML-12)`.
 
