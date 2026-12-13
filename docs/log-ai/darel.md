@@ -2,6 +2,21 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Darel.
 
+## 2026-12-13 · ML-10 · Pemeriksaan checkpoint sebelum GPU
+
+- **Anggota aktif dan peran:** Darel, ML Engineer, dengan mandat ketua di [RETRAIN-V3](../RETRAIN-V3.md).
+- **Agen atau alat:** Claude Code di aplikasi desktop (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:** membaca keluaran run T4, menelusuri cara ML-06 menyimpan checkpoint, memperbaiki pemeriksaan, menambah tes, dan membuat commit.
+- **File repo yang diubah:** `training/scripts/sweep_adapters.py` (mode `check`, perbandingan isi config, cadangan `adapter_best`), `training/tests/test_ml10.py`, `training/colab_ml10.ipynb` (sel cek di CPU).
+- **Tes dan hasil aktual:** run T4 berhenti karena `adapter_config.json` E1 langkah 50 tidak ada atau berbeda dari audit ML-06. Dugaan, belum dipastikan: training E1 dijalankan ulang dan menimpa `checkpoints/`. `unittest` training 117 tes: 114 lulus, 3 skipped, 0 gagal. Mode `check` belum dijalankan di Drive.
+- **Commit kode:** `56f2c3f` (`fix(ml): cocokkan checkpoint ML-06 sebelum memakai GPU (ML-10)`). Belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+[Traceback ML-10: RuntimeError: Bagian 1 gagal (kode 1)]
+```
+
 ## 2026-12-13 · ML-10 · Melonggarkan syarat GPU
 
 - **Anggota aktif dan peran:** Darel, ML Engineer, dengan mandat ketua di [RETRAIN-V3](../RETRAIN-V3.md).
