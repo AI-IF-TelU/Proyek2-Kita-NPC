@@ -6,7 +6,7 @@ Dari Darel untuk Debby. Dipakai di [DEP-01 dan DEP-02](../docs/tugas/debby.md).
 
 | Paket | Isi | Status |
 | --- | --- | --- |
-| `ml08-e3v2-sementara` | E0 + E3-v2 | Notebook siap, **belum dijalankan** |
+| `ml08-e3v2-sementara` | E0 + E3-v2 | **Siap diunduh** · [manifest](audit/ML-08-manifest.json) |
 | `ml08-e4-final` | E0 + E4 | Menunggu [RETRAIN-V3](../docs/RETRAIN-V3.md) |
 
 Lokasi: Drive tim, `Kita-NPC/paket-demo/`. Ukuran sekitar 16 GB per paket. Saat paket final tiba, `base-e0/` tidak perlu diunduh lagi karena isinya sama.
