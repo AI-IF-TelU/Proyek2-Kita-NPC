@@ -169,11 +169,11 @@ E0 menjawab skenario buatan kita beberapa kali, lalu hanya jawaban yang lolos pe
 
 Sekitar 1.587 dialog dengan batch 16 berarti ±100 langkah.
 
-- [ ] Tes: v2.1 dikenali sebagai v2, sumber `behavior` diterima, E1 tetap menolaknya, berkas test tetap ditolak, checkpoint dengan NLL lebih rendah tetapi gagal `gate` tidak terpilih.
-- [ ] Seluruh tes lama tetap lulus: `python -B -m unittest discover -s training/tests`.
+- [x] Tes: v2.1 dikenali sebagai v2, sumber `behavior` diterima, E1 tetap menolaknya, berkas test tetap ditolak, checkpoint dengan NLL lebih rendah tetapi gagal `gate` tidak terpilih.
+- [x] Seluruh tes lama tetap lulus: `python -B -m unittest discover -s training/tests`.
 - [ ] Jalankan mode `feasibility` lalu `train` dengan `e4.json` di sesi Colab dengan GPU yang sama. Mode `train` menolak laporan kelayakan dari konfigurasi atau mesin lain.
 - [ ] Simpan laporan, kurva loss, dan skor perilaku per langkah ke `training/audit/`.
-- [ ] Commit: `feat(ml): training E4 dengan gerbang perilaku (ML-11)`.
+- [x] Commit: `feat(ml): training E4 dengan gerbang perilaku (ML-11)`.
 
 **Gerbang B.** Aturan ini ditulis sebelum ML-11 dijalankan dan tidak diubah setelah hasilnya keluar:
 
