@@ -10,7 +10,7 @@ Tanggal 13 Desember 2026. Diputuskan oleh Darel sebagai ketua. Dasar: [analisis 
 
 1. Darel mengerjakan semua tugas di dokumen ini, termasuk berkas di `data/**` dan `evaluation/**` yang disebut di bawah. Mandat ini mengesampingkan pembagian jalur di `AGENTS.md` hanya untuk tugas DATA-11, QA-09, ML-10, ML-11, dan ML-12. Aturan lain tetap berlaku: rahasia, dataset mentah, identitas Git, dan log AI.
 2. Larangan pola ingatan di [arahan data v2](ARAHAN-DATA-V2.md) dilonggarkan untuk DATA-11: kemampuan melacak perubahan keadaan **boleh** dilatih. Kalimat, nama, barang, dan tempat kasus evaluasi tetap dilarang, dan K7 tetap wajib 0.
-3. Batas 15% giliran sintetis di arahan data v2 berlaku untuk E3-v2, tidak untuk E4. Data buatan (sintetis DATA-08 dan perilaku DATA-11) diperkirakan sekitar 46% giliran target E4 setelah DATA-11 menghasilkan 1.148 data. Risikonya gaya E4 lebih dekat ke E0 daripada ke NPC v2, sehingga laporan ML-11 wajib mencantumkan porsi sebenarnya.
+3. Batas 15% giliran sintetis di arahan data v2 berlaku untuk E3-v2, tidak untuk E4. Data buatan (sintetis DATA-08 dan perilaku DATA-11) sebesar 46,5% giliran target E4 (31,7% token target). Risikonya gaya E4 lebih dekat ke E0 daripada ke NPC v2, sehingga laporan ML-11 wajib mencantumkan porsi sebenarnya.
 4. Yasser, Dianne, dan Debby diberi tahu lewat PR.
 
 **Diisi ketua:**
@@ -171,8 +171,8 @@ E0 menjawab skenario buatan kita beberapa kali, lalu hanya jawaban yang lolos pe
 
 - [x] Tes: v2.1 dikenali sebagai v2, sumber `behavior` diterima, E1 tetap menolaknya, berkas test tetap ditolak, checkpoint dengan NLL lebih rendah tetapi gagal `gate` tidak terpilih.
 - [x] Seluruh tes lama tetap lulus: `python -B -m unittest discover -s training/tests`.
-- [ ] Jalankan mode `feasibility` lalu `train` dengan `e4.json` di sesi Colab dengan GPU yang sama. Mode `train` menolak laporan kelayakan dari konfigurasi atau mesin lain.
-- [ ] Simpan laporan, kurva loss, dan skor perilaku per langkah ke `training/audit/`.
+- [x] Jalankan mode `feasibility` lalu `train` dengan `e4.json` di sesi Colab dengan GPU yang sama. Mode `train` menolak laporan kelayakan dari konfigurasi atau mesin lain.
+- [x] Simpan laporan, kurva loss, dan skor perilaku per langkah ke `training/audit/`.
 - [x] Commit: `feat(ml): training E4 dengan gerbang perilaku (ML-11)`.
 
 **Gerbang B.** Aturan ini ditulis sebelum ML-11 dijalankan dan tidak diubah setelah hasilnya keluar:
