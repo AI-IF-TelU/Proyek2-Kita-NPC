@@ -2,6 +2,24 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Darel.
 
+## 2026-12-13 · ML-08 · Skrip, notebook, dan tes paket model sementara
+
+- **Anggota aktif dan peran:** Darel, ML Engineer.
+- **Agen atau alat:** Claude Code di aplikasi desktop (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:** menulis skrip penggabung dan verifikasi, notebook, tes, dan panduan serah terima; menjalankan tes lokal; membuat commit.
+- **File repo yang diubah:**
+  - `training/scripts/ml08_package.py`: mode `build` (gabung adapter, periksa, manifest) dan `verify` (cek SHA-256).
+  - `training/colab_ml08.ipynb`: menjalankan `build` di Colab dan menyalin paket ke Drive.
+  - `training/tests/test_ml08.py`: 6 tes tanpa GPU.
+- **Tes dan hasil aktual:** `unittest` training 86 tes: 83 lulus, 3 skipped, 0 gagal. Alur `build` dicoba di CPU dengan Qwen3 mini berbobot acak: dua pemeriksaan bobot dan `verify` lulus, sedangkan `replies_not_empty` gagal karena bobotnya acak. Notebook belum dijalankan di Colab.
+- **Commit kode:** `e0ca7fd` (`feat(ml): paket model sementara E0 dan E3-v2 untuk Debby (ML-08)`). Belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+Ya, ML-08 dulu sebelum E4 agar debby dapat mengerjakan, commit juga perubahan rancangan DEP untuk debby.
+```
+
 ## 2026-12-13 · ML-07 · Notebook batch Colab dan rekonsiliasi tiga model
 
 - **Anggota aktif dan peran:** Darel, ML Engineer.

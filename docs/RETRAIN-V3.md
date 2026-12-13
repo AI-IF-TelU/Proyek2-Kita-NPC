@@ -43,7 +43,10 @@ Jalur A sampai selesai kira-kira **1 hari**. Dengan Fase B kira-kira **2–3 har
 
 ## Langkah 0 · Persiapan
 
-- [ ] Merge PR #35, karena ML-12 memakai notebook penilaiannya.
+**ML-08 tahap sementara didahulukan.** Paket E0 + E3-v2 diserahkan ke Debby sebelum pekerjaan E4, supaya deployment dan tutorial (45% nilai di panduan proyek) tidak menunggu. E4 menggantikannya lewat paket final tanpa mengubah simulator.
+
+- [x] Merge PR #35, karena ML-12 memakai notebook penilaiannya.
+- [ ] Jalankan `training/colab_ml08.ipynb` dan serahkan paket sementara ([panduan serah terima](../training/ML-08-serah-terima.md)).
 - [ ] Isi dua tanggal di atas.
 
 ## Fase A · Perbaikan tanpa training
