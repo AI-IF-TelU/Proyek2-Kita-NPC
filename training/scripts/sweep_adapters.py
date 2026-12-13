@@ -1,5 +1,7 @@
 """ML-10: uji checkpoint ML-06 dan skala adapter dengan dev set perilaku QA-09 (RETRAIN-V3, Fase A).
 
+    # tanpa GPU: cocokkan checkpoint di Drive dengan audit ML-06
+    python -B training/scripts/sweep_adapters.py check --runs-dir DIR
     # GPU: satu berkas hasil per varian, aman dilanjutkan bila sesi terputus
     python -B training/scripts/sweep_adapters.py run --runs-dir DIR --data-root DIR --out DIR
     # tanpa GPU: tabel dan Gerbang A
@@ -67,10 +69,50 @@ def checkpoint_dir(runs_dir: Path, model: str, step: int) -> Path:
     return Path(runs_dir) / SOURCES[model][0] / "train" / "checkpoints" / f"step-{step:05d}"
 
 
-def verify_checkpoint(folder: Path, expected: dict) -> None:
+def _config(folder: Path) -> dict:
+    """Isi adapter_config.json tanpa urutan target_modules, yang bisa berubah antarproses."""
+    cfg = json.loads((folder / ADAPTER_FILES[0]).read_text(encoding="utf-8"))
+    return {**cfg, "target_modules": sorted(cfg.get("target_modules") or [])}
+
+
+def verify_checkpoint(folder: Path, expected: dict, best: Path) -> None:
+    """Bobot harus identik dengan audit ML-06. Config harus identik, atau isinya setara dengan `best` yang cocok audit."""
+    config, weights = ADAPTER_FILES
     for name in ADAPTER_FILES:
-        if not (folder / name).is_file() or cd.sha256_file(folder / name) != expected[name]:
-            raise SweepError(f"{folder}: {name} tidak ada atau berbeda dari audit ML-06")
+        if not (folder / name).is_file():
+            raise SweepError(f"{name} tidak ada")
+    if cd.sha256_file(folder / weights) != expected[weights]:
+        raise SweepError("bobot berbeda dari audit ML-06")
+    if cd.sha256_file(folder / config) != expected[config]:
+        ok = (best / config).is_file() and cd.sha256_file(best / config) == expected[config]
+        if not ok or _config(folder) != _config(best):
+            raise SweepError("isi config berbeda dari audit ML-06")
+
+
+def find_checkpoint(runs_dir: Path, model: str, step: int) -> Path:
+    """Folder adapter yang cocok dengan audit. Langkah terbaik juga dicari di adapter_best."""
+    audit, expected = audit_doc(model), audit_eval(model, step)["adapter_sha256"]
+    best = checkpoint_dir(runs_dir, model, step).parents[1] / "adapter_best"
+    reasons = []
+    for folder in [checkpoint_dir(runs_dir, model, step)] + ([best] if step == audit["best"]["step"] else []):
+        try:
+            verify_checkpoint(folder, expected, best)
+            return folder
+        except SweepError as e:
+            reasons.append(f"{folder.name}: {e}")
+    raise SweepError("; ".join(reasons))
+
+
+def find_all(runs_dir: Path) -> dict[tuple[str, int], Path]:
+    found = {}
+    for model, (_, _, steps) in SOURCES.items():
+        for step in steps:
+            try:
+                found[model, step] = find_checkpoint(runs_dir, model, step)
+                print(f"COCOK   {model} langkah {step} ({found[model, step].name})", flush=True)
+            except SweepError as e:
+                print(f"DITOLAK {model} langkah {step} | {e}", flush=True)
+    return found
 
 
 def scale_adapter(src: Path, dst: Path, factor: float) -> None:
@@ -115,17 +157,9 @@ def run(runs_dir: Path, data_root: Path, out: Path) -> None:
 
     cfg = ec.load_e3_config(CONFIG)
     sha = ec.verify_files(cfg, data_root)
-    todo, missing = [], []
-    for v in variants():
-        if v["model"] != "E0":
-            folder = checkpoint_dir(runs_dir, v["model"], v["step"])
-            if not folder.is_dir():
-                missing.append(v["name"])
-                continue
-            if v["factor"] == 1.0:
-                verify_checkpoint(folder, audit_eval(v["model"], v["step"])["adapter_sha256"])
-        todo.append(v)
-    print(f"{len(todo)} varian, checkpoint tidak ada: {missing or '-'}", flush=True)
+    found = find_all(runs_dir)
+    todo = [v for v in variants() if v["model"] == "E0" or (v["model"], v["step"]) in found]
+    print(f"{len(todo)} dari {len(variants())} varian akan diuji", flush=True)
 
     new_dev, old_dev = bc.load_dev(), bp.load_dev_prompts(OLD_DEV)
     model, tok, env = load_base(cfg)
@@ -155,7 +189,7 @@ def run(runs_dir: Path, data_root: Path, out: Path) -> None:
                 continue
             if v["model"] != "E0":
                 folder = Path(tmp) / f"v{i}"
-                scale_adapter(checkpoint_dir(runs_dir, v["model"], v["step"]), folder, v["factor"])
+                scale_adapter(found[v["model"], v["step"]], folder, v["factor"])
                 if active is None:
                     model = peft.PeftModel.from_pretrained(model, str(folder), adapter_name=f"v{i}").eval()
                 else:
@@ -264,9 +298,7 @@ def freeze(name: str, runs_dir: Path, dst: Path) -> dict:
     v = next((v for v in variants() if v["name"] == name and v["model"] != "E0"), None)
     if v is None:
         raise SweepError(f"varian tidak dikenal: {name}")
-    src = checkpoint_dir(runs_dir, v["model"], v["step"])
-    verify_checkpoint(src, audit_eval(v["model"], v["step"])["adapter_sha256"])
-    scale_adapter(src, dst, v["factor"])
+    scale_adapter(find_checkpoint(runs_dir, v["model"], v["step"]), dst, v["factor"])
     return {"task": "ML-10", "experiment_id": "E4", "source": v,
             "best": {"adapter_sha256": {n: cd.sha256_file(dst / n) for n in ADAPTER_FILES}}}
 
@@ -286,6 +318,8 @@ def print_table(doc: dict) -> None:
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="mode", required=True)
+    c = sub.add_parser("check")
+    c.add_argument("--runs-dir", type=Path, required=True)
     r = sub.add_parser("run")
     r.add_argument("--runs-dir", type=Path, required=True)
     r.add_argument("--data-root", type=Path, required=True)
@@ -295,6 +329,8 @@ def main(argv: list[str]) -> int:
     p.add_argument("--audit", type=Path, help="ringkasan tanpa teks jawaban untuk di-commit")
     args = ap.parse_args(argv)
     try:
+        if args.mode == "check":
+            return 0 if len(find_all(args.runs_dir)) == sum(len(s) for _, _, s in SOURCES.values()) else 1
         if args.mode == "run":
             run(args.runs_dir, args.data_root, args.out)
         else:

@@ -138,6 +138,53 @@ class Report(Tmp):
             self.write(doc)
 
 
+class Checkpoints(Tmp):
+    """E1 langkah 50 dan 166 (terbaik) dengan config yang sama seperti ML-06."""
+
+    def setUp(self):
+        super().setUp()
+        self.step50 = self.adapter(sw.checkpoint_dir(self.dir, "E1", 50), target_modules=["q_proj", "v_proj"])
+        self.best = self.adapter(self.step50.parents[1] / "adapter_best", target_modules=["q_proj", "v_proj"])
+        shas = {n: cd.sha256_file(self.best / n) for n in sw.ADAPTER_FILES}
+        for name, value in (("audit_eval", {"adapter_sha256": shas}), ("audit_doc", {"best": {"step": 166}})):
+            patch = mock.patch.object(sw, name, return_value=value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def rewrite(self, **changes):
+        path = self.step50 / "adapter_config.json"
+        path.write_text(json.dumps({**json.loads(path.read_text()), **changes}), encoding="utf-8")
+
+    def test_module_order_may_differ_but_content_may_not(self):
+        self.rewrite(target_modules=["v_proj", "q_proj"])
+        self.assertEqual(sw.find_checkpoint(self.dir, "E1", 50), self.step50)
+        self.rewrite(lora_alpha=32)
+        with self.assertRaisesRegex(sw.SweepError, "isi config"):
+            sw.find_checkpoint(self.dir, "E1", 50)
+
+    def test_reordered_config_needs_a_verified_reference(self):
+        self.rewrite(target_modules=["v_proj", "q_proj"])
+        (self.best / "adapter_config.json").write_text("{}", encoding="utf-8")
+        with self.assertRaisesRegex(sw.SweepError, "isi config"):
+            sw.find_checkpoint(self.dir, "E1", 50)
+
+    def test_changed_weights_are_rejected(self):
+        (self.step50 / "adapter_model.safetensors").write_bytes(b"lain")
+        with self.assertRaisesRegex(sw.SweepError, "bobot berbeda"):
+            sw.find_checkpoint(self.dir, "E1", 50)
+
+    def test_best_step_falls_back_to_adapter_best(self):
+        self.assertEqual(sw.find_checkpoint(self.dir, "E1", 166), self.best)
+        with self.assertRaisesRegex(sw.SweepError, "tidak ada"):
+            sw.find_checkpoint(self.dir, "E1", 100)
+
+    def test_check_lists_every_checkpoint(self):
+        with mock.patch("builtins.print") as out:
+            self.assertEqual(sw.main(["check", "--runs-dir", str(self.dir)]), 1)
+        lines = [c.args[0] for c in out.call_args_list]
+        self.assertEqual((len(lines), sum(x.startswith("COCOK") for x in lines)), (6, 2))
+
+
 class Freeze(Tmp):
     def test_frozen_adapter_matches_package_audit_format(self):
         import ml08_package
