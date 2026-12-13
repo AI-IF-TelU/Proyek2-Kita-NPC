@@ -18,6 +18,13 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 
 ## Riwayat
 
+### 2026-12-13 · ML-07 · Analisis kegagalan adapter dan rencana E4
+
+- **Hasil:** [analisis ML-07](../../training/audit/ML-07-analisis.md) dan [rencana RETRAIN-V3](../RETRAIN-V3.md). Tugas baru: QA-09, ML-10, DATA-11, ML-11, ML-12, semua dikerjakan Darel dengan mandat ketua.
+- **Temuan:** E1 dan E3-v2 tetap di bawah E0 walau salah tolak tes frasa dikoreksi. Kelemahan utama: ingatan dan penolakan jabatan.
+- **Belum dikerjakan:** belum ada kode, data, atau training untuk E4. Deadline dan tanggal batas cadangan belum diisi.
+- **Langkah berikut:** merge PR #35, lalu QA-09.
+
 ### 2026-12-13 · ML-07 · Catatan serah terima untuk Yasser: menjalankan penilaian QA-07
 
 Saran dari sisi ML, belum diuji di laptop. Keputusan cara menjalankan tetap pada Yasser.
