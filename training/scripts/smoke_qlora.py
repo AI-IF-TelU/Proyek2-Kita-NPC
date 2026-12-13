@@ -154,7 +154,7 @@ def run(cfg: dict, out: Path, report: dict) -> None:
     import torch
 
     if not torch.cuda.is_available():
-        raise RuntimeError("CUDA tidak tersedia untuk torch; periksa driver dan build torch (setup_env.ps1)")
+        raise RuntimeError("CUDA tidak tersedia untuk torch; periksa driver dan build torch")
     from huggingface_hub import snapshot_download
 
     repo, rev, max_len = cfg["model"]["repo"], cfg["model"]["revision"], cfg["max_seq_len"]

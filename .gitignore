@@ -1,0 +1,7 @@
+# Berkas lokal: editor, cache, lingkungan, dan rahasia.
+.idea/
+.vscode/
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+.env
