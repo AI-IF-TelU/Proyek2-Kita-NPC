@@ -1,6 +1,20 @@
 # training/ · ML (Darel)
 
-Kode pelatihan E3 dan pembuktian lingkungan GPU. Semua langkah berjalan di **Windows native** (PowerShell) pada GPU NVIDIA 16 GB (target: RTX 5060 Ti, Blackwell `sm_120`). Pindah mesin cukup dengan clone repo, lalu jalankan dua perintah di bawah.
+Kode, konfigurasi, dan hasil training QLoRA. Untuk belajar atau menjalankan ulang training E4, mulai dari [tutorial training](../docs/tutorial/02-training.md).
+
+E1, E3-v2, dan E4 dilatih di Google Colab lewat notebook. E3-v1 dilatih di PC Windows dengan RTX 5060 Ti 16 GB, dan langkahnya ada di [bagian PC GPU](#pc-gpu-sekali-jalan-ml-01--ml-02--ml-03).
+
+## Notebook Colab
+
+| Urutan | Notebook | Fungsi |
+| ---: | --- | --- |
+| 1 | [`colab_train.ipynb`](notebooks/colab_train.ipynb) | Pilot, E1, dan E3-v2 (ML-06) |
+| 2 | [`colab_ml07.ipynb`](notebooks/colab_ml07.ipynb) | Batch evaluasi E0, E1, dan E3-v2 (ML-07) |
+| 3 | [`colab_ml10.ipynb`](notebooks/colab_ml10.ipynb) | Uji checkpoint dan skala adapter (ML-10) |
+| 4 | [`colab_data11.ipynb`](../data/colab_data11.ipynb) | Membuat data perilaku (DATA-11) |
+| 5 | [`colab_ml11.ipynb`](notebooks/colab_ml11.ipynb) | Training E4 (ML-11) |
+| 6 | [`colab_ml12.ipynb`](notebooks/colab_ml12.ipynb) | Evaluasi akhir E4, hanya satu kali (ML-12) |
+| 7 | [`colab_ml08.ipynb`](notebooks/colab_ml08.ipynb) | Paket model untuk deployment (ML-08) |
 
 ## Isi
 
@@ -16,13 +30,21 @@ Kode pelatihan E3 dan pembuktian lingkungan GPU. Semua langkah berjalan di **Win
 | `scripts/env_report.py` | Mencatat OS, Python, GPU, driver, CUDA, dan versi paket. |
 | `scripts/receive_data.py` | Menerima `data-v1.0` (DATA-04) di mesin mana pun dan menulis receipt. |
 | `gpu_run.ps1` | Menjalankan ML-01 → ML-02 → ML-03 di PC GPU sekali jalan: setup, data, tiap tahap, progres, serta commit dan push bila diminta. |
-| `configs/e3.json` | Konfigurasi E3 terkunci (ML-02). |
+| `configs/e3.json` | Konfigurasi E3-v1 terkunci (ML-02). |
+| `configs/e1.json`, `configs/e3v2.json`, `configs/e4.json` | Konfigurasi E1, E3-v2, dan E4. |
 | `scripts/ml02_plan.py` | ML-02 di CPU: verifikasi data dan ukur anggaran token nyata, lalu tulis ke `audit/ML-02-plan.json`. |
-| `scripts/e3_train.py` | ML-02 di GPU (`feasibility`) dan ML-03 (`train`: latih, validasi per sumber, pilih checkpoint, verifikasi muat ulang). |
+| `scripts/e3_train.py` | Training semua eksperimen. Mode `feasibility` mencari batch yang muat, mode `train` melatih, memvalidasi, memilih checkpoint, dan memuat ulang adapter. |
 | `scripts/e3_common.py` | Konfigurasi, verifikasi data terhadap lock, larangan test, anggaran, dan seleksi checkpoint. |
 | `scripts/report_e3.py` | Menulis hasil ML-02/ML-03 ke progres dan ke `audit/` (tanpa teks data). |
 | `scripts/report_ml01.py` | Menulis hasil run dan receipt ke progres Darel tanpa menyalin manual. |
-| `tests/test_ml01.py` | 50 tes tanpa GPU dan jaringan untuk ML-01–ML-03. |
+| `scripts/behavior_probe.py`, `scripts/behavior_checks.py`, `probe/dev_behavior.json` | Uji perilaku checkpoint: panjang, bahasa, dan 120 soal perilaku. |
+| `scripts/report_ml06.py`, `scripts/plot_ml06_curves.py` | Laporan dan kurva ML-06. |
+| `scripts/ml04_package.py`, `scripts/ml07_package.py` | Rekonsiliasi batch evaluasi. |
+| `scripts/sweep_adapters.py` | Uji checkpoint dan skala adapter (ML-10). |
+| `scripts/ml12_package.py` | Membekukan E4 dan membuat laporan evaluasi akhir. |
+| `scripts/ml08_package.py` | Menggabungkan adapter dan memverifikasi paket untuk [serah terima](ML-08-serah-terima.md). |
+| `audit/` | Hasil setiap tahap: angka, checksum, dan kurva. |
+| `tests/` | Tes tanpa GPU dan jaringan. |
 
 Keluaran ditulis ke `training\runs\` dan diabaikan Git, termasuk adapter, laporan, dan receipt data. Ringkasan dan hash dipindahkan ke [progres Darel](../docs/progres/darel.md).
 
@@ -82,7 +104,7 @@ Hasil dan cara melanjutkan:
 
 Paket ada di [`evaluation/`](../evaluation/README.md) dan memakai `training\.venv` yang sama. Jalankan hanya setelah ML-03 lulus dan batch evaluasi akhir disepakati tim. `gpu_run.ps1` membuat ulang data di clone terpisah `..\kita-npc-data-v1.0`, bukan di repo kerja. Karena itu, arahkan `--heldout` ke `..\kita-npc-data-v1.0\data\packages\test_heldout.jsonl`, atau buat ulang data di repo kerja lebih dulu sebelum memakai perintah di README evaluasi.
 
-### Konfigurasi E3 (ML-02, terkunci)
+### Konfigurasi E3-v1 (ML-02, terkunci)
 
 Konfigurasi ada di [`configs/e3.json`](configs/e3.json). Rencana tokennya dihitung di laptop dan ditulis ke [`audit/ML-02-plan.json`](audit/ML-02-plan.json).
 
@@ -112,7 +134,7 @@ powershell -ExecutionPolicy Bypass -File training\run_ml01.ps1
 ```
 
 - `setup_env.ps1` memilih `cu130` untuk CUDA driver 13.x dan `cu128` untuk 12.8–12.9. Versi ini dibaca dari `nvidia-smi`, termasuk format baru `CUDA UMD Version`.
-- Setelah ML-01 lulus, daftar paket persis di-commit ke `training\env\lock\windows-<indeks>.txt`. Mesin lain bisa memasang versi yang sama persis dengan `.\training\setup_env.ps1 -Lock training\env\lock\windows-<indeks>.txt`. Berkas ini belum ada sebelum run GPU pertama.
+- Setelah ML-01 lulus, daftar paket persis di-commit ke `training\env\lock\windows-<indeks>.txt`. Mesin lain bisa memasang versi yang sama persis dengan `.\training\setup_env.ps1 -Lock training\env\lock\windows-<indeks>.txt`.
 - `run_ml01.ps1` keluar dengan kode 0 jika semua cek lulus. Laporan ada di `training\runs\ml01-<waktu>\{a,b}\summary.md` dan `compare.json`.
 - Jika OOM (exit 3), ulangi dengan konfigurasi lebih ringan, lalu catat perubahannya di progres: `.\training\run_ml01.ps1 --batch-size 1 --grad-accum 4`, atau tambahkan `--max-seq-len 1024`.
 
