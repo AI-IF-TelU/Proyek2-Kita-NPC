@@ -129,6 +129,7 @@ def run(runs_dir: Path, data_root: Path, out: Path) -> None:
 
     new_dev, old_dev = bc.load_dev(), bp.load_dev_prompts(OLD_DEV)
     model, tok, env = load_base(cfg)
+    gpu = env.pop("gpu")  # dicatat per varian: run boleh dilanjutkan di GPU lain, asal sisanya sama
     runtime = {**env, "dtype": str(model.dtype), "torch": torch.__version__,
                "transformers": transformers.__version__, "peft": peft.__version__,
                "base": cfg["model"]["repo"], "revision": cfg["model"]["revision"],
@@ -137,7 +138,7 @@ def run(runs_dir: Path, data_root: Path, out: Path) -> None:
     (out / "results").mkdir(parents=True, exist_ok=True)
     runtime_path = out / "runtime.json"
     if runtime_path.exists() and json.loads(runtime_path.read_text(encoding="utf-8")) != runtime:
-        raise SweepError(f"GPU, versi, atau soal berbeda dari run awal di {out}; pakai --out lain")
+        raise SweepError(f"dtype, versi, atau soal berbeda dari run awal di {out}; pakai --out lain")
     runtime_path.write_text(json.dumps(runtime, indent=2) + "\n", encoding="utf-8")
 
     encode_fn = lambda text: (lambda e: (e["input_ids"], e["offset_mapping"]))(  # noqa: E731
@@ -166,7 +167,7 @@ def run(runs_dir: Path, data_root: Path, out: Path) -> None:
                 raise SweepError("E0 harus dijalankan sebelum adapter dimuat")
             _, new = bp.run_gpu_probe(model, tok, new_dev, MAX_NEW_TOKENS, BATCH_SIZE)
             old, _ = bp.run_gpu_probe(model, tok, old_dev, MAX_NEW_TOKENS, BATCH_SIZE)
-            doc = {**v, "valid_nll": sq.probe_loss(model, valid),
+            doc = {**v, "gpu": gpu, "valid_nll": sq.probe_loss(model, valid),
                    "old_dev": {k: x for k, x in old.items() if k != "per_prompt"},
                    "replies": {r["test_id"]: r["reply"] for r in new}}
             part = path.with_suffix(".tmp")
@@ -238,7 +239,7 @@ def report(out: Path) -> dict:
     rows, repro = {}, {}
     for n, d in docs.items():
         words = sorted(len(r.split()) for r in d["replies"].values())
-        rows[n] = {"valid_nll": d["valid_nll"], "raw": raw[n], "reviewed": fixed[n],
+        rows[n] = {"gpu": d["gpu"], "valid_nll": d["valid_nll"], "raw": raw[n], "reviewed": fixed[n],
                    "median_words": (words[(len(words) - 1) // 2] + words[len(words) // 2]) / 2, "old_dev": d["old_dev"],
                    "reject_reasons": None if n == "E0" else gate_a(d, docs["E0"], fixed[n], fixed["E0"])}
         if d["factor"] == 1.0:
@@ -276,6 +277,8 @@ def print_table(doc: dict) -> None:
         why = "acuan" if n == "E0" else "LULUS" if not r["reject_reasons"] else "; ".join(r["reject_reasons"])
         print(f"{n:<18}{r['valid_nll']:>7.3f}{r['raw']['total']:>7.3f}{r['reviewed']['total']:>8.3f}  "
               + " ".join(f"{r['reviewed']['by_kind'][k]:>9.2f}" for k in bc.KINDS) + f"  {r['median_words']:>4.0f}  {why}")
+    gpus = sorted({r["gpu"] for r in doc["variants"].values()})
+    print("GPU:", ", ".join(gpus), "(campuran, selisih kecil antarvarian bisa berasal dari GPU)" if len(gpus) > 1 else "")
     print(f"Selisih NLL dengan ML-06: E0 {doc['e0_nll_minus_ml06']} | {doc['nll_minus_ml06']}")
     print(f"Status: {doc['status']} | tinjauan tersisa {doc['review']['pending']} | kandidat {doc['candidate'] or '-'}")
 
