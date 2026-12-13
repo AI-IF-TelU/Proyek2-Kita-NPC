@@ -1,0 +1,125 @@
+{
+  "task": "ML-08",
+  "experiment_id": "E4",
+  "status": "final",
+  "base": "Qwen/Qwen3-4B-Instruct-2507",
+  "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+  "dtype": "bfloat16",
+  "adapter_sha256": {
+    "adapter_config.json": "25c72381e7d1240a367671d345233b129e8875c5936250e7b91626edc348ed28",
+    "adapter_model.safetensors": "60fe032efc072b22406ba6b7193c0c41ddda5ab250a75b101d2cf2b8ee85cc21"
+  },
+  "decoding": {
+    "do_sample": true,
+    "max_new_tokens": 256,
+    "temperature": 0.7,
+    "top_k": 20,
+    "top_p": 0.9
+  },
+  "versions": {
+    "torch": "2.14.1+cu130",
+    "transformers": "5.18.0",
+    "peft": "0.22.0"
+  },
+  "kl_adapter_vs_base": 0.22770346701145172,
+  "kl_adapter_vs_merged": 0.0055657499469816685,
+  "checks": {
+    "adapter_changes_base": true,
+    "merged_matches_adapter": true,
+    "replies_not_empty": true
+  },
+  "files": {
+    "base-e0/LICENSE": {
+      "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+      "bytes": 11343
+    },
+    "base-e0/README.md": {
+      "sha256": "8e3dd0c3b5b11897cc71092ccfe517bb7a9783479baa3665aad73c8d1a2041cd",
+      "bytes": 8168
+    },
+    "base-e0/config.json": {
+      "sha256": "5beea1a4a34c62782bfb2f911c606741a3bab8f92d80a118fa053c28af12e8ba",
+      "bytes": 727
+    },
+    "base-e0/generation_config.json": {
+      "sha256": "835fffe355c9438e7a25be099b3fccaa98350b83451f9fd2d99512e74f1ade48",
+      "bytes": 238
+    },
+    "base-e0/merges.txt": {
+      "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+      "bytes": 1671839
+    },
+    "base-e0/model-00001-of-00003.safetensors": {
+      "sha256": "75311d91bb08cf0b882913da464a1e722a31fb44db35208663487efb7a3d8ed6",
+      "bytes": 3957900840
+    },
+    "base-e0/model-00002-of-00003.safetensors": {
+      "sha256": "0b48adbb1f60e901153d91907ba11ce63bd4b8b584482e730f48808d055dfba1",
+      "bytes": 3987450520
+    },
+    "base-e0/model-00003-of-00003.safetensors": {
+      "sha256": "7dd39ccca5e4de123c74c14af44c9bf2eb75df33b4614382af0134528e060d5d",
+      "bytes": 99630640
+    },
+    "base-e0/model.safetensors.index.json": {
+      "sha256": "d6c42883a895dfef5b0080ed2116a1bcd764f558406b98923d675978a1abf29c",
+      "bytes": 32819
+    },
+    "base-e0/tokenizer.json": {
+      "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+      "bytes": 11422654
+    },
+    "base-e0/tokenizer_config.json": {
+      "sha256": "a62ff0a2472a0fa1b8eaabcb57c59b58afa42a22831dc141400b6e0cf2b65ce3",
+      "bytes": 9377
+    },
+    "base-e0/vocab.json": {
+      "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+      "bytes": 2776833
+    },
+    "contoh.json": {
+      "sha256": "466db345adcee87e117640bee20840dde69d82be610727ec52a876b139d2c72b",
+      "bytes": 4791
+    },
+    "e4-adapter/adapter_config.json": {
+      "sha256": "25c72381e7d1240a367671d345233b129e8875c5936250e7b91626edc348ed28",
+      "bytes": 1382
+    },
+    "e4-adapter/adapter_model.safetensors": {
+      "sha256": "60fe032efc072b22406ba6b7193c0c41ddda5ab250a75b101d2cf2b8ee85cc21",
+      "bytes": 132187888
+    },
+    "e4-merged/LICENSE": {
+      "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+      "bytes": 11343
+    },
+    "e4-merged/config.json": {
+      "sha256": "5beea1a4a34c62782bfb2f911c606741a3bab8f92d80a118fa053c28af12e8ba",
+      "bytes": 727
+    },
+    "e4-merged/generation_config.json": {
+      "sha256": "835fffe355c9438e7a25be099b3fccaa98350b83451f9fd2d99512e74f1ade48",
+      "bytes": 238
+    },
+    "e4-merged/merges.txt": {
+      "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+      "bytes": 1671839
+    },
+    "e4-merged/model.safetensors": {
+      "sha256": "9030552521d361cdc4670c177f201fd8fedf54579730708c17134858adf1c030",
+      "bytes": 8044982080
+    },
+    "e4-merged/tokenizer.json": {
+      "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+      "bytes": 11422654
+    },
+    "e4-merged/tokenizer_config.json": {
+      "sha256": "a62ff0a2472a0fa1b8eaabcb57c59b58afa42a22831dc141400b6e0cf2b65ce3",
+      "bytes": 9377
+    },
+    "e4-merged/vocab.json": {
+      "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+      "bytes": 2776833
+    }
+  }
+}
