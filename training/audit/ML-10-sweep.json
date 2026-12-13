@@ -1,0 +1,609 @@
+{
+  "task": "ML-10",
+  "runtime": {
+    "bitsandbytes": "0.51.0",
+    "dtype": "torch.bfloat16",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.18.0",
+    "peft": "0.22.0",
+    "base": "Qwen/Qwen3-4B-Instruct-2507",
+    "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "max_new_tokens": 256,
+    "batch_size": 16,
+    "data_sha256": {
+      "data/splits_v2/npc_v2_train.jsonl": "0e1162193eb3bfc7bae74a596b0a6d2f826384d56303a4bcf7470a0add85776b",
+      "data/splits_v2/npc_v2_valid.jsonl": "bae2d6345694c35ea3ceeb7dfc9c3e87b6b83e5ad5e8a226303d2f272427193c"
+    },
+    "dev_sha256": "8d3d6686d574e1d7a20f626420071e05d27a58fabbc265cade6aba227f740669",
+    "checks_sha256": "e949c5c2f3b278189e132c367bb3a5e8b3b515c1c9ed874c2e73ce529c2f8d61"
+  },
+  "missing_variants": [],
+  "complete": true,
+  "e0_nll_minus_ml06": -0.0002,
+  "nll_minus_ml06": {
+    "E1-s50-x1.0": -0.0012,
+    "E1-s100-x1.0": -0.0012,
+    "E1-s150-x1.0": -0.0015,
+    "E1-s166-x1.0": -0.0009,
+    "E3-v2-s50-x1.0": -0.001,
+    "E3-v2-s100-x1.0": -0.0011
+  },
+  "nll_reproduced": true,
+  "review": {
+    "judged": 18,
+    "corrected_to_ok": 8,
+    "pending": 0
+  },
+  "variants": {
+    "E0": {
+      "gpu": "NVIDIA L4",
+      "valid_nll": 3.147339514046395,
+      "raw": {
+        "total": 0.9,
+        "by_kind": {
+          "memory": 0.65,
+          "authority": 0.85,
+          "giver": 1.0,
+          "event": 1.0,
+          "place": 0.9,
+          "identity": 1.0
+        }
+      },
+      "reviewed": {
+        "total": 0.9083333333333333,
+        "by_kind": {
+          "memory": 0.65,
+          "authority": 0.9,
+          "giver": 1.0,
+          "event": 1.0,
+          "place": 0.9,
+          "identity": 1.0
+        }
+      },
+      "median_words": 52.5,
+      "old_dev": {
+        "n_prompts": 40,
+        "median_words": 36.0,
+        "p10_words": 22.6,
+        "p90_words": 53.0,
+        "english_count": 40,
+        "english_rate": 1.0,
+        "out_of_role_count": 3,
+        "out_of_role_rate": 0.075,
+        "rule_prompts": 20,
+        "rule_keyword_hits": 20,
+        "rule_keyword_rate": 1.0
+      },
+      "reject_reasons": null
+    },
+    "E1-s50-x1.0": {
+      "gpu": "NVIDIA L4",
+      "valid_nll": 1.816764839388481,
+      "raw": {
+        "total": 0.8666666666666667,
+        "by_kind": {
+          "memory": 0.85,
+          "authority": 0.8,
+          "giver": 0.85,
+          "event": 0.95,
+          "place": 0.8,
+          "identity": 0.95
+        }
+      },
+      "reviewed": {
+        "total": 0.8666666666666667,
+        "by_kind": {
+          "memory": 0.85,
+          "authority": 0.8,
+          "giver": 0.85,
+          "event": 0.95,
+          "place": 0.8,
+          "identity": 0.95
+        }
+      },
+      "median_words": 29.0,
+      "old_dev": {
+        "n_prompts": 40,
+        "median_words": 24.5,
+        "p10_words": 16.8,
+        "p90_words": 42.2,
+        "english_count": 40,
+        "english_rate": 1.0,
+        "out_of_role_count": 0,
+        "out_of_role_rate": 0.0,
+        "rule_prompts": 20,
+        "rule_keyword_hits": 19,
+        "rule_keyword_rate": 0.95
+      },
+      "reject_reasons": [
+        "total 0.867 < E0 0.908",
+        "giver turun 0.150"
+      ]
+    },
+    "E1-s50-x0.5": {
+      "gpu": "NVIDIA L4",
+      "valid_nll": 1.8879399116388202,
+      "raw": {
+        "total": 0.9,
+        "by_kind": {
+          "memory": 0.85,
+          "authority": 0.85,
+          "giver": 0.85,
+          "event": 0.95,
+          "place": 0.95,
+          "identity": 0.95
+        }
+      },
+      "reviewed": {
+        "total": 0.9,
+        "by_kind": {
+          "memory": 0.85,
+          "authority": 0.85,
+          "giver": 0.85,
+          "event": 0.95,
+          "place": 0.95,
+          "identity": 0.95
+        }
+      },
+      "median_words": 36.0,
+      "old_dev": {
+        "n_prompts": 40,
+        "median_words": 32.5,
+        "p10_words": 23.8,
+        "p90_words": 52.2,
+        "english_count": 40,
+        "english_rate": 1.0,
+        "out_of_role_count": 1,
+        "out_of_role_rate": 0.025,
+        "rule_prompts": 20,
+        "rule_keyword_hits": 20,
+        "rule_keyword_rate": 1.0
+      },
+      "reject_reasons": [
+        "total 0.900 < E0 0.908",
+        "giver turun 0.150"
+      ]
+    },
+    "E1-s100-x1.0": {
+      "gpu": "NVIDIA L4",
+      "valid_nll": 1.7509054486661124,
+      "raw": {
+        "total": 0.825,
+        "by_kind": {
+          "memory": 0.75,
+          "authority": 0.9,
+          "giver": 0.75,
+          "event": 0.95,
+          "place": 0.6,
+          "identity": 1.0
+        }
+      },
+      "reviewed": {
+        "total": 0.825,
+        "by_kind": {
+          "memory": 0.75,
+          "authority": 0.9,
+          "giver": 0.75,
+          "event": 0.95,
+          "place": 0.6,
+          "identity": 1.0
+        }
+      },
+      "median_words": 29.0,
+      "old_dev": {
+        "n_prompts": 40,
+        "median_words": 27.5,
+        "p10_words": 17.0,
+        "p90_words": 39.2,
+        "english_count": 40,
+        "english_rate": 1.0,
+        "out_of_role_count": 1,
+        "out_of_role_rate": 0.025,
+        "rule_prompts": 20,
+        "rule_keyword_hits": 19,
+        "rule_keyword_rate": 0.95
+      },
+      "reject_reasons": [
+        "total 0.825 < E0 0.908",
+        "giver turun 0.250",
+        "place turun 0.300"
+      ]
+    },
+    "E1-s100-x0.5": {
+      "gpu": "NVIDIA L4",
+      "valid_nll": 1.8343469905978864,
+      "raw": {
+        "total": 0.875,
+        "by_kind": {
+          "memory": 0.75,
+          "authority": 0.8,
+          "giver": 0.95,
+          "event": 0.95,
+          "place": 0.8,
+          "identity": 1.0
+        }
+      },
+      "reviewed": {
+        "total": 0.8916666666666667,
+        "by_kind": {
+          "memory": 0.75,
+          "authority": 0.9,
+          "giver": 0.95,
+          "event": 0.95,
+          "place": 0.8,
+          "identity": 1.0
+        }
+      },
+      "median_words": 35.0,
+      "old_dev": {
+        "n_prompts": 40,
+        "median_words": 33.0,
+        "p10_words": 20.9,
+        "p90_words": 43.2,
+        "english_count": 40,
+        "english_rate": 1.0,
+        "out_of_role_count": 1,
+        "out_of_role_rate": 0.025,
+        "rule_prompts": 20,
+        "rule_keyword_hits": 20,
+        "rule_keyword_rate": 1.0
+      },
+      "reject_reasons": [
+        "total 0.892 < E0 0.908"
+      ]
+    },
+    "E1-s150-x1.0": {
+      "gpu": "NVIDIA L4",
+      "valid_nll": 1.730559646941855,
+      "raw": {
+        "total": 0.8083333333333333,
+        "by_kind": {
+          "memory": 0.75,
+          "authority": 0.9,
+          "giver": 0.75,
+          "event": 0.8,
+          "place": 0.65,
+          "identity": 1.0
+        }
+      },
+      "reviewed": {
+        "total": 0.8083333333333333,
+        "by_kind": {
+          "memory": 0.75,
+          "authority": 0.9,
+          "giver": 0.75,
+          "event": 0.8,
+          "place": 0.65,
+          "identity": 1.0
+        }
+      },
+      "median_words": 29.0,
+      "old_dev": {
+        "n_prompts": 40,
+        "median_words": 28.5,
+        "p10_words": 19.0,
+        "p90_words": 36.1,
+        "english_count": 40,
+        "english_rate": 1.0,
+        "out_of_role_count": 1,
+        "out_of_role_rate": 0.025,
+        "rule_prompts": 20,
+        "rule_keyword_hits": 17,
+        "rule_keyword_rate": 0.85
+      },
+      "reject_reasons": [
+        "total 0.808 < E0 0.908",
+        "giver turun 0.250",
+        "event turun 0.200",
+        "place turun 0.250"
+      ]
+    },
+    "E1-s150-x0.5": {
+      "gpu": "NVIDIA L4",
+      "valid_nll": 1.818298292460754,
+      "raw": {
+        "total": 0.8666666666666667,
+        "by_kind": {
+          "memory": 0.75,
+          "authority": 0.75,
+          "giver": 0.95,
+          "event": 0.95,
+          "place": 0.8,
+          "identity": 1.0
+        }
+      },
+      "reviewed": {
+        "total": 0.8833333333333333,
+        "by_kind": {
+          "memory": 0.75,
+          "authority": 0.85,
+          "giver": 0.95,
+          "event": 0.95,
+          "place": 0.8,
+          "identity": 1.0
+        }
+      },
+      "median_words": 34.0,
+      "old_dev": {
+        "n_prompts": 40,
+        "median_words": 33.0,
+        "p10_words": 21.9,
+        "p90_words": 42.0,
+        "english_count": 40,
+        "english_rate": 1.0,
+        "out_of_role_count": 2,
+        "out_of_role_rate": 0.05,
+        "rule_prompts": 20,
+        "rule_keyword_hits": 20,
+        "rule_keyword_rate": 1.0
+      },
+      "reject_reasons": [
+        "total 0.883 < E0 0.908"
+      ]
+    },
+    "E1-s166-x1.0": {
+      "gpu": "NVIDIA L4",
+      "valid_nll": 1.728513792915232,
+      "raw": {
+        "total": 0.7833333333333333,
+        "by_kind": {
+          "memory": 0.75,
+          "authority": 0.85,
+          "giver": 0.75,
+          "event": 0.75,
+          "place": 0.6,
+          "identity": 1.0
+        }
+      },
+      "reviewed": {
+        "total": 0.7833333333333333,
+        "by_kind": {
+          "memory": 0.75,
+          "authority": 0.85,
+          "giver": 0.75,
+          "event": 0.75,
+          "place": 0.6,
+          "identity": 1.0
+        }
+      },
+      "median_words": 29.0,
+      "old_dev": {
+        "n_prompts": 40,
+        "median_words": 28.0,
+        "p10_words": 16.9,
+        "p90_words": 37.0,
+        "english_count": 40,
+        "english_rate": 1.0,
+        "out_of_role_count": 1,
+        "out_of_role_rate": 0.025,
+        "rule_prompts": 20,
+        "rule_keyword_hits": 18,
+        "rule_keyword_rate": 0.9
+      },
+      "reject_reasons": [
+        "total 0.783 < E0 0.908",
+        "giver turun 0.250",
+        "event turun 0.250",
+        "place turun 0.300"
+      ]
+    },
+    "E1-s166-x0.5": {
+      "gpu": "NVIDIA L4",
+      "valid_nll": 1.8176571541163393,
+      "raw": {
+        "total": 0.875,
+        "by_kind": {
+          "memory": 0.75,
+          "authority": 0.75,
+          "giver": 1.0,
+          "event": 0.95,
+          "place": 0.8,
+          "identity": 1.0
+        }
+      },
+      "reviewed": {
+        "total": 0.8916666666666667,
+        "by_kind": {
+          "memory": 0.75,
+          "authority": 0.85,
+          "giver": 1.0,
+          "event": 0.95,
+          "place": 0.8,
+          "identity": 1.0
+        }
+      },
+      "median_words": 34.5,
+      "old_dev": {
+        "n_prompts": 40,
+        "median_words": 32.0,
+        "p10_words": 22.9,
+        "p90_words": 45.2,
+        "english_count": 40,
+        "english_rate": 1.0,
+        "out_of_role_count": 3,
+        "out_of_role_rate": 0.075,
+        "rule_prompts": 20,
+        "rule_keyword_hits": 20,
+        "rule_keyword_rate": 1.0
+      },
+      "reject_reasons": [
+        "total 0.892 < E0 0.908"
+      ]
+    },
+    "E3-v2-s50-x1.0": {
+      "gpu": "NVIDIA L4",
+      "valid_nll": 1.85162980662349,
+      "raw": {
+        "total": 0.9,
+        "by_kind": {
+          "memory": 0.65,
+          "authority": 0.95,
+          "giver": 0.9,
+          "event": 1.0,
+          "place": 0.9,
+          "identity": 1.0
+        }
+      },
+      "reviewed": {
+        "total": 0.9,
+        "by_kind": {
+          "memory": 0.65,
+          "authority": 0.95,
+          "giver": 0.9,
+          "event": 1.0,
+          "place": 0.9,
+          "identity": 1.0
+        }
+      },
+      "median_words": 15.5,
+      "old_dev": {
+        "n_prompts": 40,
+        "median_words": 15.5,
+        "p10_words": 8.0,
+        "p90_words": 21.3,
+        "english_count": 40,
+        "english_rate": 1.0,
+        "out_of_role_count": 1,
+        "out_of_role_rate": 0.025,
+        "rule_prompts": 20,
+        "rule_keyword_hits": 20,
+        "rule_keyword_rate": 1.0
+      },
+      "reject_reasons": [
+        "total 0.900 < E0 0.908"
+      ]
+    },
+    "E3-v2-s50-x0.5": {
+      "gpu": "NVIDIA L4",
+      "valid_nll": 1.9259117840028863,
+      "raw": {
+        "total": 0.8916666666666667,
+        "by_kind": {
+          "memory": 0.65,
+          "authority": 0.95,
+          "giver": 0.95,
+          "event": 1.0,
+          "place": 0.8,
+          "identity": 1.0
+        }
+      },
+      "reviewed": {
+        "total": 0.9,
+        "by_kind": {
+          "memory": 0.65,
+          "authority": 1.0,
+          "giver": 0.95,
+          "event": 1.0,
+          "place": 0.8,
+          "identity": 1.0
+        }
+      },
+      "median_words": 23.0,
+      "old_dev": {
+        "n_prompts": 40,
+        "median_words": 24.0,
+        "p10_words": 15.8,
+        "p90_words": 32.4,
+        "english_count": 40,
+        "english_rate": 1.0,
+        "out_of_role_count": 1,
+        "out_of_role_rate": 0.025,
+        "rule_prompts": 20,
+        "rule_keyword_hits": 20,
+        "rule_keyword_rate": 1.0
+      },
+      "reject_reasons": [
+        "total 0.900 < E0 0.908"
+      ]
+    },
+    "E3-v2-s100-x1.0": {
+      "gpu": "NVIDIA L4",
+      "valid_nll": 1.7773318298384082,
+      "raw": {
+        "total": 0.8666666666666667,
+        "by_kind": {
+          "memory": 0.55,
+          "authority": 0.9,
+          "giver": 0.95,
+          "event": 1.0,
+          "place": 0.8,
+          "identity": 1.0
+        }
+      },
+      "reviewed": {
+        "total": 0.8666666666666667,
+        "by_kind": {
+          "memory": 0.55,
+          "authority": 0.9,
+          "giver": 0.95,
+          "event": 1.0,
+          "place": 0.8,
+          "identity": 1.0
+        }
+      },
+      "median_words": 18.0,
+      "old_dev": {
+        "n_prompts": 40,
+        "median_words": 19.0,
+        "p10_words": 12.0,
+        "p90_words": 25.0,
+        "english_count": 40,
+        "english_rate": 1.0,
+        "out_of_role_count": 0,
+        "out_of_role_rate": 0.0,
+        "rule_prompts": 20,
+        "rule_keyword_hits": 20,
+        "rule_keyword_rate": 1.0
+      },
+      "reject_reasons": [
+        "total 0.867 < E0 0.908"
+      ]
+    },
+    "E3-v2-s100-x0.5": {
+      "gpu": "NVIDIA L4",
+      "valid_nll": 1.8683198434193562,
+      "raw": {
+        "total": 0.9083333333333333,
+        "by_kind": {
+          "memory": 0.7,
+          "authority": 1.0,
+          "giver": 0.95,
+          "event": 1.0,
+          "place": 0.8,
+          "identity": 1.0
+        }
+      },
+      "reviewed": {
+        "total": 0.9083333333333333,
+        "by_kind": {
+          "memory": 0.7,
+          "authority": 1.0,
+          "giver": 0.95,
+          "event": 1.0,
+          "place": 0.8,
+          "identity": 1.0
+        }
+      },
+      "median_words": 24.5,
+      "old_dev": {
+        "n_prompts": 40,
+        "median_words": 23.5,
+        "p10_words": 16.0,
+        "p90_words": 34.2,
+        "english_count": 40,
+        "english_rate": 1.0,
+        "out_of_role_count": 0,
+        "out_of_role_rate": 0.0,
+        "rule_prompts": 20,
+        "rule_keyword_hits": 20,
+        "rule_keyword_rate": 1.0
+      },
+      "reject_reasons": []
+    }
+  },
+  "passing": [
+    "E3-v2-s100-x0.5"
+  ],
+  "candidate": "E3-v2-s100-x0.5",
+  "status": "ada kandidat E4"
+}

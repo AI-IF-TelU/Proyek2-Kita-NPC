@@ -11,7 +11,7 @@ Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau meng
   - `evaluation/qa05_run.py`: `--experiment` menerima `E4`. Berkas yang terkunci hash QA-05 tidak diubah.
   - `training/scripts/ml12_package.py`, `training/tests/test_ml12.py`, `training/colab_ml12.ipynb`, `training/colab_ml11.ipynb`.
 - **Tes dan hasil aktual:** training 133 tes (130 lulus, 3 skipped), 11 di antaranya baru. Tes QA-05 dan runner lulus. Sel batch notebook dicoba dengan tujuh keadaan tiruan. Batch dan judge di GPU belum dijalankan.
-- **Commit kode:** `2f3fbff` (`feat(qa): alat evaluasi akhir E4 (ML-12)`) dan `322a863` (perbaikan setelah tinjauan). Belum di-push.
+- **Commit kode:** `2f3fbff` (`feat(qa): alat evaluasi akhir E4 (ML-12)`) dan `322a863` (perbaikan setelah tinjauan). [PR #46](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/46) sudah di-merge.
 
 ### Prompt asli tersanitasi
 
@@ -115,7 +115,7 @@ jangan paksakan harus pake L4, karena tidak selalu tersedia
   - `training/tests/test_ml10.py`: 11 tes tanpa GPU.
   - `training/colab_ml10.ipynb`: bagian GPU L4 dan bagian tinjauan di CPU.
 - **Tes dan hasil aktual:** `unittest` training 111 tes: 108 lulus, 3 skipped, 0 gagal. Pada model mini, run yang diputus di varian ke-5 berhasil dilanjutkan, dan NLL 11 varian sama dengan adapter yang dimuat satu per satu. Pemeriksaan token data valid dan penghentian L4 saat gagal ditambahkan setelah percobaan mini itu. Belum dijalankan di GPU atau dengan model 4B.
-- **Commit kode:** `352e9ee` (`feat(ml): uji checkpoint dan skala adapter (ML-10)`) dan `770ade7` (perbaikan setelah tinjauan). Belum di-push.
+- **Commit kode:** `352e9ee` (`feat(ml): uji checkpoint dan skala adapter (ML-10)`) dan `770ade7` (perbaikan setelah tinjauan). [PR #41](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/41) sudah di-merge.
 
 ### Prompt asli tersanitasi
 

@@ -10,7 +10,7 @@ Tanggal 13 Desember 2026. Diputuskan oleh Darel sebagai ketua. Dasar: [analisis 
 
 1. Darel mengerjakan semua tugas di dokumen ini, termasuk berkas di `data/**` dan `evaluation/**` yang disebut di bawah. Mandat ini mengesampingkan pembagian jalur di `AGENTS.md` hanya untuk tugas DATA-11, QA-09, ML-10, ML-11, dan ML-12. Aturan lain tetap berlaku: rahasia, dataset mentah, identitas Git, dan log AI.
 2. Larangan pola ingatan di [arahan data v2](ARAHAN-DATA-V2.md) dilonggarkan untuk DATA-11: kemampuan melacak perubahan keadaan **boleh** dilatih. Kalimat, nama, barang, dan tempat kasus evaluasi tetap dilarang, dan K7 tetap wajib 0.
-3. Batas 15% giliran sintetis di arahan data v2 berlaku untuk E3-v2, tidak untuk E4. Data buatan (sintetis DATA-08 dan perilaku DATA-11) diperkirakan sekitar 40% giliran target E4. Risikonya gaya E4 lebih dekat ke E0 daripada ke NPC v2, sehingga laporan ML-11 wajib mencantumkan porsi sebenarnya.
+3. Batas 15% giliran sintetis di arahan data v2 berlaku untuk E3-v2, tidak untuk E4. Data buatan (sintetis DATA-08 dan perilaku DATA-11) diperkirakan sekitar 46% giliran target E4 setelah DATA-11 menghasilkan 1.148 data. Risikonya gaya E4 lebih dekat ke E0 daripada ke NPC v2, sehingga laporan ML-11 wajib mencantumkan porsi sebenarnya.
 4. Yasser, Dianne, dan Debby diberi tahu lewat PR.
 
 **Diisi ketua:**
@@ -105,7 +105,7 @@ Melemahkan adapter memindahkan model kembali mendekati E0. Tujuannya mencari tit
 - [x] Tes `scale_adapter`: alpha 16 menjadi 8, bobot tidak berubah (SHA-256 sama), rslora ditolak.
 - [x] Cek di Drive bahwa `checkpoints/step-*` untuk langkah di atas memang ada. Yang tidak ada dikeluarkan dari daftar varian.
 - [x] Pasang torch `2.14.1+cu130` dan transformers `5.18.0` di awal notebook, sama dengan batch ML-07, lalu hentikan notebook bila versinya berbeda. Pakai sel yang sama di ML-12.
-- [ ] Jalankan di GPU Colab yang tersedia (selesai). Simpan `sweep.json` ke `training/audit/ML-10-sweep.json` tanpa teks jawaban.
+- [x] Jalankan di GPU Colab yang tersedia (selesai). Simpan `sweep.json` ke `training/audit/ML-10-sweep.json` tanpa teks jawaban.
 - [x] Sebelum menerapkan Gerbang A, baca semua jawaban `authority` yang dinilai gagal dari E0 dan kandidat teratas. Acak urutannya dan sembunyikan nama modelnya, lalu koreksi dengan aturan yang sama untuk semua model. Simpan skor sebelum dan sesudah koreksi.
 - [x] Baca hasilnya:
   - E1 langkah 50 sudah jauh di bawah E0: masalah utamanya data.
@@ -135,10 +135,10 @@ E0 menjawab skenario buatan kita beberapa kali, lalu hanya jawaban yang lolos pe
 **Campuran E4:** 400 NPC, 387 sintetis DATA-08, dan target minimal 800 data perilaku. LIGHT tidak dipakai, supaya jawaban tidak memendek; catat sebagai deviasi.
 
 - [x] Tes: 200 skenario per jenis, hasil deterministik, K7 = 0 terhadap `cases.jsonl` dan **kedua** dev set, serta Jaccard giliran di bawah 0,5.
-- [ ] Pilot 60 soal di GPU berhenti otomatis bila satu jenis punya jawaban lolos untuk kurang dari 50% soalnya. Asisten AI membaca contoh jawaban sebelum training.
-- [ ] Jalankan penuh. Bila satu jenis menyisakan kurang dari 100 data, perbaiki skenario jenis itu dulu.
-- [ ] Kunci SHA-256 semua berkas train dan valid E4 di `data-v2.1.lock.json` dengan bentuk `artifacts`. Teks data tetap di Drive, tidak masuk Git.
-- [ ] Commit: `feat(data): data perilaku terarah data-v2.1 (DATA-11)`.
+- [x] Pilot 60 soal di GPU berhenti otomatis bila satu jenis punya jawaban lolos untuk kurang dari 50% soalnya. Asisten AI membaca contoh jawaban sebelum training.
+- [x] Jalankan penuh. Bila satu jenis menyisakan kurang dari 100 data, perbaiki skenario jenis itu dulu.
+- [x] Kunci SHA-256 semua berkas train dan valid E4 di `data-v2.1.lock.json` dengan bentuk `artifacts`. Teks data tetap di Drive, tidak masuk Git.
+- [x] Commit: `feat(data): data perilaku terarah data-v2.1 (DATA-11)`.
 
 ### ML-11 · Training E4
 
@@ -167,7 +167,7 @@ E0 menjawab skenario buatan kita beberapa kali, lalu hanya jawaban yang lolos pe
 | Sumber valid | `npc_v2` | `npc_v2` |
 | `data.lock` | `data/audit/data-v2.0.lock.json` | `data/audit/data-v2.1.lock.json` |
 
-Sekitar 1.587 dialog dengan batch 16 berarti ±100 langkah.
+1.935 dialog dengan batch 16 berarti ±121 langkah.
 
 - [x] Tes: v2.1 dikenali sebagai v2, sumber `behavior` diterima, E1 tetap menolaknya, berkas test tetap ditolak, checkpoint dengan NLL lebih rendah tetapi gagal `gate` tidak terpilih.
 - [x] Seluruh tes lama tetap lulus: `python -B -m unittest discover -s training/tests`.
