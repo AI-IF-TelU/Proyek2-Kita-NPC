@@ -105,7 +105,7 @@ class Pipeline(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.raw = self.root / "raw"
-        self.calls, self.fail_at = [], None
+        self.calls, self.fail_at, self.weak = [], None, None
         self.by_prompt = {json.dumps(bg.generation_messages(s)): s for s in ROWS}
         self.enterContext(mock.patch("builtins.print"))
         self.enterContext(mock.patch.object(bg.G, "PARAMS", bg.G.PARAMS))
@@ -119,7 +119,8 @@ class Pipeline(unittest.TestCase):
             out = []
             for p in prompts:
                 s = self.by_prompt[json.dumps(p)]
-                out.append((BAD[s["kind"]] if rnd == 1 and s["index"] % 2 == 0 else good(s), 20, False))
+                wrong = s["kind"] == self.weak or rnd == 1 and s["index"] % 2 == 0
+                out.append((BAD[s["kind"]] if wrong else good(s), 20, False))
             return out
         return generate, {"gpu": "palsu"}
 
@@ -139,11 +140,11 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(Counter(re.search(r"\| ([^]]+)", x).group(1) for x in lines)["lolos"], 60)
 
     def test_pilot_stops_when_a_kind_is_weak(self):
-        args = ["run", "--out", str(self.raw), "--limit", "60", "--min-pass", "0.6"]
+        args = ["run", "--limit", "60", "--min-pass", "0.5", "--out"]
+        self.assertEqual(bg.main([*args, str(self.raw)], loader=self.loader), 0)  # gagal di ronde 1 saja tidak apa-apa
+        self.weak = "memory"
         with mock.patch("sys.stderr"):
-            self.assertEqual(bg.main(args, loader=self.loader), 1)  # memory, giver, place berindeks genap semua
-        args[-1] = "0.0"
-        self.assertEqual(bg.main(args, loader=self.loader), 0)
+            self.assertEqual(bg.main([*args, str(self.root / "lemah")], loader=self.loader), 1)
 
     def test_build_writes_locked_training_files(self):
         import e3_common as ec

@@ -135,7 +135,7 @@ E0 menjawab skenario buatan kita beberapa kali, lalu hanya jawaban yang lolos pe
 **Campuran E4:** 400 NPC, 387 sintetis DATA-08, dan target minimal 800 data perilaku. LIGHT tidak dipakai, supaya jawaban tidak memendek; catat sebagai deviasi.
 
 - [x] Tes: 200 skenario per jenis, hasil deterministik, K7 = 0 terhadap `cases.jsonl` dan **kedua** dev set, serta Jaccard giliran di bawah 0,5.
-- [ ] Pilot 60 soal di GPU berhenti otomatis bila satu jenis lolos kurang dari 60%. Asisten AI membaca contoh jawaban sebelum training.
+- [ ] Pilot 60 soal di GPU berhenti otomatis bila satu jenis punya jawaban lolos untuk kurang dari 50% soalnya. Asisten AI membaca contoh jawaban sebelum training.
 - [ ] Jalankan penuh. Bila satu jenis menyisakan kurang dari 100 data, perbaiki skenario jenis itu dulu.
 - [ ] Kunci SHA-256 semua berkas train dan valid E4 di `data-v2.1.lock.json` dengan bentuk `artifacts`. Teks data tetap di Drive, tidak masuk Git.
 - [ ] Commit: `feat(data): data perilaku terarah data-v2.1 (DATA-11)`.
@@ -175,7 +175,12 @@ Sekitar 1.587 dialog dengan batch 16 berarti ±100 langkah.
 - [ ] Simpan laporan, kurva loss, dan skor perilaku per langkah ke `training/audit/`.
 - [ ] Commit: `feat(ml): training E4 dengan gerbang perilaku (ML-11)`.
 
-**Gerbang B.** Ada checkpoint yang lolos: bekukan sebagai **E4**. Bila tidak ada, coba skala 0,5 lewat `sweep_adapters.py` satu kali. Masih gagal: Fase C.
+**Gerbang B.** Aturan ini ditulis sebelum ML-11 dijalankan dan tidak diubah setelah hasilnya keluar:
+
+1. Ada checkpoint ML-11 yang lolos `gate` terhadap E0: checkpoint dengan NLL terendah di antara yang lolos menjadi **E4**, walau skor perilakunya di bawah kandidat ML-10.
+2. Tidak ada yang lolos, atau ML-11 belum selesai sampai 15 Desember: kandidat ML-10 (`E3-v2-s100-x0.5`) menjadi **E4**.
+
+ML-12 tetap dijalankan satu kali untuk E4 itu. Data DATA-11 disaring dengan pemeriksa yang sama seperti QA-09, sehingga skor QA-09 untuk hasil ML-11 cenderung terlalu bagus. Bukti utamanya tetap judge terkunci di ML-12.
 
 ## ML-12 · Evaluasi akhir E4
 
