@@ -13,15 +13,32 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | ML-07 | Siap ditinjau | Batch Colab L4 1.614/1.614 keluaran, 0 gagal generasi atau loss, rekonsiliasi 29/29 · [`ML-07-batch.json`](../../training/audit/ML-07-batch.json) | Serah terima ke Yasser: folder `ml07-e0`, `ml07-e1`, `ml07-e3v2`, `ml07-paket` di Drive `Kita-NPC/runs/`. Menunggu konfirmasi bahwa paket dapat diaudit (QA-06). |
 | ML-08 | Berjalan | Skrip, notebook [`colab_ml08.ipynb`](../../training/colab_ml08.ipynb), [manifest](../../training/audit/ML-08-manifest.json), dan [panduan serah terima](../../training/ML-08-serah-terima.md) | Paket sementara E0 + E3-v2 ada di Drive `Kita-NPC/paket-demo/ml08-e3v2-sementara/`. Menunggu konfirmasi Debby (DEP-01). Tahap final menunggu E4. |
 | QA-09 | Siap ditinjau | [Dev set 120 soal](../../training/probe/dev_behavior.json), [pemeriksa](../../training/scripts/behavior_checks.py), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | Dipakai ML-10. Kelemahan pemeriksa soal jabatan dicatat di RETRAIN-V3. |
-| ML-10 | Berjalan | [Skrip](../../training/scripts/sweep_adapters.py), [notebook](../../training/colab_ml10.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | 13/13 varian selesai, satu lolos tipis. Hasil di riwayat. `ML-10-sweep.json` masih di Drive `runs/ml10-sweep-run2/`. |
-| DATA-11 | Berjalan | [Skenario](../../data/scripts/behavior_spec.py), [pembuat jawaban](../../data/scripts/behavior_generate.py), [notebook](../../data/colab_data11.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | Perlu dijalankan di GPU Colab. |
-| ML-11 | Berjalan | [Konfigurasi](../../training/configs/e4.json), [notebook](../../training/colab_ml11.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | Kode siap. Menunggu data dan lock `data-v2.1` dari DATA-11. |
+| ML-10 | Siap ditinjau | [Skrip](../../training/scripts/sweep_adapters.py), [notebook](../../training/colab_ml10.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | 13/13 varian selesai, satu lolos tipis. Hasil di riwayat dan [`ML-10-sweep.json`](../../training/audit/ML-10-sweep.json). |
+| DATA-11 | Siap ditinjau | [Skenario](../../data/scripts/behavior_spec.py), [pembuat jawaban](../../data/scripts/behavior_generate.py), [notebook](../../data/colab_data11.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | 1.148 data lolos, dikunci di [`data-v2.1.lock.json`](../../data/audit/data-v2.1.lock.json). Dipakai ML-11. |
+| ML-11 | Berjalan | [Konfigurasi](../../training/configs/e4.json), [notebook](../../training/colab_ml11.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | Data dan kode siap. Perlu dijalankan di GPU Colab. |
 | ML-12 | Berjalan | [Skrip](../../training/scripts/ml12_package.py), [notebook](../../training/colab_ml12.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | Kode siap. Menunggu hasil ML-11. |
 | ML-09 | Belum mulai | — | Bagian tutorial training. Draf boleh mulai sejak ML-05. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-13 · DATA-11 · Data perilaku untuk E4 jadi
+
+- **Run:** `data11-run1` di Colab T4. Data ada di Drive `data/splits_v21/`, dan SHA-256-nya dikunci di [`data-v2.1.lock.json`](../../data/audit/data-v2.1.lock.json).
+
+| Jenis | Lolos dari 200 | Lolos di ronde 1 | Median kata |
+| --- | ---: | ---: | ---: |
+| memory | 155 | 65% | 11 |
+| authority | 199 | 97% | 35 |
+| giver | 194 | 93% | 42 |
+| event | 200 | 99% | 36 |
+| place | 200 | 99% | 36 |
+| identity | 200 | 99% | 37 |
+
+- **Contoh yang dibaca asisten AI:** 60 jawaban lolos dan contoh jawaban yang ditolak. Semua jawaban lolos menjawab inti soalnya. Beberapa menambah detail yang tidak ada di kartu. Sebagian penolakan `authority` sebenarnya jawaban benar, jadi pemeriksa cenderung terlalu ketat di sana.
+- **Porsi data E4:** 400 npc_v2, 387 sintetis, dan 1.148 perilaku, total 1.935 dialog atau ±121 langkah. Perkiraan porsi data buatan 46% giliran target, lebih besar daripada perkiraan awal 40%. Angka pastinya dicatat di laporan ML-11.
+- **Panjang jawaban:** batas tolak ML-11 sekitar 17 kata (0,3 x median validasi 57). Median lima dari enam jenis jauh di atasnya, jadi batas tidak diubah.
 
 ### 2026-12-13 · ML-10 · Hasil uji checkpoint dan keputusan Fase B
 
