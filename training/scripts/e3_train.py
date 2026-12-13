@@ -1,4 +1,4 @@
-"""ML-02/ML-03/ML-05: kelayakan GPU dan pelatihan SFT QLoRA (E3 v1, E1, dan E3-v2).
+"""ML-02/ML-03/ML-05: kelayakan GPU dan pelatihan SFT QLoRA (E3 v1, E1, E3-v2, dan E4).
 
 Mode `feasibility` (ML-02 / prapemeriksaan Colab & PC):
   Forward+backward pada micro-batch terpanjang data train untuk setiap anak tangga
@@ -6,11 +6,13 @@ Mode `feasibility` (ML-02 / prapemeriksaan Colab & PC):
   <= headroom x VRAM total, lalu ukur throughput untuk perkiraan durasi. Menulis report.json dengan
   `chosen` = [micro_batch, grad_accum].
 
-Mode `train` (ML-03 / ML-06):
+Mode `train` (ML-03 / ML-06 / ML-11):
   Latih dengan anak tangga terpilih. Setiap `eval_every_steps` dan di langkah akhir: NLL valid per
   sumber (dibobot token), probe perilaku QA-05 (untuk v2), dan simpan adapter checkpoint. Pilih
   checkpoint terbaik (macro NLL terendah yang lolos gerbang probe v2), salin ke adapter_best/, lalu
   verifikasi muat ulang base E0 dan adapter terbaik di atas base revisi yang sama.
+  Bila `probe.behavior_dev` ada (E4), soal QA-09 dijawab E0 sebelum training dan setiap checkpoint
+  sesudahnya. Checkpoint yang tidak lulus `behavior_checks.gate` terhadap E0 tidak bisa terpilih.
 
     python -I training/scripts/e3_train.py feasibility --config training/configs/e1.json --data-root <dir> --out <out>
     python -I training/scripts/e3_train.py train --config training/configs/e1.json --data-root <dir> --out <out> \
@@ -34,6 +36,7 @@ from pathlib import Path
 SCRIPTS = Path(__file__).resolve().parent
 TRAINING = SCRIPTS.parent
 sys.path.insert(0, str(SCRIPTS))
+import behavior_checks as bc  # noqa: E402
 import behavior_probe as bp  # noqa: E402
 import chat_data as cd  # noqa: E402
 import e3_common as ec  # noqa: E402
@@ -57,7 +60,7 @@ def prepare(cfg: dict, data_root: Path, report: dict) -> tuple[Path, dict, dict,
     report["tokens"] = {split: {src: cd.summarize(e) for src, e in by.items()} for split, by in ex.items()}
     report["checks"]["no_truncation"] = all(s["truncated_rows"] == 0 for by in report["tokens"].values()
                                             for s in by.values())
-    if ec.is_v2(cfg) and "caps" in cfg["data"]:
+    if ec.is_v2(cfg):  # porsi per sumber selalu dicatat; batasnya hanya berlaku bila `caps` ada
         report["v2_caps"] = ec.check_v2_caps(cfg, rows["train"], ex["train"])
     return model_dir, rows, ex["train"], ex["valid"]
 
@@ -168,6 +171,37 @@ def feasibility(cfg: dict, data_root: Path, out: Path, report: dict) -> None:
     report["budget"] = plan
 
 
+def run_behavior(model, tok, probe_cfg: dict, prompts: list[dict], path: Path) -> dict:
+    """Jawab soal QA-09 dan ringkas skornya. Teks jawaban hanya disimpan di folder run."""
+    _, records = bp.run_gpu_probe(model, tok, prompts, probe_cfg["max_new_tokens"], probe_cfg["batch_size"])
+    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), encoding="utf-8")
+    return bc.summarize(prompts, [r["reply"] for r in records])
+
+
+def probe_checkpoint(model, tok, step: int, probe_cfg: dict, dev_prompts: list[dict], valid_ref_med: float,
+                     behavior: list[dict], e0_behavior: dict | None, out: Path) -> dict:
+    """Probe QA-05 dan, bila ada, gerbang perilaku QA-09 untuk satu checkpoint."""
+    psummary, precords = bp.run_gpu_probe(
+        model, tok, dev_prompts,
+        max_new_tokens=probe_cfg.get("max_new_tokens", 160),
+        batch_size=probe_cfg.get("batch_size", 8),
+    )
+    passed, reasons = bp.probe_passes(
+        psummary, valid_ref_med,
+        min_length_ratio=probe_cfg.get("min_length_ratio", 0.5),
+        min_english_rate=probe_cfg.get("min_english_rate", 1.0),
+    )
+    (out / f"probe-step-{step:05d}.jsonl").write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in precords), encoding="utf-8")
+    compact = {k: v for k, v in psummary.items() if k != "per_prompt"}
+    if behavior:
+        compact["behavior"] = run_behavior(model, tok, probe_cfg, behavior, out / f"behavior-step-{step:05d}.jsonl")
+        ok, why = bc.gate(compact["behavior"], e0_behavior)
+        passed, reasons = passed and ok, reasons + why
+    compact.update({"passed": passed, "reject_reasons": reasons})
+    return compact
+
+
 def train(cfg: dict, data_root: Path, out: Path, report: dict, micro: int, accum: int,
           no_probe: bool = False) -> None:
     import torch
@@ -186,11 +220,16 @@ def train(cfg: dict, data_root: Path, out: Path, report: dict, micro: int, accum
 
     probe_cfg = cfg.get("probe") if (ec.is_v2(cfg) and not no_probe) else None
     dev_prompts: list[dict] = []
+    behavior: list[dict] = []
     valid_ref_med = 0.0
     if probe_cfg:
         dev_prompts = bp.load_dev_prompts(ec.REPO / probe_cfg["dev_cards"])
         valid_ref_med = ec.valid_reference_median_words(rows["valid"])
         report["probe_config"] = {**probe_cfg, "n_prompts": len(dev_prompts), "valid_ref_median_words": valid_ref_med}
+        if "behavior_dev" in probe_cfg:
+            behavior = bc.load_dev(ec.REPO / probe_cfg["behavior_dev"])
+            report["e0_behavior"] = run_behavior(model, tok, probe_cfg, behavior, out / "behavior-step-00000.jsonl")
+            print(f"[perilaku] E0: benar {report['e0_behavior']['total']:.3f}", flush=True)
 
     from datasets import Dataset
     from trl import SFTConfig, SFTTrainer
@@ -209,30 +248,16 @@ def train(cfg: dict, data_root: Path, out: Path, report: dict, micro: int, accum
             folder = ckpt_dir / f"step-{step:05d}"
             m.update({"step": step, "adapter_sha256": save_adapter(model, folder, cfg)})
             if probe_cfg:
-                psummary, precords = bp.run_gpu_probe(
-                    model, tok, dev_prompts,
-                    max_new_tokens=probe_cfg.get("max_new_tokens", 160),
-                    batch_size=probe_cfg.get("batch_size", 8),
-                )
-                passed, reasons = bp.probe_passes(
-                    psummary, valid_ref_med,
-                    min_length_ratio=probe_cfg.get("min_length_ratio", 0.5),
-                    min_english_rate=probe_cfg.get("min_english_rate", 1.0),
-                )
-                probe_path = out / f"probe-step-{step:05d}.jsonl"
-                probe_path.write_text(
-                    "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in precords),
-                    encoding="utf-8",
-                )
-                compact = {k: v for k, v in psummary.items() if k != "per_prompt"}
-                compact.update({"passed": passed, "reject_reasons": reasons})
-                m["probe"] = compact
+                m["probe"] = probe_checkpoint(model, tok, step, probe_cfg, dev_prompts, valid_ref_med,
+                                              behavior, report.get("e0_behavior"), out)
             evals.append(m)
             with open(out / "valid_evals.jsonl", "a", encoding="utf-8") as f:
                 f.write(json.dumps(m) + "\n")
             src_str = " ".join(f"{s} {m[s]:.4f}" for s in v_srcs)
             probe_str = (f" | probe ok={m['probe']['passed']} med={m['probe']['median_words']:.1f}w "
                          f"en={m['probe']['english_rate']:.2f}") if probe_cfg else ""
+            if behavior:
+                probe_str += f" benar={m['probe']['behavior']['total']:.3f} {m['probe']['reject_reasons'] or ''}"
             print(f"[valid] langkah {step}: {src_str} macro {m['macro_valid_nll']:.4f}{probe_str}", flush=True)
 
     bf16 = torch.cuda.is_bf16_supported()
@@ -390,7 +415,7 @@ def main(argv: list[str]) -> int:
         return 1
     args.out.mkdir(parents=True, exist_ok=True)
     task = cfg.get("task", "ML-02") if args.mode == "feasibility" else (
-        "ML-06" if ec.is_v2(cfg) else "ML-03"
+        "ML-11" if cfg["experiment_id"] == "E4" else "ML-06" if ec.is_v2(cfg) else "ML-03"
     )
     report = {"task": task, "mode": args.mode, "experiment_id": cfg["experiment_id"],
               "run_id": args.out.parent.name, "config_sha256": cfg_sha,
