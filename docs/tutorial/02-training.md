@@ -167,6 +167,10 @@ langkah  121 NLL 1.8736 | benar 0.950 | LOLOS
 Status: ok | terpilih: 121
 ```
 
+Tampilannya di notebook, dengan daftar cek di atas dan grafik di bawah:
+
+![Keluaran akhir notebook ML-11 di VS Code](img/darel/ml11-colab.png)
+
 Angkamu bisa sedikit berbeda, terutama bila GPU-nya lain. Yang perlu sama adalah polanya: NLL turun jauh dari E0, dan `Status: ok`.
 
 | Hasil di Drive | Isi |
