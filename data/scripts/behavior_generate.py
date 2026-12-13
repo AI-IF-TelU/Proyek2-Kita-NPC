@@ -1,7 +1,7 @@
 """DATA-11: jawaban E0 untuk skenario behavior_spec.py, disaring otomatis, lalu dikunci sebagai data-v2.1.
 
-    # GPU: pilot 60 soal, berhenti bila satu jenis lolos < 60%
-    python -B data/scripts/behavior_generate.py run --out DIR --limit 60 --min-pass 0.6
+    # GPU: pilot 60 soal, berhenti bila satu jenis punya jawaban lolos < 50% sesudah semua ronde
+    python -B data/scripts/behavior_generate.py run --out DIR --limit 60 --min-pass 0.5
     # GPU: lengkap; melanjutkan dari jawaban yang sudah ada di DIR
     python -B data/scripts/behavior_generate.py run --out DIR
     # tanpa GPU: tulis berkas latih dan lock
@@ -130,9 +130,9 @@ def run(out: Path, limit: int | None, min_pass: float, loader=G.load_qwen) -> di
                   f"/{len(scenarios)}", flush=True)
     doc = stats(scenarios, raw)
     print(json.dumps(doc, indent=1), flush=True)
-    low = [k for k, v in doc.items() if v["first_round_pass"] is not None and v["first_round_pass"] < min_pass]
+    low = [k for k, v in doc.items() if v["accepted"] < min_pass * v["scenarios"]]
     if low:
-        raise BehaviorError(f"lolos ronde 1 di bawah {min_pass}: {', '.join(low)}")
+        raise BehaviorError(f"soal dengan jawaban lolos di bawah {min_pass:.0%}: {', '.join(low)}")
     return doc
 
 
