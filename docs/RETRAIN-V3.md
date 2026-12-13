@@ -180,6 +180,8 @@ Sekitar 1.587 dialog dengan batch 16 berarti ±100 langkah.
 1. Ada checkpoint ML-11 yang lolos `gate` terhadap E0: checkpoint dengan NLL terendah di antara yang lolos menjadi **E4**, walau skor perilakunya di bawah kandidat ML-10.
 2. Tidak ada yang lolos, atau ML-11 belum selesai sampai 15 Desember: kandidat ML-10 (`E3-v2-s100-x0.5`) menjadi **E4**.
 
+Checkpoint yang lolos gerbang tetap menjadi E4 walau pemeriksaan sesudahnya gagal, misalnya muat ulang adapter. Training tidak diulang untuk mencari skor lain. Training hanya diulang bila berhenti sebelum ada keputusan.
+
 ML-12 tetap dijalankan satu kali untuk E4 itu. Data DATA-11 disaring dengan pemeriksa yang sama seperti QA-09, sehingga skor QA-09 untuk hasil ML-11 cenderung terlalu bagus. Bukti utamanya tetap judge terkunci di ML-12.
 
 ## ML-12 · Evaluasi akhir E4

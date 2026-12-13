@@ -61,12 +61,18 @@ class Freeze(Base):
         with self.assertRaises(ml12.Ml12Error):
             ml12.freeze(self.runs)
 
+    def test_passing_checkpoint_counts_even_if_a_later_check_failed(self):
+        self.passed_ml11()
+        path = self.runs / ml12.ML11_RUN / "train" / "report.json"
+        path.write_text(path.read_text(encoding="utf-8").replace('"ok"', '"failed"'), encoding="utf-8")
+        self.assertIn("ML-11", ml12.freeze(self.runs)["source"])
+
     def test_rejected_ml11_uses_the_ml10_candidate(self):
         self.ml11(REJECTED)
         with self.fallback():
             record = ml12.freeze(self.runs)
         self.assertEqual(record["adapter_dir"], ml12.FALLBACK_DIR)
-        self.ml11({"status": "ok"})  # hasil yang datang belakangan tidak mengganti E4
+        self.ml11({"status": "ok", "best": {}})  # hasil yang datang belakangan tidak mengganti E4
         self.assertEqual(ml12.freeze(self.runs), record)
 
     def test_unfinished_ml11_needs_an_explicit_fallback(self):
@@ -163,6 +169,14 @@ class Report(Base):
         doc = self.report()
         self.assertFalse(doc["passed"])
         self.assertIn("**TIDAK LULUS**", ml12.markdown(doc))
+
+    def test_changed_e0_files_are_found_before_the_batch(self):
+        args = ["check", "--runs-dir", str(self.runs), "--heldout", str(self.heldout)]
+        with mock.patch("builtins.print"):
+            self.assertEqual(ml12.main(args), 0)
+            path = self.runs / ml07.RUNS["E0"] / "predictions.jsonl"
+            path.write_text(path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+            self.assertEqual(ml12.main(args), 1)
 
     def test_incomplete_or_foreign_inputs_are_rejected(self):
         full = self.scores.read_text(encoding="utf-8")
