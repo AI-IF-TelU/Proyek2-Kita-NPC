@@ -94,12 +94,13 @@ Melemahkan adapter memindahkan model kembali mendekati E0. Tujuannya mencari tit
 **Antarmuka:**
 
 - `scale_adapter(src: Path, dst: Path, factor: float) -> None` menyalin folder, mengalikan `lora_alpha`, dan menolak `use_rslora: true` atau hasil yang bukan bilangan bulat.
-- CLI: `python -B training/scripts/sweep_adapters.py --runs-dir DIR --data-root DIR --out DIR` menulis `sweep.json` dan `replies/<varian>.jsonl`.
-- Generasi memakai `behavior_probe.run_gpu_probe` dengan 120 soal baru. Pemeriksaan bahasa dan keluar peran memakai 40 prompt lama. NLL valid NPC memakai `e3_train.valid_nll`.
+- CLI GPU: `sweep_adapters.py run --runs-dir DIR --data-root DIR --out DIR` menulis `results/<varian>.json` dan melewati varian yang sudah selesai.
+- CLI tanpa GPU: `sweep_adapters.py report --out DIR --audit ML-10-sweep.json` menerapkan Gerbang A setelah tinjauan jawaban jabatan.
+- Generasi memakai `behavior_probe.run_gpu_probe` dengan 120 soal baru. Pemeriksaan bahasa dan keluar peran memakai 40 prompt lama. NLL valid NPC memakai `smoke_qlora.probe_loss`. Selisihnya dengan NLL ML-06 wajib maksimal 0,05; kalau lebih, kandidat tidak ditetapkan.
 
 **Varian (13):** E0; E1 langkah 50, 100, 150, 166 pada skala 1,0 dan 0,5; E3-v2 langkah 50 dan 100 pada skala 1,0 dan 0,5.
 
-- [ ] Tes `scale_adapter`: alpha 16 menjadi 8, bobot tidak berubah (SHA-256 sama), rslora ditolak.
+- [x] Tes `scale_adapter`: alpha 16 menjadi 8, bobot tidak berubah (SHA-256 sama), rslora ditolak.
 - [ ] Cek di Drive bahwa `checkpoints/step-*` untuk langkah di atas memang ada. Yang tidak ada dikeluarkan dari daftar varian.
 - [ ] Pasang torch `2.14.1+cu130` dan transformers `5.18.0` di awal notebook, sama dengan batch ML-07, lalu hentikan notebook bila versinya berbeda. Pakai sel yang sama di ML-12.
 - [ ] Jalankan di Colab L4. Simpan `sweep.json` ke `training/audit/ML-10-sweep.json` tanpa teks jawaban.
