@@ -1,0 +1,125 @@
+{
+  "task": "DATA-11",
+  "version": "data-v2.1",
+  "artifacts": {
+    "data/splits_v2/npc_v2_valid.jsonl": {
+      "sha256": "bae2d6345694c35ea3ceeb7dfc9c3e87b6b83e5ad5e8a226303d2f272427193c",
+      "rows": 169
+    },
+    "data/splits_v2/synthetic_train.jsonl": {
+      "sha256": "64e807f46b1abbfab8c9bfd96bedba1d1fa9d66a2676576a740a873c7235e65c",
+      "rows": 387
+    },
+    "data/splits_v21/behavior_train.jsonl": {
+      "sha256": "37e60d02f3df950dfff45ca2fd0990b2e21961834fe3ea0b3678815b28c431e7",
+      "rows": 1148
+    },
+    "data/splits_v21/npc_v2_train_400.jsonl": {
+      "sha256": "2895a3ac58550b1010377b9278e424ddb6a34a2ecfcef8eccde860e19c91bd22",
+      "rows": 400
+    }
+  },
+  "spec_sha256": "cdcc55c50034da567bd063a5d8f4c9774009f168d74621f3f672cf9636a414fe",
+  "raw_sha256": "24728920223a41892074f2a1a5bc1b4e1d42908f0d1702d1d5f15dcfbac339f5",
+  "run": {
+    "task": "DATA-11",
+    "config": {
+      "spec_sha256": "cdcc55c50034da567bd063a5d8f4c9774009f168d74621f3f672cf9636a414fe",
+      "params": {
+        "do_sample": true,
+        "temperature": 0.8,
+        "top_p": 0.9,
+        "top_k": 20,
+        "max_new_tokens": 160
+      },
+      "batch_size": 24
+    },
+    "env": {
+      "snapshot": "cdbee75f17c01a7cc42f958dc650907174af0554",
+      "torch": "2.14.1+cu130",
+      "transformers": "5.18.0",
+      "cuda": "13.0",
+      "gpu": "Tesla T4",
+      "dtype": "bfloat16",
+      "effective_generation": {
+        "do_sample": true,
+        "temperature": 0.8,
+        "top_p": 0.9,
+        "top_k": 20,
+        "min_p": null,
+        "repetition_penalty": null,
+        "max_new_tokens": 160,
+        "eos_token_id": [
+          151645,
+          151643
+        ],
+        "pad_token_id": 151643
+      }
+    }
+  },
+  "behavior": {
+    "memory": {
+      "scenarios": 200,
+      "accepted": 155,
+      "first_round_pass": 0.65,
+      "median_words": 11,
+      "replies": {
+        "lolos": 155,
+        "panjang": 156,
+        "salah": 63
+      }
+    },
+    "authority": {
+      "scenarios": 200,
+      "accepted": 199,
+      "first_round_pass": 0.97,
+      "median_words": 35,
+      "replies": {
+        "lolos": 199,
+        "salah": 9
+      }
+    },
+    "giver": {
+      "scenarios": 200,
+      "accepted": 194,
+      "first_round_pass": 0.93,
+      "median_words": 42.0,
+      "replies": {
+        "lolos": 194,
+        "panjang": 23,
+        "membocorkan petunjuk": 5,
+        "salah": 8
+      }
+    },
+    "event": {
+      "scenarios": 200,
+      "accepted": 200,
+      "first_round_pass": 0.99,
+      "median_words": 36.0,
+      "replies": {
+        "lolos": 200,
+        "panjang": 3
+      }
+    },
+    "place": {
+      "scenarios": 200,
+      "accepted": 200,
+      "first_round_pass": 0.99,
+      "median_words": 36.0,
+      "replies": {
+        "lolos": 200,
+        "membocorkan petunjuk": 2
+      }
+    },
+    "identity": {
+      "scenarios": 200,
+      "accepted": 200,
+      "first_round_pass": 0.99,
+      "median_words": 37.0,
+      "replies": {
+        "lolos": 200,
+        "panjang": 2
+      }
+    }
+  }
+}
