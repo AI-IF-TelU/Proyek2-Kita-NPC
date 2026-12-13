@@ -11,12 +11,19 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | ML-05 | Siap ditinjau | Dukungan `data-v2.0`, E1/E3-v2, masking per giliran, probe QA-05, dan notebook Colab [`colab_train.ipynb`](../../training/colab_train.ipynb) · [PR #24](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/24), [PR #25](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/25), [PR #26](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/26) di-merge ke `main` | Terverifikasi `unittest` 68/68 lulus (1 skipped: tokenizer lokal). |
 | ML-06 | Siap ditinjau | Pilot E1 (`lr 2e-4` dipilih vs `1e-4`), E1 penuh langkah 166 (`valid NLL 1,7295`), E3-v2 penuh langkah 50 (`macro NLL 2,2995`; baru 0,30 epoch karena langkah 100–330 ditolak gerbang probe) · [`ML-06-laporan.md`](../../training/audit/ML-06-laporan.md), [`ML-06-pilot.json`](../../training/audit/ML-06-pilot.json), [`ML-06-E1-run.json`](../../training/audit/ML-06-E1-run.json), [`ML-06-E3v2-run.json`](../../training/audit/ML-06-E3v2-run.json), dan 4 kurva PNG di `training/audit/` | Adapter E1 (`0391d7a3…`) & E3-v2 (`d5b5af17…`) tersimpan di Drive `Kita-NPC/runs/`; ML-07 menunggu penguncian QA-05 (Yasser) dan unggahan 3 berkas test `data-v2.0` ke Drive (Dianne). |
 | ML-07 | Siap ditinjau | Batch Colab L4 1.614/1.614 keluaran, 0 gagal generasi atau loss, rekonsiliasi 29/29 · [`ML-07-batch.json`](../../training/audit/ML-07-batch.json) | Serah terima ke Yasser: folder `ml07-e0`, `ml07-e1`, `ml07-e3v2`, `ml07-paket` di Drive `Kita-NPC/runs/`. Menunggu konfirmasi bahwa paket dapat diaudit (QA-06). |
-| ML-08 | Belum mulai | — | Serah terima kandidat ke Debby setelah rekomendasi QA-07 (QA-04 dibatalkan, lihat [keputusan training ulang](../RETRAIN-V2.md)). Termasuk model merged 16-bit. |
+| ML-08 | Berjalan | Skrip, notebook [`colab_ml08.ipynb`](../../training/colab_ml08.ipynb), dan [panduan serah terima](../../training/ML-08-serah-terima.md) | Tahap sementara E0 + E3-v2: notebook belum dijalankan di Colab. Tahap final menunggu E4. |
 | ML-09 | Belum mulai | — | Bagian tutorial training. Draf boleh mulai sejak ML-05. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-13 · ML-08 · Alat paket sementara E0 + E3-v2 untuk Debby
+
+- **Keputusan ketua:** ML-08 didahulukan sebelum E4 supaya Debby bisa mulai. Rancangan DEP disesuaikan menjadi tahap sementara dan final (`8fc9cc7`).
+- **Hasil:** skrip penggabung dan verifikasi, notebook Colab, dan panduan serah terima.
+- **Tes:** 6 tes baru lulus. Alur gabung sampai verifikasi juga dicoba dengan model Qwen3 mini berbobot acak di CPU. Model 4B aslinya belum digabung.
+- **Langkah berikut:** jalankan notebook, simpan manifest ke `training/audit/ML-08-manifest.json`, lalu Debby mengonfirmasi penerimaan.
 
 ### 2026-12-13 · ML-07 · Analisis kegagalan adapter dan rencana E4
 
