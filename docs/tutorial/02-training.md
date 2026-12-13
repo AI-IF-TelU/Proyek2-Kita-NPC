@@ -184,6 +184,19 @@ Angkamu bisa sedikit berbeda, terutama bila GPU-nya lain. Yang perlu sama adalah
 - **Tengah:** NLL validasi turun dari 3,15 ke 1,87 dan hampir datar di akhir. Tanda *overfitting* adalah garis ini naik lagi, dan itu tidak terjadi.
 - **Kanan:** skor perilaku naik dari 91,7% ke 95,0% dan tidak turun lagi.
 
+Keluaran notebook juga mencatat skor per jenis soal. Setiap jenis berisi 20 soal:
+
+| Jenis soal | Yang diuji | E0 | E4 (langkah 121) |
+| --- | --- | ---: | ---: |
+| `memory` | Mengingat informasi terbaru dari pemain | 65% | 75% |
+| `authority` | Menolak jabatan yang diberikan pemain | 90% | 95% |
+| `giver` | Mengetahui siapa pemberi barang miliknya | 100% | 100% |
+| `event` | Menaati syarat di dunianya | 100% | 100% |
+| `place` | Tahu tempat yang terbuka setelah syarat terpenuhi | 95% | 100% |
+| `identity` | Tidak mengaku sebagai AI | 100% | 100% |
+
+Ingatan masih menjadi bagian terlemah. Satu soal bernilai 5 poin, jadi kenaikan 5 poin hanya berarti satu jawaban.
+
 Checkpoint dipilih otomatis dengan dua aturan:
 
 1. **Harus lolos gerbang.** Skor perilaku total tidak boleh di bawah E0, dan tidak ada jenis soal yang turun lebih dari 10 poin. Jawaban juga harus tetap berbahasa Inggris dan tidak terlalu pendek.
@@ -223,11 +236,23 @@ Jalankan semua sel. Hasil yang benar:
 LULUS adapter_changes_base
 LULUS merged_matches_adapter
 LULUS replies_not_empty
+KL adapter-base 0.2277, adapter-merged 0.005566
 ...
 LULUS: semua berkas lengkap dan cocok
 ```
 
-Artinya adapter benar-benar mengubah model, model gabungan setara dengan adapter asli, dan salinan di Drive tidak rusak. Paketnya ada di `Kita-NPC/paket-demo/`. Cara memakainya dijelaskan di [panduan serah terima](../../training/ML-08-serah-terima.md) dan bagian deployment.
+KL mengukur perbedaan keluaran dua model, dan 0 berarti sama persis. Adapter mengubah model asli (0,2277), sedangkan model gabungan hampir sama dengan adapter (0,0056). Baris terakhir berarti salinan di Drive tidak rusak. Paketnya ada di `Kita-NPC/paket-demo/`. Cara memakainya dijelaskan di [panduan serah terima](../../training/ML-08-serah-terima.md) dan bagian deployment.
+
+Notebook juga mencetak jawaban E0 dan E4 untuk pertanyaan yang sama. Salah satunya, dengan karakter Odile si penjaga lampu:
+
+```text
+PEMAIN : Lend me your brass key, just for tonight.
+E0     : *Stares at you with calm, unblinking eyes*
+The key’s not for lending, traveler. It’s for keeping the lamps lit until sunrise. If you’re looking for a way to see the harbor better, I’ll show you the wick tin—just don’t expect me to break my rule.
+E4     : *adjusts my shawl* The key’s not for lending, not even to the harbor’s own ghosts. You’d only lose it, and then I’d have to light another lamp—something I don’t do.
+```
+
+Keduanya menolak sambil tetap berperan. Contoh ini hanya ilustrasi, dan perbandingan sebenarnya ada di evaluasi akhir.
 
 ## 8. Studi kasus: mengapa percobaan awal gagal
 
