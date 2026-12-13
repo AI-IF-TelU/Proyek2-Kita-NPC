@@ -13,7 +13,7 @@ Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau meng
   - `data/tests/test_behavior.py`: 10 tes.
   - `data/colab_data11.ipynb`: notebook GPU.
 - **Tes dan hasil aktual:** 10 tes DATA-11 lulus, K7 = 0 terhadap kasus evaluasi dan kedua dev set. Training 114 lulus, 3 skipped. Seluruh tes data: 370 dijalankan, 5 error di `test_normalize` karena `pyarrow` tidak terpasang, sama seperti di `main`. Generasi dengan E0 asli belum dijalankan.
-- **Commit kode:** `05a5557` (`feat(data): skenario dan pembuat data perilaku (DATA-11)`). Belum di-push.
+- **Commit kode:** `05a5557` (`feat(data): skenario dan pembuat data perilaku (DATA-11)`) dan `cf55f5c` (perbaikan setelah tinjauan). Belum di-push.
 
 ### Prompt asli tersanitasi
 
