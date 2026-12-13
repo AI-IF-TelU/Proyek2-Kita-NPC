@@ -2,6 +2,20 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Darel.
 
+## 2026-12-13 · ML-08 · Notebook paket final E4
+
+- **Anggota aktif dan peran:** Darel, ML Engineer.
+- **Agen atau alat:** Claude Code di aplikasi desktop (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:** mengarahkan notebook paket ke E4, menampilkan keluaran skrip di VS Code, dan memperbarui panduan serah terima; membuat commit.
+- **File repo yang diubah:** `training/colab_ml08.ipynb`, `training/ML-08-serah-terima.md`. Skrip `ml08_package.py` tidak diubah.
+- **Tes dan hasil aktual:** SHA-256 adapter di audit ML-11 sama dengan adapter yang dievaluasi di ML-12. Tes training lulus. Notebook belum dijalankan di Colab untuk E4.
+
+### Prompt asli tersanitasi
+
+```text
+Ya, siapkan
+```
+
 ## 2026-12-13 · ML-12 · Alat evaluasi akhir E4
 
 - **Anggota aktif dan peran:** Darel, ML Engineer, dengan mandat ketua di [RETRAIN-V3](../RETRAIN-V3.md).

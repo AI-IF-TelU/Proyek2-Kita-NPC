@@ -7,20 +7,22 @@ Dari Darel untuk Debby. Dipakai di [DEP-01 dan DEP-02](../docs/tugas/debby.md).
 | Paket | Isi | Status |
 | --- | --- | --- |
 | `ml08-e3v2-sementara` | E0 + E3-v2 | **Siap diunduh** · [manifest](audit/ML-08-manifest.json) |
-| `ml08-e4-final` | E0 + E4 | Menunggu [RETRAIN-V3](../docs/RETRAIN-V3.md) |
+| `ml08-e4-final` | E0 + E4 | E4 lulus [evaluasi akhir](audit/ML-12-laporan.md). Paket belum dibuat |
 
-Lokasi: Drive tim, `Kita-NPC/paket-demo/`. Ukuran sekitar 16 GB per paket. Saat paket final tiba, `base-e0/` tidak perlu diunduh lagi karena isinya sama.
+Lokasi: Drive tim, `Kita-NPC/paket-demo/`. Ukuran sekitar 16 GB per paket. Saat paket final tiba, `base-e0/` tidak perlu diunduh lagi karena isinya sama. Salin folder itu dari paket sementara ke folder paket final sebelum menjalankan `verify`.
 
-E3-v2 dipilih karena skornya lebih tinggi daripada E1 di [QA-07](../evaluation/QA-07.md) (65,5% dibanding 55,5%). Model default tetap E0 (82%). Demo menampilkan keduanya berdampingan.
+Pada 200 respons yang sama, E4 mendapat 85,0% OK, E0 82,0%, dan E3-v2 65,5%. E4 menggantikan E3-v2 sebagai model fine-tuning di demo. Demo tetap menampilkannya berdampingan dengan E0. Model default tetap E0 sampai Yasser memberi rekomendasi baru.
 
 ## Isi
+
+`<exp>` adalah `e3v2` di paket sementara dan `e4` di paket final.
 
 | Folder atau berkas | Kegunaan |
 | --- | --- |
 | `base-e0/` | Sumber GGUF **E0**, revisi `cdbee75f17c01a7cc42f958dc650907174af0554` |
-| `e3v2-merged/` | Sumber GGUF **fine-tuning**. Adapter sudah digabung, 16-bit |
-| `e3v2-adapter/` | Adapter asli, untuk arsip. Tidak perlu diekspor |
-| `contoh.json` | Jawaban E0 dan E3-v2 untuk tiga prompt, pembanding sesudah kuantisasi |
+| `<exp>-merged/` | Sumber GGUF **fine-tuning**. Adapter sudah digabung, 16-bit |
+| `<exp>-adapter/` | Adapter asli, untuk arsip. Tidak perlu diekspor |
+| `contoh.json` | Jawaban E0 dan model fine-tuning untuk tiga prompt, pembanding sesudah kuantisasi |
 | `manifest.json` | Revisi, pengaturan, dan SHA-256 semua berkas |
 
 ## Yang perlu Debby lakukan
@@ -28,11 +30,11 @@ E3-v2 dipilih karena skornya lebih tinggi daripada E1 di [QA-07](../evaluation/Q
 1. Unduh folder paket, lalu cek kelengkapannya dari root repo. Tidak perlu GPU atau instalasi tambahan.
 
    ```powershell
-   python training/scripts/ml08_package.py verify "D:\lokasi\ml08-e3v2-sementara"
+   python training/scripts/ml08_package.py verify "D:\lokasi\ml08-e4-final"
    ```
 
    Hasilnya harus `LULUS`. Kalau ada yang gagal, unduh ulang berkas yang disebut.
-2. Ekspor `base-e0/` dan `e3v2-merged/` ke GGUF dengan alat dan kuantisasi yang **sama**, supaya perbandingannya adil.
+2. Ekspor `base-e0/` dan `<exp>-merged/` ke GGUF dengan alat dan kuantisasi yang **sama**, supaya perbandingannya adil.
 3. Coba tiga prompt di `contoh.json`. Jawabannya tidak harus sama persis, tetapi harus tetap berbahasa Inggris dan sesuai kartu.
 4. Catat penerimaan di [progres Debby](../docs/progres/debby.md).
 
@@ -40,9 +42,9 @@ E3-v2 dipilih karena skornya lebih tinggi daripada E1 di [QA-07](../evaluation/Q
 
 - **Template:** ChatML bawaan Qwen, ada di `chat_template.jinja` atau `tokenizer_config.json`. Modelfile tidak boleh mengisi `SYSTEM`.
 - **System prompt:** kartu persona v2 dari `data/scripts/card_v2.py`. Contohnya di `data/audit/DATA-05-kartu-contoh.json`.
-- **Parameter evaluasi:** temperature 0,7, top-p 0,9, top-k 20, maksimal 256 token baru. Pakai nilai yang sama untuk E0 dan E3-v2.
+- **Parameter evaluasi:** temperature 0,7, top-p 0,9, top-k 20, maksimal 256 token baru. Pakai nilai yang sama untuk kedua model.
 - **Panjang konteks:** training memakai maksimal 2.048 token.
 
 ## Batas berbagi
 
-Bagikan folder hanya ke anggota tim, jangan dibuat publik. E3-v2 dilatih dengan sebagian data LIGHT yang izin distribusinya tidak dinyatakan ([DATA-04](../data/audit/DATA-04-serah-terima.md)). Model tidak masuk Git.
+Bagikan folder hanya ke anggota tim, jangan dibuat publik. E3-v2 dilatih dengan sebagian data LIGHT yang izin distribusinya tidak dinyatakan ([DATA-04](../data/audit/DATA-04-serah-terima.md)). E4 tidak memakai LIGHT, tetapi aturan berbaginya tetap sama. Model tidak masuk Git.
