@@ -9,10 +9,10 @@ Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau meng
 - **Tindakan AI yang benar-benar dilakukan:** menulis skrip, tes, dan notebook; mencoba alurnya di CPU dengan model acak mini; membuat commit.
 - **File repo yang diubah:**
   - `training/scripts/sweep_adapters.py`: menjalankan 13 varian, menskalakan `lora_alpha`, tinjauan tanpa nama model, Gerbang A, dan penyimpanan E4.
-  - `training/tests/test_ml10.py`: 10 tes tanpa GPU.
+  - `training/tests/test_ml10.py`: 11 tes tanpa GPU.
   - `training/colab_ml10.ipynb`: bagian GPU L4 dan bagian tinjauan di CPU.
-- **Tes dan hasil aktual:** `unittest` training 110 tes: 107 lulus, 3 skipped, 0 gagal. Pada model mini, run yang diputus di varian ke-5 berhasil dilanjutkan, dan NLL 11 varian sama dengan adapter yang dimuat satu per satu. Belum dijalankan di GPU atau dengan model 4B.
-- **Commit kode:** `352e9ee` (`feat(ml): uji checkpoint dan skala adapter (ML-10)`). Belum di-push.
+- **Tes dan hasil aktual:** `unittest` training 111 tes: 108 lulus, 3 skipped, 0 gagal. Pada model mini, run yang diputus di varian ke-5 berhasil dilanjutkan, dan NLL 11 varian sama dengan adapter yang dimuat satu per satu. Pemeriksaan token data valid dan penghentian L4 saat gagal ditambahkan setelah percobaan mini itu. Belum dijalankan di GPU atau dengan model 4B.
+- **Commit kode:** `352e9ee` (`feat(ml): uji checkpoint dan skala adapter (ML-10)`) dan `770ade7` (perbaikan setelah tinjauan). Belum di-push.
 
 ### Prompt asli tersanitasi
 
