@@ -20,10 +20,10 @@ import chat_data as cd
 
 REPO = Path(__file__).resolve().parents[2]
 SOURCES = ("npc_v2", "light")
-ALLOWED_SOURCES = ("npc_v2", "light", "synthetic")
+ALLOWED_SOURCES = ("npc_v2", "light", "synthetic", "behavior")
 VALID_ALLOWED_SOURCES = ("npc_v2", "light")
 SPLITS = ("train", "valid")
-V2_VERSION = "data-v2.0"
+V2_VERSIONS = ("data-v2.0", "data-v2.1")
 
 
 class E3Error(ValueError):
@@ -31,7 +31,7 @@ class E3Error(ValueError):
 
 
 def is_v2(cfg: dict) -> bool:
-    return cfg.get("data", {}).get("version") == V2_VERSION
+    return cfg.get("data", {}).get("version") in V2_VERSIONS
 
 
 def schema_of(cfg: dict) -> str:
@@ -107,10 +107,10 @@ def load_e3_config(path: Path, overrides: dict | None = None) -> dict:
                      "caps.synthetic_max_share_turns harus <= 0.15")
             probe = cfg.get("probe")
             if probe is not None:
-                dev_cards = str(probe.get("dev_cards", ""))
-                need(bool(dev_cards) and "test" not in Path(dev_cards).name.lower()
-                     and Path(dev_cards).name != "cases.jsonl",
-                     f"probe.dev_cards terlarang: {dev_cards}")
+                for key in ("dev_cards", *(["behavior_dev"] if "behavior_dev" in probe else [])):
+                    dev = str(probe.get(key, ""))
+                    need(bool(dev) and "test" not in Path(dev).name.lower() and Path(dev).name != "cases.jsonl",
+                         f"probe.{key} terlarang: {dev}")
         else:
             for split in SPLITS:
                 need(set(cfg["data"][split]) == set(SOURCES), f"data.{split} harus memuat {SOURCES}")
@@ -360,7 +360,7 @@ def select_best(evals: list[dict], sources: tuple[str, ...] = SOURCES, require_p
     if require_probe_ok:
         ok = [e for e in ok if e.get("probe", {}).get("passed") is True]
         if not ok:
-            raise E3Error("semua checkpoint ditolak oleh gerbang probe perilaku QA-05")
+            raise E3Error("semua checkpoint ditolak oleh gerbang probe perilaku")
     return min(ok, key=lambda e: (e["macro_valid_nll"], e["step"]))
 
 
