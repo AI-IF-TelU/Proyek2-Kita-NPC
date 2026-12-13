@@ -2,6 +2,21 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Darel.
 
+## 2026-12-13 · ML-10 · Melonggarkan syarat GPU
+
+- **Anggota aktif dan peran:** Darel, ML Engineer, dengan mandat ketua di [RETRAIN-V3](../RETRAIN-V3.md).
+- **Agen atau alat:** Claude Code di aplikasi desktop (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:** menghapus syarat L4, mencatat GPU per varian, menyesuaikan rencana dan tes, dan membuat commit.
+- **File repo yang diubah:** `training/colab_ml10.ipynb`, `training/scripts/sweep_adapters.py`, `training/tests/test_ml10.py`, `docs/RETRAIN-V3.md`.
+- **Tes dan hasil aktual:** `unittest` training 112 tes: 109 lulus, 3 skipped, 0 gagal. Belum dijalankan di T4.
+- **Commit kode:** `5b56cf0` (`fix(ml): izinkan GPU Colab apa pun untuk ML-10 (ML-10)`). Belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+jangan paksakan harus pake L4, karena tidak selalu tersedia
+```
+
 ## 2026-12-13 · ML-10 · Perbaikan keluaran notebook setelah run pertama gagal
 
 - **Anggota aktif dan peran:** Darel, ML Engineer, dengan mandat ketua di [RETRAIN-V3](../RETRAIN-V3.md).
