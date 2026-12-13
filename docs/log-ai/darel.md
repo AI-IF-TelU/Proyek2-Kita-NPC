@@ -2,6 +2,25 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Darel.
 
+## 2026-12-13 · QA-09 · Dev set perilaku dan pemeriksa jawaban
+
+- **Anggota aktif dan peran:** Darel, ML Engineer, dengan mandat ketua di [RETRAIN-V3](../RETRAIN-V3.md).
+- **Agen atau alat:** Claude Code di aplikasi desktop (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:** menulis 120 soal, pemeriksa berbasis regex, gerbang terhadap E0, contoh jawaban, dan tes; menjalankan tes lokal; membuat commit.
+- **File repo yang diubah:**
+  - `training/scripts/behavior_checks.py`: `load_dev`, `check`, `summarize`, dan `gate`.
+  - `training/probe/dev_behavior.json`: 10 NPC baru, 6 jenis, masing-masing 20 soal.
+  - `training/fixtures/qa09_replies.json`: 138 jawaban buatan, 6 di antaranya salah nilai yang sudah diketahui.
+  - `training/tests/test_behavior_checks.py`: 14 tes, termasuk K7 terhadap kasus evaluasi dan dev set QA-05.
+- **Tes dan hasil aktual:** `unittest` training 100 tes: 97 lulus, 3 skipped, 0 gagal, juga dengan `-O`. Evaluasi 14 lulus. Pada ronde terakhir, 36 dari 40 jawaban buatan yang belum dipakai untuk penyetelan dinilai benar. Belum diuji dengan jawaban model asli.
+- **Commit kode:** `a891879` (`feat(ml): dev set perilaku dan pemeriksa (QA-09)`). Belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+Ya, mulai QA-09, jangan sampai bentrok dengan yang dikerjakan Debby
+```
+
 ## 2026-12-13 · ML-08 · Skrip, notebook, dan tes paket model sementara
 
 - **Anggota aktif dan peran:** Darel, ML Engineer.
