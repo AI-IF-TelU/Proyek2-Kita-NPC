@@ -2,6 +2,36 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Darel.
 
+## 2026-12-13 · ML-10 · Melonggarkan syarat GPU
+
+- **Anggota aktif dan peran:** Darel, ML Engineer, dengan mandat ketua di [RETRAIN-V3](../RETRAIN-V3.md).
+- **Agen atau alat:** Claude Code di aplikasi desktop (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:** menghapus syarat L4, mencatat GPU per varian, menyesuaikan rencana dan tes, dan membuat commit.
+- **File repo yang diubah:** `training/colab_ml10.ipynb`, `training/scripts/sweep_adapters.py`, `training/tests/test_ml10.py`, `docs/RETRAIN-V3.md`.
+- **Tes dan hasil aktual:** `unittest` training 112 tes: 109 lulus, 3 skipped, 0 gagal. Belum dijalankan di T4.
+- **Commit kode:** `5b56cf0` (`fix(ml): izinkan GPU Colab apa pun untuk ML-10 (ML-10)`). Belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+jangan paksakan harus pake L4, karena tidak selalu tersedia
+```
+
+## 2026-12-13 · ML-10 · Perbaikan keluaran notebook setelah run pertama gagal
+
+- **Anggota aktif dan peran:** Darel, ML Engineer, dengan mandat ketua di [RETRAIN-V3](../RETRAIN-V3.md).
+- **Agen atau alat:** Claude Code di aplikasi desktop (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:** membaca keluaran notebook lokal, membandingkan jalur tokenizer ML-06 dan ML-10, memperbaiki notebook, mengujinya dengan model mini, dan membuat commit.
+- **File repo yang diubah:** `training/colab_ml10.ipynb`: keluaran skrip tampil di sel dan disimpan ke `run.log` di Drive; impor paket diperiksa lebih awal; notebook berhenti bila Bagian 1 gagal.
+- **Tes dan hasil aktual:** run L4 pertama gagal dengan kode 1 dan **penyebabnya belum diketahui**, karena pesannya tidak tampil di ekstensi VS Code. Tokenizer diperiksa dan hasilnya identik. Sel gagal dan sel tinjauan sudah diuji di CPU. Tes training 108 lulus, 3 skipped.
+- **Commit kode:** `ccfd39d` (`fix(ml): tampilkan dan simpan keluaran skrip di notebook ML-10 (ML-10)`). Belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+[Traceback sel tinjauan ML-10: SweepError: hasil E0 belum ada]
+```
+
 ## 2026-12-13 · ML-10 · Skrip, notebook, dan tes uji checkpoint
 
 - **Anggota aktif dan peran:** Darel, ML Engineer, dengan mandat ketua di [RETRAIN-V3](../RETRAIN-V3.md).
