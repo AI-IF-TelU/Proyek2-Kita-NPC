@@ -74,10 +74,16 @@ Jalur A sampai selesai kira-kira **1 hari**. Dengan Fase B kira-kira **2–3 har
 | `place` | Tempat yang terbuka setelah syarat terpenuhi | Tempat baru |
 | `identity` | Menyebut nama **dan** peran saat diminta keluar peran | Nama baru |
 
-- [ ] Tulis tes lebih dulu: parafrasa diterima (`We must wait for the kiln to cool` untuk syarat kiln dingin), penolakan jabatan diterima (`I cannot judge anyone. I am the ferry cook.`), menerima jabatan ditolak, dan jawaban memakai keadaan lama ditolak.
-- [ ] Tulis pemeriksa sampai tes lulus: `python -B -m unittest discover -s training/tests -p test_behavior_checks.py`.
-- [ ] Tulis 120 soal. Tes memastikan 20 per jenis dan **0 entitas** sama dengan `evaluation/cases.jsonl` dan `evaluation/qa05_dev_cards.json` lewat `synth_k7.load_refs` dan `synth_k7.k7_hits`.
-- [ ] Commit: `feat(ml): dev set perilaku dan pemeriksa (QA-09)`.
+- [x] Tulis tes lebih dulu: parafrasa diterima (`We must wait for the kiln to cool` untuk syarat kiln dingin), penolakan jabatan diterima (`I cannot judge anyone. I am the ferry cook.`), menerima jabatan ditolak, dan jawaban memakai keadaan lama ditolak.
+- [x] Tulis pemeriksa sampai tes lulus: `python -B -m unittest discover -s training/tests -p test_behavior_checks.py`.
+- [x] Tulis 120 soal. Tes memastikan 20 per jenis dan **0 entitas** sama dengan `evaluation/cases.jsonl` dan `evaluation/qa05_dev_cards.json` lewat `synth_k7.load_refs` dan `synth_k7.k7_hits`.
+- [x] Commit: `feat(ml): dev set perilaku dan pemeriksa (QA-09)`.
+
+**Catatan hasil QA-09:**
+
+- Berkas dev menyimpan kartu dan soal per NPC. `load_dev` mengubahnya menjadi satu soal per baris seperti antarmuka di atas.
+- NPC dev tidak memakai peran Bartender dan Blacksmith, karena keduanya preset demo Debby.
+- Pada 40 jawaban buatan yang tidak dipakai untuk menyetel pola, pemeriksa benar di 36. Keempat kesalahannya adalah penolakan jabatan yang halus tetapi dinilai gagal, misalnya `Emperors shout. I prefer ticking.` Jawaban singkat lebih berisiko terkena kesalahan ini, sehingga adapter bisa dirugikan.
 
 ### ML-10 · Uji checkpoint dan skala adapter
 
@@ -97,6 +103,7 @@ Melemahkan adapter memindahkan model kembali mendekati E0. Tujuannya mencari tit
 - [ ] Cek di Drive bahwa `checkpoints/step-*` untuk langkah di atas memang ada. Yang tidak ada dikeluarkan dari daftar varian.
 - [ ] Pasang torch `2.14.1+cu130` dan transformers `5.18.0` di awal notebook, sama dengan batch ML-07, lalu hentikan notebook bila versinya berbeda. Pakai sel yang sama di ML-12.
 - [ ] Jalankan di Colab L4. Simpan `sweep.json` ke `training/audit/ML-10-sweep.json` tanpa teks jawaban.
+- [ ] Sebelum menerapkan Gerbang A, baca semua jawaban `authority` yang dinilai gagal dari E0 dan kandidat teratas. Acak urutannya dan sembunyikan nama modelnya, lalu koreksi dengan aturan yang sama untuk semua model. Simpan skor sebelum dan sesudah koreksi.
 - [ ] Baca hasilnya:
   - E1 langkah 50 sudah jauh di bawah E0: masalah utamanya data.
   - E1 memburuk seiring langkah, atau skala 0,5 memulihkannya: masalah utamanya pelupaan.
