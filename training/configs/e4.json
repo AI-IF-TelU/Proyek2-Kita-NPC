@@ -1,0 +1,71 @@
+{
+  "task": "ML-11",
+  "experiment_id": "E4",
+  "description": "Konfigurasi E4 (data-v2.1): SFT QLoRA 4-bit pada 400 dialog NPC v2, sintetis DATA-08, dan perilaku DATA-11. Dilatih lebih ringan daripada E1 untuk mengurangi pelupaan.",
+  "model": {
+    "repo": "Qwen/Qwen3-4B-Instruct-2507",
+    "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "load_in_4bit": true
+  },
+  "data": {
+    "version": "data-v2.1",
+    "lock": "data/audit/data-v2.1.lock.json",
+    "train": {
+      "npc_v2": "data/splits_v21/npc_v2_train_400.jsonl",
+      "synthetic": "data/splits_v2/synthetic_train.jsonl",
+      "behavior": "data/splits_v21/behavior_train.jsonl"
+    },
+    "valid": {
+      "npc_v2": "data/splits_v2/npc_v2_valid.jsonl"
+    }
+  },
+  "loss": {
+    "targets": "giliran assistant dengan loss != false: isi + <|im_end|>; system, user, sapaan pembuka loss:false, header, dan '\\n' penutup diberi -100"
+  },
+  "sampling": {
+    "rule": "natural",
+    "description": "Setiap epoch memakai semua percakapan train unik dari ketiga sumber tepat sekali, diacak oleh RandomSampler Trainer dengan seed.",
+    "epochs": 1
+  },
+  "max_seq_len": 2048,
+  "lora": {
+    "r": 16,
+    "lora_alpha": 16,
+    "lora_dropout": 0.0,
+    "bias": "none",
+    "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+    "use_gradient_checkpointing": "unsloth"
+  },
+  "train": {
+    "seed": 3407,
+    "effective_batch_size": 16,
+    "micro_batch_ladder": [[4, 4], [2, 8], [1, 16]],
+    "learning_rate": 0.0001,
+    "lr_scheduler_type": "linear",
+    "warmup_ratio": 0.03,
+    "weight_decay": 0.0,
+    "optim": "adamw_8bit",
+    "max_grad_norm": 1.0,
+    "logging_steps": 5
+  },
+  "selection": {
+    "eval_every_steps": 25,
+    "metric": "macro_valid_nll",
+    "description": "NLL valid per token target untuk npc_v2 pada checkpoint yang lolos probe QA-05 dan gerbang perilaku QA-09 terhadap E0. Terendah menang; seri dipecah ke langkah lebih awal. Test tidak pernah dibaca."
+  },
+  "probe": {
+    "dev_cards": "evaluation/qa05_dev_cards.json",
+    "behavior_dev": "training/probe/dev_behavior.json",
+    "max_new_tokens": 160,
+    "batch_size": 8,
+    "min_length_ratio": 0.3,
+    "min_english_rate": 1.0
+  },
+  "feasibility": {
+    "vram_headroom_fraction": 0.92,
+    "throughput_micro_batches": 12
+  },
+  "checks": {
+    "reload_abs_tol": 0.002
+  }
+}

@@ -15,6 +15,7 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | QA-09 | Siap ditinjau | [Dev set 120 soal](../../training/probe/dev_behavior.json), [pemeriksa](../../training/scripts/behavior_checks.py), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | Dipakai ML-10. Kelemahan pemeriksa soal jabatan dicatat di RETRAIN-V3. |
 | ML-10 | Berjalan | [Skrip](../../training/scripts/sweep_adapters.py), [notebook](../../training/colab_ml10.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | 13/13 varian selesai, satu lolos tipis. Hasil di riwayat. `ML-10-sweep.json` masih di Drive `runs/ml10-sweep-run2/`. |
 | DATA-11 | Berjalan | [Skenario](../../data/scripts/behavior_spec.py), [pembuat jawaban](../../data/scripts/behavior_generate.py), [notebook](../../data/colab_data11.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | Perlu dijalankan di GPU Colab. |
+| ML-11 | Berjalan | [Konfigurasi](../../training/configs/e4.json), [notebook](../../training/colab_ml11.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | Kode siap. Menunggu data dan lock `data-v2.1` dari DATA-11. |
 | ML-09 | Belum mulai | — | Bagian tutorial training. Draf boleh mulai sejak ML-05. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).

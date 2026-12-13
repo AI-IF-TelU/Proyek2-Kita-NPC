@@ -2,6 +2,26 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Darel.
 
+## 2026-12-13 · ML-11 · Kode training E4
+
+- **Anggota aktif dan peran:** Darel, ML Engineer.
+- **Agen atau alat:** Claude Code di aplikasi desktop (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:** menambah dukungan data-v2.1 dan gerbang perilaku, membuat konfigurasi, notebook, dan tes; membuat commit.
+- **File repo yang diubah:**
+  - `training/scripts/e3_common.py`: `data-v2.1` dan sumber `behavior`.
+  - `training/scripts/e3_train.py`: soal QA-09 dijawab E0 lalu setiap checkpoint. Checkpoint yang gagal gerbang tidak bisa terpilih.
+  - `training/configs/e4.json`, `training/colab_ml11.ipynb`, `training/tests/test_ml11.py`.
+- **Tes dan hasil aktual:** training 122 tes (119 lulus, 3 skipped), 5 di antaranya baru. Sel hasil notebook dicoba dengan laporan tiruan. Training di GPU belum dijalankan.
+- **Commit kode:** `e81f027` (`feat(ml): training E4 dengan gerbang perilaku (ML-11)`). Belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+Ya, push & merge
+```
+
+Lingkup ML-11 mengikuti persetujuan training ulang sebelumnya: "Boleh kalau training ulang".
+
 ## 2026-12-13 · DATA-11 · Skenario dan pembuat data perilaku E4
 
 - **Anggota aktif dan peran:** Darel, ML Engineer, dengan mandat ketua di [RETRAIN-V3](../RETRAIN-V3.md).
@@ -13,7 +33,7 @@ Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau meng
   - `data/tests/test_behavior.py`: 10 tes.
   - `data/colab_data11.ipynb`: notebook GPU.
 - **Tes dan hasil aktual:** 10 tes DATA-11 lulus, K7 = 0 terhadap kasus evaluasi dan kedua dev set. Training 114 lulus, 3 skipped. Seluruh tes data: 370 dijalankan, 5 error di `test_normalize` karena `pyarrow` tidak terpasang, sama seperti di `main`. Generasi dengan E0 asli belum dijalankan.
-- **Commit kode:** `05a5557` (`feat(data): skenario dan pembuat data perilaku (DATA-11)`) dan `cf55f5c` (perbaikan setelah tinjauan). Belum di-push.
+- **Commit kode:** `05a5557` (`feat(data): skenario dan pembuat data perilaku (DATA-11)`) dan `cf55f5c` (perbaikan setelah tinjauan). [PR #44](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/44) sudah di-merge.
 
 ### Prompt asli tersanitasi
 
