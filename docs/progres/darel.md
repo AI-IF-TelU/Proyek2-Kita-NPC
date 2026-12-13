@@ -11,7 +11,7 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | ML-05 | Siap ditinjau | Dukungan `data-v2.0`, E1/E3-v2, masking per giliran, probe QA-05, dan notebook Colab [`colab_train.ipynb`](../../training/colab_train.ipynb) · [PR #24](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/24), [PR #25](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/25), [PR #26](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/26) di-merge ke `main` | Terverifikasi `unittest` 68/68 lulus (1 skipped: tokenizer lokal). |
 | ML-06 | Siap ditinjau | Pilot E1 (`lr 2e-4` dipilih vs `1e-4`), E1 penuh langkah 166 (`valid NLL 1,7295`), E3-v2 penuh langkah 50 (`macro NLL 2,2995`; baru 0,30 epoch karena langkah 100–330 ditolak gerbang probe) · [`ML-06-laporan.md`](../../training/audit/ML-06-laporan.md), [`ML-06-pilot.json`](../../training/audit/ML-06-pilot.json), [`ML-06-E1-run.json`](../../training/audit/ML-06-E1-run.json), [`ML-06-E3v2-run.json`](../../training/audit/ML-06-E3v2-run.json), dan 4 kurva PNG di `training/audit/` | Adapter E1 (`0391d7a3…`) & E3-v2 (`d5b5af17…`) tersimpan di Drive `Kita-NPC/runs/`; ML-07 menunggu penguncian QA-05 (Yasser) dan unggahan 3 berkas test `data-v2.0` ke Drive (Dianne). |
 | ML-07 | Siap ditinjau | Batch Colab L4 1.614/1.614 keluaran, 0 gagal generasi atau loss, rekonsiliasi 29/29 · [`ML-07-batch.json`](../../training/audit/ML-07-batch.json) | Serah terima ke Yasser: folder `ml07-e0`, `ml07-e1`, `ml07-e3v2`, `ml07-paket` di Drive `Kita-NPC/runs/`. Menunggu konfirmasi bahwa paket dapat diaudit (QA-06). |
-| ML-08 | Berjalan | Skrip, notebook [`colab_ml08.ipynb`](../../training/colab_ml08.ipynb), [manifest](../../training/audit/ML-08-manifest.json), dan [panduan serah terima](../../training/ML-08-serah-terima.md) | Paket sementara E0 + E3-v2 ada di Drive `Kita-NPC/paket-demo/ml08-e3v2-sementara/`. Menunggu konfirmasi Debby (DEP-01). Notebook paket final E4 siap, perlu dijalankan di Colab. |
+| ML-08 | Berjalan | Skrip, notebook [`colab_ml08.ipynb`](../../training/colab_ml08.ipynb), [manifest](../../training/audit/ML-08-manifest.json), dan [panduan serah terima](../../training/ML-08-serah-terima.md) | Paket final E0 + E4 ada di Drive `Kita-NPC/paket-demo/ml08-e4-final/` ([manifest E4](../../training/audit/ML-08-manifest-e4.json)). Menunggu konfirmasi Debby (DEP-01) dan rekomendasi Yasser. |
 | QA-09 | Siap ditinjau | [Dev set 120 soal](../../training/probe/dev_behavior.json), [pemeriksa](../../training/scripts/behavior_checks.py), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | Dipakai ML-10. Kelemahan pemeriksa soal jabatan dicatat di RETRAIN-V3. |
 | ML-10 | Siap ditinjau | [Skrip](../../training/scripts/sweep_adapters.py), [notebook](../../training/colab_ml10.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | 13/13 varian selesai, satu lolos tipis. Hasil di riwayat dan [`ML-10-sweep.json`](../../training/audit/ML-10-sweep.json). |
 | DATA-11 | Siap ditinjau | [Skenario](../../data/scripts/behavior_spec.py), [pembuat jawaban](../../data/scripts/behavior_generate.py), [notebook](../../data/colab_data11.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | 1.148 data lolos, dikunci di [`data-v2.1.lock.json`](../../data/audit/data-v2.1.lock.json). Dipakai ML-11. |
@@ -22,6 +22,14 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-13 · ML-08 · Paket final E0 + E4 jadi
+
+- **Hasil:** 23 berkas (16,25 GB) di Drive tim, `Kita-NPC/paket-demo/ml08-e4-final/`. Salinan di Drive lulus `verify` sebelum sesi ditutup.
+- **Pemeriksaan:** adapter mengubah base, model gabungan setara dengan adapter asli (KL 0,0056 dibanding efek adapter 0,2277), dan semua jawaban contoh terisi.
+- **Isi:** SHA-256 adapter sama dengan yang dievaluasi di ML-12. Isi `base-e0/` sama dengan paket sementara.
+- **Batas:** model gabungan 16-bit belum dinilai dengan kasus QA-05. GGUF hasil kuantisasi juga belum diuji, dan itu bagian DEP.
+- **Langkah berikut:** Debby mengunduh, menjalankan `verify`, dan mencatat penerimaan.
 
 ### 2026-12-13 · ML-12 · E4 lulus evaluasi akhir
 
