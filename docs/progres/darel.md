@@ -15,13 +15,32 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | QA-09 | Siap ditinjau | [Dev set 120 soal](../../training/probe/dev_behavior.json), [pemeriksa](../../training/scripts/behavior_checks.py), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | Dipakai ML-10. Kelemahan pemeriksa soal jabatan dicatat di RETRAIN-V3. |
 | ML-10 | Siap ditinjau | [Skrip](../../training/scripts/sweep_adapters.py), [notebook](../../training/colab_ml10.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | 13/13 varian selesai, satu lolos tipis. Hasil di riwayat dan [`ML-10-sweep.json`](../../training/audit/ML-10-sweep.json). |
 | DATA-11 | Siap ditinjau | [Skenario](../../data/scripts/behavior_spec.py), [pembuat jawaban](../../data/scripts/behavior_generate.py), [notebook](../../data/colab_data11.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | 1.148 data lolos, dikunci di [`data-v2.1.lock.json`](../../data/audit/data-v2.1.lock.json). Dipakai ML-11. |
-| ML-11 | Berjalan | [Konfigurasi](../../training/configs/e4.json), [notebook](../../training/colab_ml11.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | Data dan kode siap. Perlu dijalankan di GPU Colab. |
-| ML-12 | Berjalan | [Skrip](../../training/scripts/ml12_package.py), [notebook](../../training/colab_ml12.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | Kode siap. Menunggu hasil ML-11. |
+| ML-11 | Siap ditinjau | [Konfigurasi](../../training/configs/e4.json), [notebook](../../training/colab_ml11.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | E4 = langkah 121, lolos Gerbang B. [Laporan](../../training/audit/ML-11-E4-run.json), [kurva](../../training/audit/ML-11-kurva.png). |
+| ML-12 | Berjalan | [Skrip](../../training/scripts/ml12_package.py), [notebook](../../training/colab_ml12.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | Kode dan adapter E4 siap. Perlu dijalankan di GPU Colab, satu kali. |
 | ML-09 | Belum mulai | — | Bagian tutorial training. Draf boleh mulai sejak ML-05. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-13 · ML-11 · E4 selesai dilatih dan lolos Gerbang B
+
+- **Run:** `ml11-e4-run1` di Colab A100, 121 langkah, 7,7 menit termasuk evaluasi. 11/11 pemeriksaan lulus, tanpa penyimpangan dari anggaran.
+
+| Model | NLL validasi | Benar (120 soal) | memory | authority | giver | event | place | identity |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| E0 | 3,152 | 0,917 | 0,65 | 0,90 | 1,00 | 1,00 | 0,95 | 1,00 |
+| Langkah 25 | 1,983 | 0,917 | 0,75 | 0,90 | 1,00 | 1,00 | 0,85 | 1,00 |
+| Langkah 50 | 1,925 | 0,950 | 0,80 | 1,00 | 0,95 | 1,00 | 0,95 | 1,00 |
+| Langkah 75 | 1,897 | 0,950 | 0,80 | 1,00 | 0,95 | 1,00 | 0,95 | 1,00 |
+| Langkah 100 | 1,878 | 0,950 | 0,75 | 0,95 | 1,00 | 1,00 | 1,00 | 1,00 |
+| **Langkah 121** | **1,874** | **0,950** | 0,75 | 0,95 | 1,00 | 1,00 | 1,00 | 1,00 |
+
+- **Keputusan Gerbang B:** semua checkpoint lolos, jadi NLL terendah (langkah 121) menjadi E4. Kandidat ML-10 tidak dipakai.
+- **SHA-256 adapter E4, dicatat sebelum ML-12:** bobot `60fe032efc072b22406ba6b7193c0c41ddda5ab250a75b101d2cf2b8ee85cc21`, config `25c72381e7d1240a367671d345233b129e8875c5936250e7b91626edc348ed28`.
+- **Porsi data buatan:** 46,5% giliran target, 31,7% token target.
+- **Batas:** selisih dengan E0 hanya 4 soal dari 120. Data latih disaring dengan pemeriksa yang sama, jadi skor ini cenderung terlalu bagus. NLL E4 lebih tinggi daripada E1 (1,729), artinya gaya NPC v2 ditiru lebih lemah. Pada 40 soal dev QA-05 ada 1 jawaban yang terdeteksi keluar peran.
+- **Catatan:** `warmup_ratio` tidak dikenal versi TRL ini, sehingga training berjalan tanpa warmup, sama seperti E1 dan E3-v2.
 
 ### 2026-12-13 · DATA-11 · Data perilaku untuk E4 jadi
 
