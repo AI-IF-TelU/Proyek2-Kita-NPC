@@ -11,12 +11,19 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | ML-05 | Siap ditinjau | Dukungan `data-v2.0`, E1/E3-v2, masking per giliran, probe QA-05, dan notebook Colab [`colab_train.ipynb`](../../training/colab_train.ipynb) · [PR #24](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/24), [PR #25](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/25), [PR #26](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/26) di-merge ke `main` | Terverifikasi `unittest` 68/68 lulus (1 skipped: tokenizer lokal). |
 | ML-06 | Siap ditinjau | Pilot E1 (`lr 2e-4` dipilih vs `1e-4`), E1 penuh langkah 166 (`valid NLL 1,7295`), E3-v2 penuh langkah 50 (`macro NLL 2,2995`; baru 0,30 epoch karena langkah 100–330 ditolak gerbang probe) · [`ML-06-laporan.md`](../../training/audit/ML-06-laporan.md), [`ML-06-pilot.json`](../../training/audit/ML-06-pilot.json), [`ML-06-E1-run.json`](../../training/audit/ML-06-E1-run.json), [`ML-06-E3v2-run.json`](../../training/audit/ML-06-E3v2-run.json), dan 4 kurva PNG di `training/audit/` | Adapter E1 (`0391d7a3…`) & E3-v2 (`d5b5af17…`) tersimpan di Drive `Kita-NPC/runs/`; ML-07 menunggu penguncian QA-05 (Yasser) dan unggahan 3 berkas test `data-v2.0` ke Drive (Dianne). |
 | ML-07 | Siap ditinjau | Batch Colab L4 1.614/1.614 keluaran, 0 gagal generasi atau loss, rekonsiliasi 29/29 · [`ML-07-batch.json`](../../training/audit/ML-07-batch.json) | Serah terima ke Yasser: folder `ml07-e0`, `ml07-e1`, `ml07-e3v2`, `ml07-paket` di Drive `Kita-NPC/runs/`. Menunggu konfirmasi bahwa paket dapat diaudit (QA-06). |
-| ML-08 | Berjalan | Skrip, notebook [`colab_ml08.ipynb`](../../training/colab_ml08.ipynb), dan [panduan serah terima](../../training/ML-08-serah-terima.md) | Tahap sementara E0 + E3-v2: notebook belum dijalankan di Colab. Tahap final menunggu E4. |
+| ML-08 | Berjalan | Skrip, notebook [`colab_ml08.ipynb`](../../training/colab_ml08.ipynb), [manifest](../../training/audit/ML-08-manifest.json), dan [panduan serah terima](../../training/ML-08-serah-terima.md) | Paket sementara E0 + E3-v2 ada di Drive `Kita-NPC/paket-demo/ml08-e3v2-sementara/`. Menunggu konfirmasi Debby (DEP-01). Tahap final menunggu E4. |
 | ML-09 | Belum mulai | — | Bagian tutorial training. Draf boleh mulai sejak ML-05. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-13 · ML-08 · Paket sementara E0 + E3-v2 jadi
+
+- **Hasil:** notebook selesai di Colab. Paket berisi 23 berkas (16,25 GB) di Drive tim, dan [manifest](../../training/audit/ML-08-manifest.json) disimpan di repo.
+- **Pemeriksaan:** 3/3 lulus. KL adapter terhadap base 0,673, terhadap model gabungan 0,0023. SHA-256 adapter sama dengan audit ML-06, dan verifikasi salinan di Drive lulus.
+- **Contoh jawaban:** pada tiga prompt, kedua model tetap berperan dan menolak meminjamkan kunci. Jawaban E3-v2 lebih pendek. Tiga prompt ini bukan penilaian mutu.
+- **Langkah berikut:** Debby mengunduh paket, menjalankan `verify`, dan mencatat penerimaan di DEP-01.
 
 ### 2026-12-13 · ML-08 · Alat paket sementara E0 + E3-v2 untuk Debby
 
