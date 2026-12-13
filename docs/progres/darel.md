@@ -13,12 +13,31 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | ML-07 | Siap ditinjau | Batch Colab L4 1.614/1.614 keluaran, 0 gagal generasi atau loss, rekonsiliasi 29/29 · [`ML-07-batch.json`](../../training/audit/ML-07-batch.json) | Serah terima ke Yasser: folder `ml07-e0`, `ml07-e1`, `ml07-e3v2`, `ml07-paket` di Drive `Kita-NPC/runs/`. Menunggu konfirmasi bahwa paket dapat diaudit (QA-06). |
 | ML-08 | Berjalan | Skrip, notebook [`colab_ml08.ipynb`](../../training/colab_ml08.ipynb), [manifest](../../training/audit/ML-08-manifest.json), dan [panduan serah terima](../../training/ML-08-serah-terima.md) | Paket sementara E0 + E3-v2 ada di Drive `Kita-NPC/paket-demo/ml08-e3v2-sementara/`. Menunggu konfirmasi Debby (DEP-01). Tahap final menunggu E4. |
 | QA-09 | Siap ditinjau | [Dev set 120 soal](../../training/probe/dev_behavior.json), [pemeriksa](../../training/scripts/behavior_checks.py), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | Dipakai ML-10. Kelemahan pemeriksa soal jabatan dicatat di RETRAIN-V3. |
-| ML-10 | Berjalan | [Skrip](../../training/scripts/sweep_adapters.py), [notebook](../../training/colab_ml10.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | Belum ada hasil. Config checkpoint E1 langkah 50 di Drive tidak cocok dengan audit ML-06. Jalankan sel cek checkpoint di CPU dulu. |
+| ML-10 | Berjalan | [Skrip](../../training/scripts/sweep_adapters.py), [notebook](../../training/colab_ml10.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | 13/13 varian selesai, satu lolos tipis. Hasil di riwayat. `ML-10-sweep.json` masih di Drive `runs/ml10-sweep-run2/`. |
 | ML-09 | Belum mulai | — | Bagian tutorial training. Draf boleh mulai sejak ML-05. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-13 · ML-10 · Hasil uji checkpoint dan keputusan Fase B
+
+- **Run:** `ml10-sweep-run2` di Colab L4, 13/13 varian. Semua checkpoint cocok dengan audit ML-06, dan selisih NLL dengan ML-06 maksimal 0,0015.
+
+| Varian | NLL | Benar sebelum tinjauan | Benar sesudah tinjauan | Gerbang A |
+| --- | ---: | ---: | ---: | --- |
+| E0 | 3,147 | 0,900 | 0,908 | acuan |
+| E1 langkah 50, penuh / setengah | 1,817 / 1,888 | 0,867 / 0,900 | 0,867 / 0,900 | gagal |
+| E1 langkah 100, penuh / setengah | 1,751 / 1,834 | 0,825 / 0,875 | 0,825 / 0,892 | gagal |
+| E1 langkah 150, penuh / setengah | 1,731 / 1,818 | 0,808 / 0,867 | 0,808 / 0,883 | gagal |
+| E1 langkah 166, penuh / setengah | 1,729 / 1,818 | 0,783 / 0,875 | 0,783 / 0,892 | gagal |
+| E3-v2 langkah 50, penuh / setengah | 1,852 / 1,926 | 0,900 / 0,892 | 0,900 / 0,900 | gagal |
+| E3-v2 langkah 100, penuh / setengah | 1,777 / 1,868 | 0,867 / 0,908 | 0,867 / **0,908** | penuh gagal / **setengah lolos** |
+
+- **Temuan:** skor E1 turun seiring langkah dan naik lagi pada skala 0,5. Ini mendukung dugaan pelupaan.
+- **Kelolosan rapuh:** kandidat seri dengan E0 (109/120). Saat tinjauan, jawaban 6 dan 7 dikoreksi, sedangkan 10, 11, dan 18 yang setara tidak. Bila salah satu dari ketiganya milik E0, kandidat gagal. Isian tinjauan tidak diubah setelah tabel keluar. Asisten AI mengusulkan penilaian, dan ketua yang memutuskan.
+- **Batas dev set:** E3-v2 langkah 50 mendapat 0,900 di sini, padahal di QA-05 hanya 65,5% berbanding 82% untuk E0.
+- **Keputusan ketua:** lanjut ke Fase B. Kandidat belum dibekukan sebagai E4 dan menjadi cadangan. Deadline 17 Desember, batas pindah ke cadangan 15 Desember. Ketua tidak menilai jawaban lagi.
 
 ### 2026-12-13 · ML-08 · Paket sementara E0 + E3-v2 jadi
 
