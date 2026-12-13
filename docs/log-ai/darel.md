@@ -2,6 +2,25 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Darel.
 
+## 2026-12-13 · DATA-11 · Skenario dan pembuat data perilaku E4
+
+- **Anggota aktif dan peran:** Darel, ML Engineer, dengan mandat ketua di [RETRAIN-V3](../RETRAIN-V3.md).
+- **Agen atau alat:** Claude Code di aplikasi desktop (model Claude Opus 5.5).
+- **Tindakan AI yang benar-benar dilakukan:** menulis skenario, skrip generasi dan lock, tes, dan notebook; mencatat hasil ML-10; membuat commit.
+- **File repo yang diubah:**
+  - `data/scripts/behavior_spec.py`: 1.200 skenario, 200 per jenis.
+  - `data/scripts/behavior_generate.py`: mode `run`, `sample`, dan `build`.
+  - `data/tests/test_behavior.py`: 10 tes.
+  - `data/colab_data11.ipynb`: notebook GPU.
+- **Tes dan hasil aktual:** 10 tes DATA-11 lulus, K7 = 0 terhadap kasus evaluasi dan kedua dev set. Training 114 lulus, 3 skipped. Seluruh tes data: 370 dijalankan, 5 error di `test_normalize` karena `pyarrow` tidak terpasang, sama seperti di `main`. Generasi dengan E0 asli belum dijalankan.
+- **Commit kode:** `05a5557` (`feat(data): skenario dan pembuat data perilaku (DATA-11)`). Belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+Jangan saya yang meninjau hasilnya OK atau TIDAK ya. Deadline 4 hari lagi sih, tapi harusnya bisa karna debby juga mengerjakan secara paralel jadi tidak terhambat menunggu training ulang ini.
+```
+
 ## 2026-12-13 · ML-10 · Pemeriksaan checkpoint sebelum GPU
 
 - **Anggota aktif dan peran:** Darel, ML Engineer, dengan mandat ketua di [RETRAIN-V3](../RETRAIN-V3.md).
