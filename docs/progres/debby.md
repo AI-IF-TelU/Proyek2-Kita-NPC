@@ -7,8 +7,8 @@ Baseline 5 Desember 2026. Handoff kandidat menunggu rekomendasi Yasser dan paket
 | DEP-01 | Selesai | `ml08_package.py verify` LULUS pada paket `ml08-e4-final` (15 Des) | Diterima dari Darel. Paket sementara E3-v2 dilewati |
 | DEP-02 | Siap ditinjau | GGUF Q4_K_M E0 + E4, alias Ollama, smoke test LULUS, dev set QA-05 lewat Ollama: E0 39/40, E4 40/40 (15 Des). Lihat `deployment/gguf-manifest.json` dan `deployment/qa05-ollama-hasil.json` | Tidak terdeteksi penurunan setelah kuantisasi. Hasil untuk diketahui Darel dan Yasser |
 | DEP-05 | Siap ditinjau | `app/presets/characters.json` (Bartender, Blacksmith, Herbalist) lolos `card_v2` lewat `python -m unittest app/test_presets.py` (5 tes OK, 15 Des) | — |
-| DEP-03 | Siap ditinjau | `streamlit run app/app.py` jalan dengan Ollama lokal. `python -m unittest app/test_app.py app/test_presets.py` OK (12 tes, 15 Des) | Uji ulang swap model dan Ollama berhenti di mesin demo saat DEP-04 |
-| DEP-04 | Belum mulai | — | — |
+| DEP-03 | Siap ditinjau | `streamlit run app/app.py` jalan dengan Ollama lokal. `python -m unittest app/test_app.py app/test_presets.py` OK (12 tes, 15 Des) | Swap dan Ollama berhenti sudah diuji di DEP-04 |
+| DEP-04 | Siap ditinjau | Panduan `deployment/DEMO.md`. Di laptop Debby: Roleplay ±2,1 s, Compare ±20,6 s per giliran. Uji swap dan Ollama mati LULUS (15 Des) | Laptop demo final dan laptop cadangan perlu dipastikan tim. Ulangi `demo_bench.py` jika demo memakai laptop lain |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
@@ -60,5 +60,16 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 - Atas arahan ketua kelompok, `temperature` di `deployment/models.json` diubah dari 0,7 ke 0,5 (commit `c2f3648`). Nilai ini dipakai simulator, `smoke_test.py`, dan `PARAMETER temperature` di Modelfile. Parameter lain tetap: top-p 0,9, top-k 20, 256 token, konteks 2.048.
 - Alias dibuat ulang dengan `python deployment/create_models.py` (SHA-256 GGUF sama). Tes deployment dan app OK, smoke test `contoh.json` LULUS (6/6, 8,9–11,0 detik).
 - Validasi QA-05 (`deployment/qa05_ollama_run.py`, `qa05-ollama-hasil.json`) tetap memakai 0,7, karena harus sama dengan decoding evaluasi GPU yang dikunci di `evaluation/run.py`. Skor 39/40 dan 40/40 berlaku untuk 0,7.
+
+### 2026-12-15 · DEP-04 · Serah terima demo
+
+- Panduan: `deployment/DEMO.md`. Isinya kebutuhan mesin, versi, akses dan SHA-256 GGUF, pemasangan, cek koneksi, menjalankan simulator, skenario demo 5 menit, langkah swap model, hasil uji, rencana cadangan, dan masalah umum. Commit `57fecfb`.
+- Skrip `deployment/demo_bench.py` mengukur latensi dan memori dengan alur yang sama seperti simulator: preset Barnaby, 3 quick prompt multi-turn, mulai dingin. Hasil di laptop Debby (RTX 3050 Ti 4 GB, RAM 16 GB) ada di `deployment/bench/laptop-debby.json`:
+  - Roleplay (E4): giliran pertama 7,2 s, berikutnya median 2,1 s, ±34 token/s.
+  - Compare (E0 + E4): 19,1 s lalu median 20,6 s per giliran. VRAM hanya muat satu model, jadi setiap jawaban memuat ulang model (±8 s).
+  - Memori: satu model ±3,0 GB (±2,2 GB di VRAM). VRAM puncak 2,3 GB dari 4 GB. RAM sistem 12,8–13,1 GB dari 15,8 GB, termasuk aplikasi lain yang terbuka.
+- Uji swap: `models.json` `ft` diarahkan ke GGUF E0, lalu `create_models.py ft`. Digest `kita-npc-ft` menjadi sama dengan `kita-npc-e0` dan status aplikasi tetap *ready*. Setelah dikembalikan, digest kembali semula. Tidak ada kode yang diubah dan `models.json` kembali seperti di repo.
+- Uji Ollama mati: Ollama dihentikan saat Streamlit berjalan. Pesan berikutnya menampilkan *Ollama is not running…* tanpa crash. Setelah `ollama serve` dinyalakan lagi, pesan yang sama dijawab E0 dan E4 tanpa me-restart aplikasi.
+- Belum: laptop demo final belum ditentukan tim. Kalau demo memakai laptop lain atau perlu laptop cadangan, ikuti `DEMO.md` dan jalankan `demo_bench.py --label <nama>` di laptop itu.
 
 [Checklist Debby](../tugas/debby.md) · [Log AI Debby](../log-ai/debby.md)

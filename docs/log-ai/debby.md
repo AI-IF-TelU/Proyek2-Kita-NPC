@@ -141,6 +141,24 @@ Wording kuantisasi. "Tidak ada penurunan berarti" membandingkan E0 39/40 (Ollama
 ini tadi sih
 ```
 
+## 2026-12-15 · DEP-04 · Panduan demo dan pengukuran
+
+- Anggota aktif: Debby, Deployment & Software Engineer
+- Agen: Claude Code (desktop app), model Claude Opus 5.5
+- Tindakan AI: menulis skrip pengukuran dan panduan demo, mengukur di laptop Debby, menguji swap alias, dan menguji Ollama dihentikan lalu dinyalakan lagi saat aplikasi berjalan (lewat browser)
+- File repo:
+  - `deployment/demo_bench.py`: ukur latensi dingin dan hangat serta memori (Ollama `/api/ps`, nvidia-smi, psutil) untuk Mode Compare dan Roleplay
+  - `deployment/bench/laptop-debby.json`: hasil pengukuran
+  - `deployment/DEMO.md`: panduan demo
+- Tes: `python -m unittest deployment/test_deployment.py` → OK. `python deployment/demo_bench.py --label laptop-debby` → selesai. Uji swap dan uji Ollama mati → sesuai harapan (lihat progres).
+- Commit: `57fecfb` di branch `debby/dep-04-demo` (di atas `debby/dep-03-simulator`), belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+Ya, mulai DEP-04
+```
+
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Debby.
 
 [Checklist Debby](../tugas/debby.md) · [Progres Debby](../progres/debby.md)
