@@ -9,6 +9,7 @@ Baseline 5 Desember 2026. Handoff kandidat menunggu rekomendasi Yasser dan paket
 | DEP-05 | Siap ditinjau | `app/presets/characters.json` (Bartender, Blacksmith, Herbalist) lolos `card_v2` lewat `python -m unittest app/test_presets.py` (5 tes OK, 15 Des) | — |
 | DEP-03 | Siap ditinjau | `streamlit run app/app.py` jalan dengan Ollama lokal. `python -m unittest app/test_app.py app/test_presets.py` OK (12 tes, 15 Des) | Swap dan Ollama berhenti sudah diuji di DEP-04 |
 | DEP-04 | Siap ditinjau | Panduan `deployment/DEMO.md`. Di laptop Debby: Roleplay ±2,1 s, Compare ±20,6 s per giliran. Uji swap dan Ollama mati LULUS (15 Des) | Laptop demo final dan laptop cadangan perlu dipastikan tim. Ulangi `demo_bench.py` jika demo memakai laptop lain |
+| DEP-06 | Siap ditinjau | `docs/tutorial/04-deployment.md` dengan 3 screenshot dan 1 grafik latensi (15 Des) | Diterima Yasser di QA-08 |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
@@ -71,5 +72,16 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 - Uji swap: `models.json` `ft` diarahkan ke GGUF E0, lalu `create_models.py ft`. Digest `kita-npc-ft` menjadi sama dengan `kita-npc-e0` dan status aplikasi tetap *ready*. Setelah dikembalikan, digest kembali semula. Tidak ada kode yang diubah dan `models.json` kembali seperti di repo.
 - Uji Ollama mati: Ollama dihentikan saat Streamlit berjalan. Pesan berikutnya menampilkan *Ollama is not running…* tanpa crash. Setelah `ollama serve` dinyalakan lagi, pesan yang sama dijawab E0 dan E4 tanpa me-restart aplikasi.
 - Belum: laptop demo final belum ditentukan tim. Kalau demo memakai laptop lain atau perlu laptop cadangan, ikuti `DEMO.md` dan jalankan `demo_bench.py --label <nama>` di laptop itu.
+
+### 2026-12-15 · DEP-06 · Tutorial deployment
+
+- `docs/tutorial/04-deployment.md` (commit `27ad287`) berisi gambaran alur, ekspor dan kuantisasi GGUF dengan perintah persis, Modelfile tanpa `SYSTEM`, instalasi Ollama dan alias, mekanisme swap, validasi kuantisasi QA-05, cara menjalankan simulator, screenshot E0 vs E4, latensi dan memori final, serta tabel error yang pernah muncul.
+- Gambar di `docs/tutorial/img/debby/` (PNG ≤ 130 KB):
+  - `compare-debt.png` dan `compare-ignore.png`: Mode Compare dengan jawaban model sungguhan (temperature 0,5)
+  - `ollama-mati.png`: tampilan saat Ollama dimatikan
+  - `latensi-demo.png`: grafik dari `deployment/bench/laptop-debby.json`
+- Tidak ada rahasia, email, atau isi dataset di screenshot. Semua tautan relatif di tutorial dicek dan menunjuk ke berkas yang ada.
+- Catatan jujur di tutorial: perbedaan E0 dan E4 pada demo halus karena E0 dengan kartu v2 sudah kuat. Validasi kuantisasi disimpulkan "tidak terdeteksi penurunan". Kemampuan memuat dua model sekaligus di VRAM ≥ 8 GB belum diukur.
+- Tidak ada kode yang ditambah atau diubah di DEP-06, jadi tidak ada entri log AI.
 
 [Checklist Debby](../tugas/debby.md) · [Log AI Debby](../log-ai/debby.md)
