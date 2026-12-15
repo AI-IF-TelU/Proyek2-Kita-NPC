@@ -4,9 +4,23 @@ Pemilik: Dianne (Data Engineer). Tanggal: 6 Desember 2026. Masukan: split [DATA-
 
 ## Status
 
-**Siap ditinjau.** DATA-04 dinyatakan selesai setelah Darel dan Yasser mengonfirmasi daftar cek di bagian masing-masing dan mencatat penerimaan di progres mereka (format [KONTRAK.md](../../docs/KONTRAK.md#serah-terima)).
+**Selesai** (ditutup Dianne, 11 Desember 2026).
+
+- **Commit rilis resmi `data-v1.0`:** `285f0e8b5118cc5d7f23c8afe6f0bc5cf6b2124a`, yaitu merge PR #5 di `main`. Hash ini tercatat di [progres Dianne](../../docs/progres/dianne.md).
+- **Penerimaan Darel** ([progres Darel](../../docs/progres/darel.md)):
+  - Di mesin GPU (RTX 5060 Ti, Python 3.13.17, run ML-01 `run-20261208-164946`), clone `285f0e8b5118` menghasilkan `LULUS: versi data-v1.0 lingkup darel` dengan 21 cocok dan 0 tidak cocok. Ini juga membuktikan langkah pembuatan ulang berjalan di mesin GPU.
+  - Di laptop: lingkup all 31 cocok, `validate.py --final` 4.388/0, dan `unittest` 150/150.
+  - Revisi tokenizer sama dengan model ML-01 (`cdbee75f…`).
+  - Kode ML menolak berkas test (`e3_common.load_split` hanya menerima `train`/`valid`).
+- **Penerimaan Yasser** ([progres Yasser](../../docs/progres/yasser.md), QA-02):
+  - Verifikasi DATA-04 oleh Yasser lulus.
+  - `evaluation/manifest.json` mematok SHA paket held-out `3647ea50…`, sama dengan lock.
+  - QA-03 memakai `test_heldout.jsonl` dari clone `data-v1.0` dengan 338 ID (169 + 169).
+- **Batas lisensi LIGHT:** diperbarui sesuai keputusan 8 dan 9 RETRAIN-V2 (lihat [Batas lisensi](#batas-lisensi-berlaku-untuk-kedua-paket)).
 
 ## Riwayat revisi
+
+**Penutupan (11 Desember 2026):** status menjadi Selesai, dan commit rilis resmi serta bukti penerimaan dicatat. Batas lisensi LIGHT dirujukkan ke keputusan 8 dan 9 RETRAIN-V2, sebagai tanggapan atas handoff Darel di ML-04. Lock, skrip, dan data tidak berubah.
 
 **Revisi 1 (6 Desember 2026), atas review Darel di [PR #5](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/5) pada commit `17fbc28`:**
 
@@ -53,6 +67,22 @@ python -I data/scripts/verify_data.py --scope yasser   # test + paket test + ber
 - **LIGHT** (`dap-exp/light_dialog`): lisensi data tidak dinyatakan, baik di mirror maupun di sumber resmi ([DATA-01](DATA-01-audit.md)). Sesuai keputusan Darel (6 Desember 2026), LIGHT **hanya dipakai dan diolah lokal**. Teksnya tidak di-commit, tidak dibagikan sebagai berkas, dan tidak dikutip di laporan. Setiap anggota membuat ulang data di mesinnya sendiri (lihat [Akses tim](#akses-tim-buat-ulang-lalu-verifikasi)). Laporan yang memakai LIGHT wajib menyitir **Urbanek et al. 2019** (*Learning to Speak and Act in a Fantasy Text Adventure Game*, arXiv:1903.03094).
 - **NPC-Dialogue v2**: Apache-2.0 (card HF). Isinya dihasilkan Gemini 2.0 Flash menurut card. Ketentuan penggunaan keluaran Gemini dicatat sebagai pertimbangan, bukan penghambat.
 - Keluaran model yang memuat teks LIGHT (misalnya `predictions.jsonl`) juga berisi turunan teks LIGHT. Simpan di jalur yang diabaikan Git atau di penyimpanan tim yang terbatas.
+
+### Pembaruan 11 Desember 2026: LIGHT sebagai data publik (RETRAIN-V2)
+
+Batas LIGHT di atas adalah batas saat `data-v1.0` dikunci. Batas tersebut sudah diperbarui oleh keputusan 8 dan 9 di [RETRAIN-V2](../../docs/RETRAIN-V2.md#keputusan) (keputusan ketua, 9 Desember 2026):
+
+- **LIGHT diperlakukan sebagai data publik yang boleh dipakai** (keputusan 9). Sitasi **Urbanek et al. 2019** tetap wajib dicantumkan di laporan.
+- **Turunan LIGHT boleh disimpan di penyimpanan tim** dan dipakai di mesin mana pun (keputusan 9).
+- **Teks dataset tetap tidak di-commit ke Git** (keputusan 8, aturan AGENTS.md).
+
+Catatan untuk handoff Darel di ML-04:
+
+- Tiga berkas yang memuat turunan teks LIGHT masuk ke repo lewat commit `c0de8b6`, atas **keputusan Darel** (8 Desember 2026, lihat progres Darel):
+  - `training/audit/ML-04/qa-e0-s42/predictions.jsonl`
+  - `training/audit/ML-04/qa-e3-s42/predictions.jsonl`
+  - `training/audit/ML-04/paket/blind/blind_responses.jsonl`
+- Penghapusan berkas tersebut dari riwayat Git **hanya dilakukan jika disepakati tim**.
 
 ## Paket Darel (ML-02): train dan validasi
 
