@@ -248,6 +248,8 @@ Hasil (angka dari laporan DATA-05):
 
 Sebanyak 30 baris NPC dan 24 baris LIGHT dibuang karena tidak menyisakan target setelah dipotong; tidak ada yang anggota valid/test v1.0. Validator menerima 20.928 dari 20.928 baris, dan dua kali run menghasilkan keenam keluaran yang byte-identik.
 
+Sebanyak 46 anggota valid/test v1.0 dengan aksi `action_review` diterima apa adanya: giliran yang melanggar tetap `loss: false` dan keanggotaan split tidak berubah.
+
 Pemeriksaan manual yang dilakukan (hasilnya ada di laporan, sampelnya sendiri tidak di Git): rules LIGHT (15 set unik), kurung ucapan vs aksi (20 sampel, 19 tepat), dan konversi aksi (10 dari 10 tepat setelah perbaikan placeholder).
 
 **Tinjauan.** [PR #17](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/17) (kartu v2) dan [PR #22](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/22) (revisi DATA-05, DATA-06, DATA-08, atas review Darel) sudah di-merge ke `main`. Tiga catatan tindak lanjut Yasser (nilai bawaan `loss`, rules NPC, panjang aksi) ditangani oleh revisi di PR #22. Kartu varian 1 dipakai sebagai format input evaluasi QA-05 ([`evaluation/QA-05.md`](../../evaluation/QA-05.md)), dan Debby memvalidasi preset karakter aplikasi dengan `card_v2` di DEP-05.
@@ -351,7 +353,7 @@ Angka **411** adalah jumlah yang lolos setelah 5 dialog patah dibuang (560 − 1
 
 Seleksi menghasilkan 1.150 giliran `loss: true`, median 25 kata per giliran target (p10 18, p90 33), percakapan terpanjang 570 token. Penghapusan aksi berulang mengubah 76 dialog yang lolos (79 aksi dihapus; 68 dialog di antaranya terpilih, tercatat sebagai 68 transform `action_repeat_removed` di keluaran), dan tiap aksi paling banyak ada di 5 dialog. K7 keluaran terhadap `cases.jsonl` dan dev set: 0 pada entitas, Jaccard kartu, dan Jaccard giliran. Dua kali run byte-identik; `validate_v2` 387/387. Keluaran `synthetic_d08.jsonl`: `64e807f46b1abbfab8c9bfd96bedba1d1fa9d66a2676576a740a873c7235e65c`.
 
-**Pemeriksaan sampel.** Cek sampel atas 15 dialog yang lolos (`seed 20261212`) menemukan aksi berulang dan penolakan in-character yang ikut terbuang, dan keduanya diperbaiki di filter (lihat [bagian 11](#11-error-yang-pernah-muncul-dan-cara-mengatasinya)). Keterbatasan yang tersisa: filter otomatis tidak mendeteksi penolakan yang diulang hampir kata demi kata dan ritme aksi yang tidak merata setelah penghapusan aksi, misalnya pada `synthetic:00319` dan `synthetic:00388`, yang tetap berada di keluaran akhir.
+**Pemeriksaan sampel.** Cek sampel atas 15 dialog yang lolos (`seed 20261212`) menemukan aksi berulang dan penolakan in-character yang ikut terbuang, dan keduanya diperbaiki di filter (lihat [bagian 11](#11-error-yang-pernah-muncul-dan-cara-mengatasinya)). Cek ulang setelah perbaikan, ditambah `synthetic:00319` dan `00388`, selesai pada 15 Desember 2026 dan 387 dialog diterima ([laporan DATA-08](../../data/audit/DATA-08-kepatuhan.md#cek-sampel-akhir)). Keterbatasan yang tersisa: filter otomatis tidak mendeteksi penolakan yang diulang hampir kata demi kata dan ritme aksi yang tidak merata setelah penghapusan aksi, misalnya pada `synthetic:00319` dan `synthetic:00388`, yang tetap berada di keluaran akhir.
 
 Satu tabrakan yang diketahui: barang `a wax-sealed deed` di daftar karangan bertabrakan dengan entitas `wax` di dev set. Daftar sengaja tidak diubah (akan mengubah `spec_sha256` dan membatalkan raw); 13 kartu dengan barang itu dibuang sebagai `k7_leak`, dan tabrakan ini dikunci di tes sebagai satu-satunya pengecualian.
 
