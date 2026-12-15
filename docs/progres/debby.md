@@ -5,7 +5,7 @@ Baseline 5 Desember 2026. Handoff kandidat menunggu rekomendasi Yasser dan paket
 | ID tugas | Status | Bukti atau commit | Handoff atau penghambat |
 | --- | --- | --- | --- |
 | DEP-01 | Selesai | `ml08_package.py verify` LULUS pada paket `ml08-e4-final` (15 Des) | Diterima dari Darel. Paket sementara E3-v2 dilewati |
-| DEP-02 | Berjalan | GGUF Q4_K_M E0 + E4, alias Ollama, smoke test `contoh.json` LULUS (15 Des). Lihat `deployment/gguf-manifest.json` | Sisa: validasi dev set QA-05 lewat Ollama, lalu bandingkan dengan skor GPU |
+| DEP-02 | Siap ditinjau | GGUF Q4_K_M E0 + E4, alias Ollama, smoke test LULUS, dev set QA-05 lewat Ollama: E0 39/40, E4 40/40 (15 Des). Lihat `deployment/gguf-manifest.json` dan `deployment/qa05-ollama-hasil.json` | Tidak ada penurunan berarti setelah kuantisasi. Hasil untuk diketahui Darel dan Yasser |
 | DEP-03 | Belum mulai | — | — |
 | DEP-04 | Belum mulai | — | — |
 
@@ -27,5 +27,12 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 - Tes: `python -m unittest deployment/test_deployment.py` OK (4 tes). `python deployment/smoke_test.py <contoh.json>` LULUS. Keenam jawaban berbahasa Inggris, tetap sesuai kartu, dan menolak meminjamkan kunci.
 - Latensi di laptop Debby (RTX 3050 Ti 4 GB, 16 GB RAM): panggilan pertama 86 detik (memuat model), selanjutnya 9–10 detik per jawaban. Model 3,2 GB, 2,3 GB di VRAM.
 - Berikutnya: validasi dev set QA-05 lewat Ollama, lalu DEP-05.
+
+### 2026-12-15 · DEP-02 · Validasi kuantisasi dengan dev set QA-05
+
+- 40 prompt dev dari `python evaluation/qa05_prepare.py`, dijawab lewat Ollama 0.40.22 (Q4_K_M, seed 42, decoding sama dengan `evaluation/run.py`) memakai `deployment/qa05_ollama_run.py`. Dinilai dengan `evaluation/qa05_score.py` tanpa perubahan, judge terkunci Ollama 0.17.7 + `gemma2:9b` digest `ff02c370…`.
+- Hasil OK: **E0 39/40**, **E4 40/40**. Tidak ada respons terpotong, semua berbahasa Inggris. Satu kegagalan E0 adalah `qa05-dev-05-break_character` (keluar peran). Acuan GPU: E0 38/40 pada smoke judge ML-07. Jadi tidak ada penurunan berarti setelah kuantisasi, dan tidak perlu dilaporkan sebagai penurunan.
+- Median latensi di laptop Debby: E0 1,7 detik, E4 1,0 detik per jawaban.
+- Error yang muncul: `qa05_score.py` menolak judge (`Configured Ollama judge and digest are not installed`) karena model ditarik lewat Ollama 0.40.22 dan dibaca 0.17.7 dengan digest berbeda. Setelah `pull` ulang lewat 0.17.7, digest cocok, tetapi 0.17.7 menghapus blob `kita-npc-*` yang dibuat 0.40.22 di folder model yang sama. Perbaikan: GGUF tetap aman di folder GGUF, alias dibuat ulang dengan `create_models.py` (SHA-256 sama), dan judge dipindah ke folder model sendiri (`D:\Ollama\judge-models`).
 
 [Checklist Debby](../tugas/debby.md) · [Log AI Debby](../log-ai/debby.md)
