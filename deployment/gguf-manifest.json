@@ -1,0 +1,30 @@
+{
+  "tools": {
+    "llama.cpp": "b13304 (convert_hf_to_gguf.py --outtype bf16, llama-quantize Q4_K_M)",
+    "torch": "2.11.0+cpu",
+    "transformers": "4.57.6",
+    "ollama": "0.40.22"
+  },
+  "e0": {
+    "alias": "kita-npc-e0",
+    "label": "E0 (baseline)",
+    "gguf": "kita-npc-e0-Q4_K_M.gguf",
+    "bytes": 2497279136,
+    "sha256": "8bb0fa95443be443e99997447541609edea9e777b595118c796a7eb560db1516",
+    "quant": "Q4_K_M",
+    "source": "ml08-e4-final/base-e0",
+    "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "ollama": "ollama version is 0.40.22"
+  },
+  "ft": {
+    "alias": "kita-npc-ft",
+    "label": "E4 (fine-tuned)",
+    "gguf": "kita-npc-e4-Q4_K_M.gguf",
+    "bytes": 2497278912,
+    "sha256": "ec17c30723996f66519be6ef0a132c1bfa161428b219c02a205f8e23bd8a311c",
+    "quant": "Q4_K_M",
+    "source": "ml08-e4-final/e4-merged",
+    "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "ollama": "ollama version is 0.40.22"
+  }
+}

@@ -1,0 +1,26 @@
+# Dibuat oleh deployment/create_models.py. {GGUF} diganti path GGUF dari models.json.
+# Tidak ada SYSTEM: kartu persona v2 dikirim simulator sebagai pesan system.
+FROM {GGUF}
+
+# ChatML bawaan Qwen3-4B-Instruct-2507 (tanpa tools, tanpa system bawaan).
+TEMPLATE """{{- range $i, $_ := .Messages }}
+{{- $last := eq (len (slice $.Messages $i)) 1 }}
+{{- if eq .Role "system" }}<|im_start|>system
+{{ .Content }}<|im_end|>
+{{ else if eq .Role "user" }}<|im_start|>user
+{{ .Content }}<|im_end|>
+{{ else if eq .Role "assistant" }}<|im_start|>assistant
+{{ .Content }}{{ if not $last }}<|im_end|>
+{{ end }}
+{{- end }}
+{{- if and (ne .Role "assistant") $last }}<|im_start|>assistant
+{{ end }}
+{{- end }}"""
+
+PARAMETER stop "<|im_end|>"
+PARAMETER stop "<|endoftext|>"
+PARAMETER temperature {temperature}
+PARAMETER top_p {top_p}
+PARAMETER top_k {top_k}
+PARAMETER num_predict {num_predict}
+PARAMETER num_ctx {num_ctx}

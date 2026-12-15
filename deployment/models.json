@@ -1,0 +1,31 @@
+{
+  "ollama_host": "http://127.0.0.1:11434",
+  "gguf_dir": "D:/Model/gguf",
+  "options": {
+    "temperature": 0.7,
+    "top_p": 0.9,
+    "top_k": 20,
+    "num_predict": 256,
+    "num_ctx": 2048
+  },
+  "default": "ft",
+  "compare": ["e0", "ft"],
+  "models": {
+    "e0": {
+      "alias": "kita-npc-e0",
+      "label": "E0 (baseline)",
+      "gguf": "kita-npc-e0-Q4_K_M.gguf",
+      "source": "ml08-e4-final/base-e0",
+      "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+      "quant": "Q4_K_M"
+    },
+    "ft": {
+      "alias": "kita-npc-ft",
+      "label": "E4 (fine-tuned)",
+      "gguf": "kita-npc-e4-Q4_K_M.gguf",
+      "source": "ml08-e4-final/e4-merged",
+      "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+      "quant": "Q4_K_M"
+    }
+  }
+}
