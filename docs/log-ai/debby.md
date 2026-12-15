@@ -22,6 +22,23 @@
 Kerjakan DEP-02: konversi paket E0 dan E4 ke GGUF Q4_K_M, daftarkan sebagai alias Ollama yang dapat ditukar (hot-swappable), lalu jalankan smoke test.
 ```
 
+## 2026-12-15 · DEP-02 · Validasi dev set QA-05 lewat Ollama
+
+- Anggota aktif: Debby, Deployment & Software Engineer
+- Agen: Claude Code (desktop app), model Claude Opus 5.5
+- Tindakan AI: menulis runner Ollama untuk dev set QA-05; atas izin Debby mengunduh Ollama 0.17.7 dan judge `gemma2:9b`; menjalankan `evaluation/qa05_score.py` tanpa mengubahnya; membuat ulang alias Ollama setelah blob terhapus oleh `pull` di 0.17.7; menyimpan ringkasan hasil.
+- File repo:
+  - `deployment/qa05_ollama_run.py`: kirim 40 prompt dev ke alias Ollama dengan decoding `evaluation/run.py`, tulis `predictions.jsonl` berformat `qa05_run.py`
+  - `deployment/qa05-ollama-hasil.json`: ringkasan skor judge, latensi, versi, dan digest
+- Tes: `python -m unittest deployment/test_deployment.py` → OK. `qa05_score.py` pada keluaran Ollama → E0 39/40 OK, E4 40/40 OK, 0 terpotong.
+- Commit: `4cd072d` di branch `debby/dep-02-gguf-ollama`, belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+Lanjutkan validasi kuantisasi: jalankan dev set QA-05 pada model E0 dan E4 melalui Ollama, lalu nilai dengan scorer dan judge yang terkunci.
+```
+
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Debby.
 
 [Checklist Debby](../tugas/debby.md) · [Progres Debby](../progres/debby.md)
