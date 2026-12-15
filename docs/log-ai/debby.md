@@ -66,6 +66,25 @@ Ya, unduh
 Ya, lanjut DEP-05
 ```
 
+## 2026-12-15 · DEP-03 · Simulator web Streamlit
+
+- Anggota aktif: Debby, Deployment & Software Engineer
+- Agen: Claude Code (desktop app), model Claude Opus 5.5
+- Tindakan AI: atas izin Debby memasang Streamlit 1.65.0 di venv `D:\Tools\venv-app`, menulis simulator dan tesnya, menjalankan aplikasi dengan Ollama lokal, lalu mengecek tampilan di browser.
+- File repo:
+  - `app/npc_chat.py`: baca `models.json` dan preset, render kartu, panggil `/api/chat`, cek status server, `OllamaError`
+  - `app/app.py`: UI Streamlit (panggung visual, preset, Mode Bandingkan/Roleplay, reset, quick prompt, pesan galat)
+  - `app/test_app.py`: tes logika dan `AppTest` dengan Ollama tiruan
+  - `app/requirements.txt`, `app/.gitignore`
+- Tes: `python -m unittest app/test_app.py app/test_presets.py` → OK (12 tes). Uji manual Mode Bandingkan dengan model sungguhan → kedua model menjawab sesuai kartu.
+- Commit: `53640e9` di branch `debby/dep-03-simulator` (bertumpuk di atas `debby/dep-05-preset`), belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+Ya, lanjut DEP-03
+```
+
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Debby.
 
 [Checklist Debby](../tugas/debby.md) · [Progres Debby](../progres/debby.md)
