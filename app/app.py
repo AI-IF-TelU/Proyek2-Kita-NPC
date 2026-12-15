@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import html
+import re
 from pathlib import Path
 
 import streamlit as st
@@ -21,6 +22,22 @@ MODE_ROLEPLAY = "Roleplay (one model)"
 
 st.set_page_config(page_title="Kita-NPC Simulator", page_icon="🍺", layout="wide")
 
+# Jarak dan proporsi global: konten tidak terlalu lebar, ada ruang antar bagian.
+st.markdown("""
+<style>
+.block-container {padding-top:1.25rem;padding-bottom:2rem;max-width:1180px;}
+section[data-testid="stSidebar"] hr {margin:1rem 0;}
+[data-testid="stBottomBlockContainer"] {max-width:1180px;padding-bottom:1.5rem;}
+section[data-testid="stSidebar"] .stButton button {justify-content:flex-start;text-align:left;padding:.5rem .75rem;}
+section[data-testid="stSidebar"] .stButton button p {text-align:left;font-size:.88rem;line-height:1.35;}
+.section-gap {height:1.25rem;}
+.model-head {display:flex;align-items:center;justify-content:space-between;margin:.1rem 0 .6rem;}
+.model-head .label {font-size:1.15rem;font-weight:700;}
+.model-head .alias {font-family:monospace;font-size:.78rem;color:#6b5a3a;background:#fbf1dc;
+  border:1px solid #ecd9ad;border-radius:999px;padding:2px 10px;}
+.empty-hint {color:#8a8f98;font-size:.92rem;text-align:center;padding:2.5rem 1rem;}
+</style>""", unsafe_allow_html=True)
+
 
 @st.cache_data
 def data_uri(rel_path: str) -> str:
@@ -28,31 +45,37 @@ def data_uri(rel_path: str) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(raw).decode()
 
 
-def shorten(text: str, limit: int = 220) -> str:
+def shorten(text: str, limit: int = 170) -> str:
+    text = " ".join(text.split())
     return text if len(text) <= limit else text[: limit - 1].rsplit(" ", 1)[0] + "…"
+
+
+def bubble_html(text: str) -> str:
+    """Teks bubble panggung: aman dari HTML, aksi *seperti ini* jadi miring."""
+    return re.sub(r"\*([^*]+)\*", r"<em>\1</em>", html.escape(shorten(text)))
 
 
 def stage(character: dict, player: dict, npc_line: str | None, player_line: str | None) -> None:
     """Panggung visual: background tempat, portrait NPC dan player, serta bubble ucapan terakhir."""
-    npc_bubble = f'<div class="bubble npc">{html.escape(shorten(npc_line))}</div>' if npc_line else ""
-    player_bubble = f'<div class="bubble player">{html.escape(shorten(player_line))}</div>' if player_line else ""
+    npc_bubble = f'<div class="bubble npc">{bubble_html(npc_line)}</div>' if npc_line else ""
+    player_bubble = f'<div class="bubble player">{bubble_html(player_line)}</div>' if player_line else ""
     st.markdown(
         f"""
 <style>
-.stage {{position:relative;height:340px;border-radius:14px;overflow:hidden;
+.stage {{position:relative;height:290px;border-radius:16px;overflow:hidden;margin:0 0 1.5rem;
   background:url('{data_uri(character["assets"]["background"])}') center/cover;
   box-shadow:0 4px 18px rgba(0,0,0,.35);font-family:'Trebuchet MS',sans-serif;}}
 .stage .shade {{position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(0,0,0,.65));}}
-.stage .place {{position:absolute;top:12px;left:16px;color:#ffe8b0;background:rgba(0,0,0,.55);
+.stage .place {{position:absolute;top:16px;left:20px;color:#ffe8b0;background:rgba(0,0,0,.55);
   padding:4px 12px;border-radius:8px;font-size:15px;letter-spacing:.5px;}}
-.stage .actor {{position:absolute;bottom:14px;width:150px;text-align:center;}}
-.stage .actor img {{width:150px;height:150px;border-radius:12px;border:3px solid #f2c46d;
+.stage .actor {{position:absolute;bottom:18px;width:140px;text-align:center;}}
+.stage .actor img {{width:140px;height:140px;border-radius:12px;border:3px solid #f2c46d;
   image-rendering:pixelated;box-shadow:0 2px 10px rgba(0,0,0,.6);}}
-.stage .actor.npc {{left:18px;}} .stage .actor.player {{right:18px;}}
-.stage .name {{margin-top:4px;color:#fff;background:rgba(0,0,0,.65);border-radius:6px;padding:2px 6px;font-size:13px;}}
-.stage .bubble {{position:absolute;max-width:38%;padding:10px 14px;border-radius:14px;font-size:14px;
+.stage .actor.npc {{left:24px;}} .stage .actor.player {{right:24px;}}
+.stage .name {{margin-top:6px;color:#fff;background:rgba(0,0,0,.65);border-radius:6px;padding:2px 6px;font-size:13px;}}
+.stage .bubble {{position:absolute;max-width:30%;padding:10px 14px;border-radius:14px;font-size:14px;
   line-height:1.35;color:#2b1d0e;background:#fff7e6;border:2px solid #f2c46d;box-shadow:0 2px 8px rgba(0,0,0,.4);}}
-.stage .bubble.npc {{left:185px;bottom:120px;}} .stage .bubble.player {{right:185px;bottom:120px;background:#e9f3ff;border-color:#8bb8f0;}}
+.stage .bubble.npc {{left:184px;top:58px;border-bottom-left-radius:4px;}} .stage .bubble.player {{right:184px;bottom:32px;border-bottom-right-radius:4px;background:#e9f3ff;border-color:#8bb8f0;}}
 </style>
 <div class="stage">
   <div class="shade"></div>
@@ -74,7 +97,7 @@ def show_history(history: list[dict], character: dict, player: dict) -> None:
                 st.markdown(m["content"])
         else:
             with st.chat_message("assistant", avatar=str(APP / character["assets"]["portrait"])):
-                st.markdown(m["content"])
+                st.markdown(m["content"].replace("\n", "  \n"))  # baris baru model tetap terpisah
                 st.caption(f"⏱ {m['seconds']:.1f} s · {m['alias']}")
 
 
@@ -85,13 +108,13 @@ characters = {c["id"]: c for c in presets["characters"]}
 
 # ---------- Sidebar ----------
 with st.sidebar:
-    st.title("🗡️ Kita-NPC Simulator")
+    st.markdown("## 🗡️ Kita-NPC Simulator")
     ready, status = npc_chat.server_status(cfg)
     (st.success if ready else st.error)(status)
 
-    char_id = st.selectbox("Character preset", list(characters),
-                           format_func=lambda i: f"{characters[i]['name']} — {characters[i]['role']}")
+    char_id = st.selectbox("Character preset", list(characters), format_func=lambda i: characters[i]["name"])
     character = characters[char_id]
+    st.caption(f"{character['role'].capitalize()} · {character['location']}")
     mode = st.radio("Mode", [MODE_COMPARE, MODE_ROLEPLAY])
     if mode == MODE_COMPARE:
         active = list(cfg["compare"])
@@ -102,16 +125,19 @@ with st.sidebar:
         active = [model_key]
 
     session_key = f"{char_id}|{'+'.join(active)}"
+    st.write("")
     if st.button("🔄 Reset session", use_container_width=True):
         st.session_state.pop(session_key, None)
 
+    st.divider()
     st.markdown("**Quick prompts**")
     quick = None
     for i, prompt in enumerate(character["quick_prompts"]):
         if st.button(prompt, key=f"quick-{char_id}-{i}", use_container_width=True):
             quick = prompt
 
-    st.caption("Models: " + ", ".join(f"{m['label']} = `{m['alias']}`" for m in cfg["models"].values()))
+    st.divider()
+    st.caption("  \n".join(f"{m['label']} → `{m['alias']}`" for m in cfg["models"].values()))
 
 histories: dict[str, list[dict]] = st.session_state.setdefault(session_key, {k: [] for k in active})
 
@@ -146,22 +172,28 @@ stage(character, player,
       player_line=last[-2]["content"] if len(last) >= 2 else None)
 
 with st.expander("📜 Lihat Kartu Persona v2"):
-    st.code(npc_chat.system_card(character), language=None)
+    st.code(npc_chat.system_card(character), language=None, wrap_lines=True)
     st.caption("Sent as the `system` message. The Modelfile has no SYSTEM, so this card defines the NPC.")
 
+st.markdown('<div class="section-gap"></div>', unsafe_allow_html=True)
 if error:
     st.error(error)
 
-# ---------- Dialog ----------
-if mode == MODE_COMPARE:
-    cols = st.columns(len(active))
-    for col, key in zip(cols, active):
-        with col:
-            st.subheader(cfg["models"][key]["label"])
-            show_history(histories[key], character, player)
-else:
-    st.subheader(cfg["models"][active[0]]["label"])
-    show_history(histories[active[0]], character, player)
 
-if not any(histories.values()):
-    st.info(f"Greet {character['name'].split()[0]} or pick a quick prompt in the sidebar.")
+def model_panel(key: str) -> None:
+    m = cfg["models"][key]
+    with st.container(border=True):
+        st.markdown(f'<div class="model-head"><span class="label">{html.escape(m["label"])}</span>'
+                    f'<span class="alias">{html.escape(m["alias"])}</span></div>', unsafe_allow_html=True)
+        with st.container(height=310, border=False):
+            if histories[key]:
+                show_history(histories[key], character, player)
+            else:
+                st.markdown(f'<div class="empty-hint">Greet {html.escape(character["name"].split()[0])} '
+                            'or pick a quick prompt in the sidebar.</div>', unsafe_allow_html=True)
+
+
+# ---------- Dialog ----------
+for col, key in zip(st.columns(len(active), gap="large"), active):
+    with col:
+        model_panel(key)

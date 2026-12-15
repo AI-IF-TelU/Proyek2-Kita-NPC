@@ -12,4 +12,4 @@ Semua gambar berasal dari `asset.zip` yang dibagikan anggota tim lewat grup What
 | `portrait-herbalist.jpg` | `herbalist.jpg` | Sylvara Moonleaf |
 | `bg-apothecary.jpg` | `herbal_shop.jpg` | The Glowing Vial Apothecary |
 
-Pembuat dan alat pembuat gambar belum tercatat. Lengkapi baris ini sebelum DEP-04.
+Alat pembuat: semua gambar dibuat dengan **Google Gemini** (gambar hasil AI generatif) oleh anggota tim, khusus untuk proyek ini. Gambar tidak diambil dari karya pihak lain.
