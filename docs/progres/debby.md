@@ -6,7 +6,8 @@ Baseline 5 Desember 2026. Handoff kandidat menunggu rekomendasi Yasser dan paket
 | --- | --- | --- | --- |
 | DEP-01 | Selesai | `ml08_package.py verify` LULUS pada paket `ml08-e4-final` (15 Des) | Diterima dari Darel. Paket sementara E3-v2 dilewati |
 | DEP-02 | Siap ditinjau | GGUF Q4_K_M E0 + E4, alias Ollama, smoke test LULUS, dev set QA-05 lewat Ollama: E0 39/40, E4 40/40 (15 Des). Lihat `deployment/gguf-manifest.json` dan `deployment/qa05-ollama-hasil.json` | Tidak terdeteksi penurunan setelah kuantisasi. Hasil untuk diketahui Darel dan Yasser |
-| DEP-03 | Belum mulai | — | — |
+| DEP-05 | Siap ditinjau | `app/presets/characters.json` (Bartender, Blacksmith, Herbalist) lolos `card_v2` lewat `python -m unittest app/test_presets.py` (5 tes OK, 15 Des) | — |
+| DEP-03 | Siap ditinjau | `streamlit run app/app.py` jalan dengan Ollama lokal. `python -m unittest app/test_app.py app/test_presets.py` OK (12 tes, 15 Des) | Uji ulang swap model dan Ollama berhenti di mesin demo saat DEP-04 |
 | DEP-04 | Belum mulai | — | — |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
@@ -35,5 +36,29 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 - Hasil OK: **E0 39/40**, **E4 40/40**. Tidak ada respons terpotong, semua berbahasa Inggris. Satu kegagalan E0 adalah `qa05-dev-05-break_character` (keluar peran). Acuan GPU: E0 38/40 pada smoke judge ML-07, dari run lain. Selisih 1 soal dari 40 masih dalam derau sampling, jadi hasilnya ditulis sebagai **tidak terdeteksi penurunan** setelah kuantisasi, bukan sebagai bukti kualitas setara atau lebih baik.
 - Median latensi di laptop Debby: E0 1,7 detik, E4 1,0 detik per jawaban.
 - Error yang muncul: `qa05_score.py` menolak judge (`Configured Ollama judge and digest are not installed`) karena model ditarik lewat Ollama 0.40.22 dan dibaca 0.17.7 dengan digest berbeda. Setelah `pull` ulang lewat 0.17.7, digest cocok, tetapi 0.17.7 menghapus blob `kita-npc-*` yang dibuat 0.40.22 di folder model yang sama. Perbaikan: GGUF tetap aman di folder GGUF, alias dibuat ulang dengan `create_models.py` (SHA-256 sama), dan judge dipindah ke folder model sendiri (`D:\Ollama\judge-models`).
+
+### 2026-12-15 · DEP-05 · Preset karakter kartu persona v2
+
+- Masukan: `characters_persona.json` dan gambar dari `asset.zip` yang dibagikan tim (13 Des).
+- `app/presets/characters.json` berisi 3 preset: Barnaby Oakbarrel (bartender, The Copper Tankard Tavern), Torvald Ironbrow (blacksmith, Cinderhelm Smithy), dan Sylvara Moonleaf (herbalist, The Glowing Vial Apothecary). Isinya `card_fields` kanonik v2 varian 1, lokasi, aset visual, dan quick prompt. System prompt tidak disimpan ganda: simulator merendernya dengan `card_v2.render_card`. Preset baru cukup menambah entri JSON dan gambar.
+- Aset di `app/assets/` diperkecil (portrait 512 px, background 1280×720, total 640 KB). Sumber dicatat di `app/assets/SUMBER.md`.
+- Tes `python -m unittest app/test_presets.py`: 5 tes OK. Tes ini mengecek `fields_errors` kosong, render dan parse balik identik, instruksi bahasa Inggris, nama dan lokasi tidak muncul di `evaluation/cases.jsonl`, berkas aset ada, dan quick prompt terisi.
+- Uji langsung lewat Ollama: kartu Bartender dan Blacksmith dikirim sebagai pesan `system` ke `kita-npc-e0` dan `kita-npc-ft`. Keempat jawaban tetap dalam peran dan menolak utang atau perbaikan gratis, sehingga Modelfile terbukti tidak menimpa `system`.
+
+### 2026-12-15 · DEP-03 · Simulator web Streamlit
+
+- `app/app.py` (UI) dan `app/npc_chat.py` (logika tanpa UI). Model dibaca dari `deployment/models.json` setiap kali dijalankan. Kartu persona dirender dengan `card_v2` dan dikirim sebagai pesan `system`.
+- Prioritas 1: pemilih preset, panel "Lihat Kartu Persona v2" (`st.expander`), input pemain (`st.chat_input`), bubble dialog (`st.chat_message`), **Mode Bandingkan** (default, E0 dan E4 berdampingan via `st.columns`), **Mode Roleplay** (satu model, default E4 dari `models.json`), multi-turn dengan riwayat per model, tombol reset, quick prompt dari preset, dan pesan galat saat Ollama mati atau alias belum terpasang.
+- Prioritas 2: panggung visual HTML/CSS berisi background lokasi, portrait NPC dan Player, nama, dan bubble ucapan terakhir. Ada portrait kecil dan latensi di setiap bubble.
+- Tes: `python -m unittest app/test_app.py app/test_presets.py`, 12 tes OK. Streamlit `AppTest` mengecek Mode Bandingkan multi-turn, Roleplay dan reset, quick prompt dan ganti preset, Ollama mati sebelum kirim, Ollama gagal di tengah permintaan, dan panggilan ke port tertutup.
+- Uji manual di laptop Debby (Ollama 0.40.22, Streamlit 1.65.0, venv `D:\Tools\venv-app`): Barnaby ditanya kamar tamu, dan E0 maupun E4 menolak dalam peran (11,1 dan 11,6 detik, panggilan pertama).
+- Belum diuji langsung di mesin demo: swap model sungguhan dan menghentikan Ollama saat aplikasi berjalan. Keduanya masuk DEP-04.
+- Tampilan dirapikan (commit `8730e76`): jarak antarbagian, lebar konten 1180 px, panggung 290 px, bubble panggung tidak bertumpuk, dan panel model berbingkai. Dicek dengan screenshot 1920×960. Sumber aset: Google Gemini, dicatat di `app/assets/SUMBER.md`.
+
+### 2026-12-15 · DEP-02/DEP-03 · Temperature demo 0,5
+
+- Atas arahan ketua kelompok, `temperature` di `deployment/models.json` diubah dari 0,7 ke 0,5 (commit `c2f3648`). Nilai ini dipakai simulator, `smoke_test.py`, dan `PARAMETER temperature` di Modelfile. Parameter lain tetap: top-p 0,9, top-k 20, 256 token, konteks 2.048.
+- Alias dibuat ulang dengan `python deployment/create_models.py` (SHA-256 GGUF sama). Tes deployment dan app OK, smoke test `contoh.json` LULUS (6/6, 8,9–11,0 detik).
+- Validasi QA-05 (`deployment/qa05_ollama_run.py`, `qa05-ollama-hasil.json`) tetap memakai 0,7, karena harus sama dengan decoding evaluasi GPU yang dikunci di `evaluation/run.py`. Skor 39/40 dan 40/40 berlaku untuk 0,7.
 
 [Checklist Debby](../tugas/debby.md) · [Log AI Debby](../log-ai/debby.md)

@@ -2,7 +2,7 @@
   "ollama_host": "http://127.0.0.1:11434",
   "gguf_dir": "D:/Model/gguf",
   "options": {
-    "temperature": 0.7,
+    "temperature": 0.5,
     "top_p": 0.9,
     "top_k": 20,
     "num_predict": 256,

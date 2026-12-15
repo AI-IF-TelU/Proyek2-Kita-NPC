@@ -39,6 +39,76 @@ Kerjakan DEP-02: konversi paket E0 dan E4 ke GGUF Q4_K_M, daftarkan sebagai alia
 Lanjutkan validasi kuantisasi: jalankan dev set QA-05 pada model E0 dan E4 melalui Ollama, lalu nilai dengan scorer dan judge yang terkunci.
 ```
 
+## 2026-12-15 · DEP-05 · Preset karakter kartu persona v2
+
+- Anggota aktif: Debby, Deployment & Software Engineer
+- Agen: Claude Code (desktop app), model Claude Opus 5.5
+- Tindakan AI: mengubah `characters_persona.json` dari tim menjadi preset simulator, mencocokkan gambar dengan karakter dan mengecilkannya, menulis tes validasi kartu v2, lalu menguji dua preset ke Ollama.
+- File repo:
+  - `app/presets/characters.json`: 3 preset kartu v2 dengan lokasi, aset, dan quick prompt
+  - `app/assets/*.jpg`: 4 portrait dan 3 background yang sudah diperkecil
+  - `app/assets/SUMBER.md`: asal setiap gambar
+  - `app/test_presets.py`: validasi preset dengan `data/scripts/card_v2.py`
+- Tes: `python -m unittest app/test_presets.py` → OK (5 tes). Uji Ollama Bartender dan Blacksmith → 4/4 jawaban sesuai kartu.
+- Commit: `beb32f5` di branch `debby/dep-05-preset` (bertumpuk di atas `debby/dep-02-gguf-ollama`), belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+Kerjakan DEP-05: susun preset karakter simulator dalam format kartu persona v2 beserta aset visualnya, dan pastikan lolos validator card_v2.
+```
+
+## 2026-12-15 · DEP-03 · Simulator web Streamlit
+
+- Anggota aktif: Debby, Deployment & Software Engineer
+- Agen: Claude Code (desktop app), model Claude Opus 5.5
+- Tindakan AI: atas izin Debby memasang Streamlit 1.65.0 di venv `D:\Tools\venv-app`, menulis simulator dan tesnya, menjalankan aplikasi dengan Ollama lokal, lalu mengecek tampilan di browser.
+- File repo:
+  - `app/npc_chat.py`: baca `models.json` dan preset, render kartu, panggil `/api/chat`, cek status server, `OllamaError`
+  - `app/app.py`: UI Streamlit (panggung visual, preset, Mode Bandingkan/Roleplay, reset, quick prompt, pesan galat)
+  - `app/test_app.py`: tes logika dan `AppTest` dengan Ollama tiruan
+  - `app/requirements.txt`, `app/.gitignore`
+- Tes: `python -m unittest app/test_app.py app/test_presets.py` → OK (12 tes). Uji manual Mode Bandingkan dengan model sungguhan → kedua model menjawab sesuai kartu.
+- Commit: `53640e9` di branch `debby/dep-03-simulator` (bertumpuk di atas `debby/dep-05-preset`), belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+Kerjakan DEP-03: bangun simulator Streamlit dengan Mode Bandingkan dan Roleplay, panggung visual, quick prompt, reset sesi, serta penanganan galat Ollama.
+```
+
+## 2026-12-15 · DEP-03 · Rapikan jarak dan proporsi tampilan
+
+- Anggota aktif: Debby, Deployment & Software Engineer
+- Agen: Claude Code (desktop app), model Claude Opus 5.5
+- Tindakan AI: mengambil screenshot aplikasi pada lebar 1366 dan 1920 px dengan Chrome headless, lalu memperbaiki tata letak secara bertahap dan mengecek ulang dengan model sungguhan. Sumber aset juga dicatat.
+- File repo:
+  - `app/app.py`: lebar konten maksimal 1180 px dan input chat disejajarkan; jarak antara panggung, kartu persona, dan panel model; panggung 290 px dengan portrait 140 px; bubble panggung dipisah (NPC kiri atas, pemain kanan bawah), teks dipotong rapi, dan aksi `*...*` dimiringkan; panel E0 dan E4 berbingkai dengan label alias dan area chat setinggi 310 px yang bisa digulir; sidebar lebih ringkas (nama preset tanpa peran, peran dan lokasi di bawahnya, quick prompt rata kiri, pemisah)
+  - `app/assets/SUMBER.md`: gambar dibuat dengan Google Gemini oleh anggota tim
+- Tes: `python -m unittest app/test_app.py app/test_presets.py` → OK (12 tes). Pengecekan visual: tiga percakapan nyata di Mode Bandingkan pada 1920×960.
+- Commit: `8730e76` di branch `debby/dep-03-simulator`, belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+Catat sumber aset sebagai gambar hasil Google Gemini. Rapikan tampilan simulator: beri jarak antara panggung dan panel kartu persona, serta sesuaikan proporsi setiap elemen agar nyaman dilihat.
+```
+
+## 2026-12-15 · DEP-02 · Temperature demo 0,5
+
+- Anggota aktif: Debby, Deployment & Software Engineer
+- Agen: Claude Code (desktop app), model Claude Opus 5.5
+- Tindakan AI: mengubah `temperature` demo, membuat ulang alias Ollama, menjalankan tes dan smoke test. Runner validasi QA-05 sengaja tidak diubah.
+- File repo: `deployment/models.json`, `temperature` 0.7 → 0.5
+- Tes: `python -m unittest deployment/test_deployment.py` → OK. `python -m unittest app/test_app.py app/test_presets.py` → OK (12 tes). `python deployment/smoke_test.py <contoh.json>` → LULUS.
+- Commit: `c2f3648` di branch `debby/dep-03-simulator` (PR #58).
+
+### Prompt asli tersanitasi
+
+```text
+Ubah temperature demo dari 0,7 menjadi 0,5 sesuai arahan ketua kelompok.
+```
+
 ## 2026-12-15 · DEP-02 · Tindak lanjut review PR #57
 
 - Anggota aktif: Debby, Deployment & Software Engineer
