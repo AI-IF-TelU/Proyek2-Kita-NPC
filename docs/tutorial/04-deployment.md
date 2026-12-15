@@ -54,11 +54,15 @@ flowchart LR
 
 ### Verifikasi paket model
 
-Sebelum konversi, pastikan paket model yang diterima utuh (DEP-01):
+Sebelum konversi, pastikan paket model yang diterima utuh (DEP-01). Langkah sebelumnya memindahkan terminal ke `<folder-llama>\src`, sedangkan skrip verifikasi berada di repository proyek. Karena itu, kembali dulu ke root repository:
 
 ```powershell
-python training/scripts/ml08_package.py verify <folder-paket>
+Set-Location "<folder-repo>"
+python training/scripts/ml08_package.py verify "<folder-paket>"
 ```
+
+- `<folder-repo>`: root repository proyek, yaitu folder yang berisi `training/`, `deployment/`, dan `app/`.
+- `<folder-paket>`: folder paket model yang akan diverifikasi.
 
 Hasil yang benar: `LULUS: semua berkas lengkap dan cocok`.
 
