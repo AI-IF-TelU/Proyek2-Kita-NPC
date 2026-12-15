@@ -7,7 +7,7 @@ Baseline 5 Desember 2026. Handoff kandidat menunggu rekomendasi Yasser dan paket
 | DEP-01 | Selesai | `ml08_package.py verify` LULUS pada paket `ml08-e4-final` (15 Des) | Diterima dari Darel. Paket sementara E3-v2 dilewati |
 | DEP-02 | Siap ditinjau | GGUF Q4_K_M E0 + E4, alias Ollama, smoke test LULUS, dev set QA-05 lewat Ollama: E0 39/40, E4 40/40 (15 Des). Lihat `deployment/gguf-manifest.json` dan `deployment/qa05-ollama-hasil.json` | Tidak ada penurunan berarti setelah kuantisasi. Hasil untuk diketahui Darel dan Yasser |
 | DEP-05 | Siap ditinjau | `app/presets/characters.json` (Bartender, Blacksmith, Herbalist) lolos `card_v2` lewat `python -m unittest app/test_presets.py` (5 tes OK, 15 Des) | Pembuat dan alat pembuat gambar di `app/assets/SUMBER.md` perlu dilengkapi |
-| DEP-03 | Belum mulai | — | — |
+| DEP-03 | Siap ditinjau | `streamlit run app/app.py` jalan dengan Ollama lokal. `python -m unittest app/test_app.py app/test_presets.py` OK (12 tes, 15 Des) | Uji ulang swap model dan Ollama berhenti di mesin demo saat DEP-04 |
 | DEP-04 | Belum mulai | — | — |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
@@ -43,5 +43,14 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 - Aset di `app/assets/` diperkecil (portrait 512 px, background 1280×720, total 640 KB). Sumber dicatat di `app/assets/SUMBER.md`.
 - Tes `python -m unittest app/test_presets.py`: 5 tes OK. Tes ini mengecek `fields_errors` kosong, render dan parse balik identik, instruksi bahasa Inggris, nama dan lokasi tidak muncul di `evaluation/cases.jsonl`, berkas aset ada, dan quick prompt terisi.
 - Uji langsung lewat Ollama: kartu Bartender dan Blacksmith dikirim sebagai pesan `system` ke `kita-npc-e0` dan `kita-npc-ft`. Keempat jawaban tetap dalam peran dan menolak utang atau perbaikan gratis, sehingga Modelfile terbukti tidak menimpa `system`.
+
+### 2026-12-15 · DEP-03 · Simulator web Streamlit
+
+- `app/app.py` (UI) dan `app/npc_chat.py` (logika tanpa UI). Model dibaca dari `deployment/models.json` setiap kali dijalankan. Kartu persona dirender dengan `card_v2` dan dikirim sebagai pesan `system`.
+- Prioritas 1: pemilih preset, panel "Lihat Kartu Persona v2" (`st.expander`), input pemain (`st.chat_input`), bubble dialog (`st.chat_message`), **Mode Bandingkan** (default, E0 dan E4 berdampingan via `st.columns`), **Mode Roleplay** (satu model, default E4 dari `models.json`), multi-turn dengan riwayat per model, tombol reset, quick prompt dari preset, dan pesan galat saat Ollama mati atau alias belum terpasang.
+- Prioritas 2: panggung visual HTML/CSS berisi background lokasi, portrait NPC dan Player, nama, dan bubble ucapan terakhir. Ada portrait kecil dan latensi di setiap bubble.
+- Tes: `python -m unittest app/test_app.py app/test_presets.py`, 12 tes OK. Streamlit `AppTest` mengecek Mode Bandingkan multi-turn, Roleplay dan reset, quick prompt dan ganti preset, Ollama mati sebelum kirim, Ollama gagal di tengah permintaan, dan panggilan ke port tertutup.
+- Uji manual di laptop Debby (Ollama 0.40.22, Streamlit 1.65.0, venv `D:\Tools\venv-app`): Barnaby ditanya kamar tamu, dan E0 maupun E4 menolak dalam peran (11,1 dan 11,6 detik, panggilan pertama).
+- Belum diuji langsung di mesin demo: swap model sungguhan dan menghentikan Ollama saat aplikasi berjalan. Keduanya masuk DEP-04.
 
 [Checklist Debby](../tugas/debby.md) · [Log AI Debby](../log-ai/debby.md)
