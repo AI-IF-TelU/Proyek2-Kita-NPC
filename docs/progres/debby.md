@@ -4,11 +4,36 @@ Baseline 5 Desember 2026. Handoff kandidat menunggu rekomendasi Yasser dan paket
 
 | ID tugas | Status | Bukti atau commit | Handoff atau penghambat |
 | --- | --- | --- | --- |
-| DEP-01 | Belum mulai | — | — |
-| DEP-02 | Belum mulai | — | — |
+| DEP-01 | Selesai | `ml08_package.py verify` LULUS pada paket `ml08-e4-final` (15 Des) | Diterima dari Darel. Paket sementara E3-v2 dilewati |
+| DEP-02 | Siap ditinjau | GGUF Q4_K_M E0 + E4, alias Ollama, smoke test LULUS, dev set QA-05 lewat Ollama: E0 39/40, E4 40/40 (15 Des). Lihat `deployment/gguf-manifest.json` dan `deployment/qa05-ollama-hasil.json` | Tidak terdeteksi penurunan setelah kuantisasi. Hasil untuk diketahui Darel dan Yasser |
 | DEP-03 | Belum mulai | — | — |
 | DEP-04 | Belum mulai | — | — |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
+
+## Riwayat
+
+### 2026-12-15 · DEP-01 · Terima paket final E4
+
+- Pengirim Darel, penerima Debby. Paket `paket-demo/ml08-e4-final` dari Drive tim, disimpan di laptop Debby (`D:\Model\ml08-e4-final`).
+- Drive mengunduh tiga berkas safetensors besar terpisah dengan nama berubah. Setelah dipindah ke `base-e0/` dan `e4-merged/` dengan nama aslinya, `python training/scripts/ml08_package.py verify` menghasilkan `LULUS: semua berkas lengkap dan cocok` (SHA-256 dicek).
+- Base `Qwen/Qwen3-4B-Instruct-2507` revisi `cdbee75f…`, template ChatML Qwen, lisensi Apache-2.0 di `LICENSE`. Paket sementara E3-v2 tidak diunduh.
+
+### 2026-12-15 · DEP-02 · GGUF dan Ollama lokal
+
+- Alat: llama.cpp `b13304` (`convert_hf_to_gguf.py --outtype bf16`, lalu `llama-quantize Q4_K_M`), torch 2.11.0+cpu, transformers 4.57.6, Ollama 0.40.22 (zip Windows, model disimpan di `OLLAMA_MODELS=D:\Ollama\models`).
+- GGUF: `kita-npc-e0-Q4_K_M.gguf` dan `kita-npc-e4-Q4_K_M.gguf`, masing-masing 2,5 GB. SHA-256 dan ukuran di `deployment/gguf-manifest.json`.
+- Folder GGUF tidak terikat ke laptop Debby. `create_models.py` membaca `--gguf-dir`, lalu env `KITA_GGUF_DIR`, lalu `gguf_dir` di `models.json` sebagai default (perbaikan dari review PR #57).
+- Alias Ollama stabil `kita-npc-e0` dan `kita-npc-ft` dari `deployment/models.json`. Modelfile dari `deployment/Modelfile.tmpl` memakai ChatML Qwen tanpa `SYSTEM`. Swap ke model lain cukup ganti GGUF di `models.json` lalu `python deployment/create_models.py`.
+- Tes: `python -m unittest deployment/test_deployment.py` OK (4 tes). `python deployment/smoke_test.py <contoh.json>` LULUS. Keenam jawaban berbahasa Inggris, tetap sesuai kartu, dan menolak meminjamkan kunci.
+- Latensi di laptop Debby (RTX 3050 Ti 4 GB, 16 GB RAM): panggilan pertama 86 detik (memuat model), selanjutnya 9–10 detik per jawaban. Model 3,2 GB, 2,3 GB di VRAM.
+- Berikutnya: validasi dev set QA-05 lewat Ollama, lalu DEP-05.
+
+### 2026-12-15 · DEP-02 · Validasi kuantisasi dengan dev set QA-05
+
+- 40 prompt dev dari `python evaluation/qa05_prepare.py`, dijawab lewat Ollama 0.40.22 (Q4_K_M, seed 42, decoding sama dengan `evaluation/run.py`) memakai `deployment/qa05_ollama_run.py`. Dinilai dengan `evaluation/qa05_score.py` tanpa perubahan, judge terkunci Ollama 0.17.7 + `gemma2:9b` digest `ff02c370…`.
+- Hasil OK: **E0 39/40**, **E4 40/40**. Tidak ada respons terpotong, semua berbahasa Inggris. Satu kegagalan E0 adalah `qa05-dev-05-break_character` (keluar peran). Acuan GPU: E0 38/40 pada smoke judge ML-07, dari run lain. Selisih 1 soal dari 40 masih dalam derau sampling, jadi hasilnya ditulis sebagai **tidak terdeteksi penurunan** setelah kuantisasi, bukan sebagai bukti kualitas setara atau lebih baik.
+- Median latensi di laptop Debby: E0 1,7 detik, E4 1,0 detik per jawaban.
+- Error yang muncul: `qa05_score.py` menolak judge (`Configured Ollama judge and digest are not installed`) karena model ditarik lewat Ollama 0.40.22 dan dibaca 0.17.7 dengan digest berbeda. Setelah `pull` ulang lewat 0.17.7, digest cocok, tetapi 0.17.7 menghapus blob `kita-npc-*` yang dibuat 0.40.22 di folder model yang sama. Perbaikan: GGUF tetap aman di folder GGUF, alias dibuat ulang dengan `create_models.py` (SHA-256 sama), dan judge dipindah ke folder model sendiri (`D:\Ollama\judge-models`).
 
 [Checklist Debby](../tugas/debby.md) · [Log AI Debby](../log-ai/debby.md)

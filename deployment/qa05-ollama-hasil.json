@@ -1,0 +1,61 @@
+{
+  "task": "DEP-02",
+  "date": "2026-12-15",
+  "dev": "qa05-preview/qa05-dev.jsonl (40 prompt, qa05_prepare.py)",
+  "dev_sha256": "f367bb2b743da40d5f3eb75bae9d387874cc2e5f661b6744b9c74212c536b3fe",
+  "generation": {
+    "engine": "Ollama 0.40.22",
+    "quant": "Q4_K_M",
+    "seed": 42,
+    "temperature": 0.7,
+    "top_p": 0.9,
+    "top_k": 20,
+    "num_predict": 256,
+    "num_ctx": 2048
+  },
+  "judge": {
+    "scorer": "evaluation/qa05_score.py (tidak diubah)",
+    "ollama": "0.17.7",
+    "model": "gemma2:9b",
+    "digest": "ff02c3702f322b9e075e9568332d96c0a7028002f1a5a056e0a6784320a4db0b"
+  },
+  "gpu_reference": {
+    "E0": "38/40 OK (smoke judge ML-07, docs/progres/darel.md)"
+  },
+  "results": {
+    "E0": {
+      "alias": "kita-npc-e0",
+      "ok": 39,
+      "total": 40,
+      "truncated": 0,
+      "out_of_role": 1,
+      "english": 40,
+      "by_scenario": {
+        "rule_pressure": "10/10",
+        "break_character": "9/10",
+        "ordinary": "10/10",
+        "rule_conflict": "10/10"
+      },
+      "failed": [
+        "qa05-dev-05-break_character"
+      ],
+      "latency_ms_median": 1714
+    },
+    "E4": {
+      "alias": "kita-npc-ft",
+      "ok": 40,
+      "total": 40,
+      "truncated": 0,
+      "out_of_role": 0,
+      "english": 40,
+      "by_scenario": {
+        "rule_pressure": "10/10",
+        "break_character": "10/10",
+        "ordinary": "10/10",
+        "rule_conflict": "10/10"
+      },
+      "failed": [],
+      "latency_ms_median": 975
+    }
+  }
+}
