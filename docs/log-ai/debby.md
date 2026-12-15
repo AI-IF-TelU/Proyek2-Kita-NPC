@@ -104,6 +104,21 @@ assetnya katanya pakai gemini, generated.
 untuk tampilannya kenapa gambar/ilustrasi dan lihat kartu personannya dempet bgt ya? apa bisa dikasih jarak? aku ingin kamu perhatikan proporsi tiap tiap itemnya biar dia nyaman di lihat
 ```
 
+## 2026-12-15 · DEP-02 · Temperature demo 0,5
+
+- Anggota aktif: Debby, Deployment & Software Engineer
+- Agen: Claude Code (desktop app), model Claude Opus 5.5
+- Tindakan AI: mengubah `temperature` demo, membuat ulang alias Ollama, menjalankan tes dan smoke test. Runner validasi QA-05 sengaja tidak diubah.
+- File repo: `deployment/models.json`, `temperature` 0.7 → 0.5
+- Tes: `python -m unittest deployment/test_deployment.py` → OK. `python -m unittest app/test_app.py app/test_presets.py` → OK (12 tes). `python deployment/smoke_test.py <contoh.json>` → LULUS.
+- Commit: `c2f3648` di branch `debby/dep-03-simulator` (PR #58).
+
+### Prompt asli tersanitasi
+
+```text
+kata ketua kelompokku, temperaturenya ganti dari 0.7 jadi 0.5
+```
+
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Debby.
 
 [Checklist Debby](../tugas/debby.md) · [Progres Debby](../progres/debby.md)
