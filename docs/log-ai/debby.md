@@ -47,6 +47,28 @@ Ya, lanjut QA-05
 Ya, unduh
 ```
 
+## 2026-12-15 · DEP-02 · Tindak lanjut review PR #57
+
+- Anggota aktif: Debby, Deployment & Software Engineer
+- Agen: Claude Code (desktop app), model Claude Opus 5.5
+- Tindakan AI: menindaklanjuti dua catatan review. Folder GGUF dibuat bisa diatur di mesin lain, dan klaim hasil kuantisasi dilunakkan.
+- File repo:
+  - `deployment/create_models.py`: `resolve_gguf_dir` dan opsi `--gguf-dir`. Urutannya argumen, lalu env `KITA_GGUF_DIR`, lalu `gguf_dir` di `models.json` sebagai default. Pesan galat menyebut kedua cara itu.
+  - `deployment/test_deployment.py`: tes urutan sumber folder GGUF
+  - `docs/progres/debby.md`: "tidak ada penurunan berarti" diganti "tidak terdeteksi penurunan" (selisih 1 dari 40 dengan run GPU lain masih dalam derau)
+- Tes: `python -m unittest deployment/test_deployment.py` → OK (5 tes). `create_models.py --dry-run` dengan `--gguf-dir` dan `KITA_GGUF_DIR` ke folder kosong → galat jelas. Tanpa keduanya → memakai default.
+- Commit: `2d21c41` di branch `debby/dep-02-gguf-ollama` (PR #57).
+
+### Prompt asli tersanitasi
+
+```text
+Path mesin Debby tertanam. deployment/models.json berisi "gguf_dir": "D:/Model/gguf", jadi create_models.py akan gagal di komputer lain, termasuk mesin demo di DEP-04. Pakai env var atau argumen --gguf-dir dengan nilai ini sebagai default.
+Wording kuantisasi. "Tidak ada penurunan berarti" membandingkan E0 39/40 (Ollama Q4_K_M) dengan 38/40 (GPU, run lain). Selisih 1 soal masih di dalam derau. Lebih tepat ditulis "tidak terdeteksi penurunan".
+
+
+ini tadi sih
+```
+
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Debby.
 
 [Checklist Debby](../tugas/debby.md) · [Progres Debby](../progres/debby.md)
