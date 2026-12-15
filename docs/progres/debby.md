@@ -65,7 +65,7 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 ### 2026-12-15 · DEP-04 · Serah terima demo
 
 - Panduan: `deployment/DEMO.md`. Isinya kebutuhan mesin, versi, akses dan SHA-256 GGUF, pemasangan, cek koneksi, menjalankan simulator, skenario demo 5 menit, langkah swap model, hasil uji, rencana cadangan, dan masalah umum. Commit `57fecfb`.
-- Skrip `deployment/demo_bench.py` mengukur latensi dan memori dengan alur yang sama seperti simulator: preset Barnaby, 3 quick prompt multi-turn, mulai dingin. Hasil di laptop Debby (RTX 3050 Ti 4 GB, RAM 16 GB) ada di `deployment/bench/laptop-debby.json`:
+- Skrip `deployment/demo_bench.py` mengukur latensi dan memori dengan alur yang sama seperti simulator: preset Barnaby, 3 quick prompt multi-turn, mulai dingin. Hasil di laptop Debby (RTX 3050 Ti 4 GB, RAM 16 GB) ada di `deployment/bench/laptop-uji-1.json`:
   - Roleplay (E4): giliran pertama 7,2 s, berikutnya median 2,1 s, ±34 token/s.
   - Compare (E0 + E4): 19,1 s lalu median 20,6 s per giliran. VRAM hanya muat satu model, jadi setiap jawaban memuat ulang model (±8 s).
   - Memori: satu model ±3,0 GB (±2,2 GB di VRAM). VRAM puncak 2,3 GB dari 4 GB. RAM sistem 12,8–13,1 GB dari 15,8 GB, termasuk aplikasi lain yang terbuka.
@@ -79,9 +79,10 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 - Gambar di `docs/tutorial/img/debby/` (PNG ≤ 130 KB):
   - `compare-debt.png` dan `compare-ignore.png`: Mode Compare dengan jawaban model sungguhan (temperature 0,5)
   - `ollama-mati.png`: tampilan saat Ollama dimatikan
-  - `latensi-demo.png`: grafik dari `deployment/bench/laptop-debby.json`
+  - `latensi-demo.png`: grafik dari `deployment/bench/laptop-uji-1.json`
 - Tidak ada rahasia, email, atau isi dataset di screenshot. Semua tautan relatif di tutorial dicek dan menunjuk ke berkas yang ada.
 - Catatan jujur di tutorial: perbedaan E0 dan E4 pada demo halus karena E0 dengan kartu v2 sudah kuat. Validasi kuantisasi disimpulkan "tidak terdeteksi penurunan". Kemampuan memuat dua model sekaligus di VRAM ≥ 8 GB belum diukur.
 - Tidak ada kode yang ditambah atau diubah di DEP-06, jadi tidak ada entri log AI.
+- Revisi: `DEMO.md` dan tutorial ditulis ulang dengan bahasa formal. Jalur folder pribadi, kanal distribusi berkas, dan nama kontak diganti dengan penanda umum dan peran. Hasil uji diganti nama menjadi `deployment/bench/laptop-uji-1.json` (commit `279c5a2` dan `8703cb3`).
 
 [Checklist Debby](../tugas/debby.md) · [Log AI Debby](../log-ai/debby.md)

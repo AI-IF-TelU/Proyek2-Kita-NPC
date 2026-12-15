@@ -145,6 +145,25 @@ Tindak lanjuti review PR #57: (1) folder GGUF jangan tertanam pada jalur mesin D
 Kerjakan DEP-04: susun panduan demo, ukur latensi dan memori di laptop uji, serta uji penggantian model dan kondisi Ollama dihentikan.
 ```
 
+## 2026-12-15 · DEP-04/DEP-06 · Bahasa formal dan perlindungan informasi
+
+- Anggota aktif: Debby, Deployment & Software Engineer
+- Agen: Claude Code (desktop app), model Claude Opus 5.5
+- Tindakan AI: menulis ulang panduan demo dan merapikan tutorial dengan bahasa formal. Jalur folder pribadi, kanal distribusi berkas (flashdisk/Drive), dan nama anggota sebagai kontak diganti dengan penanda umum dan peran. Label hasil uji dibuat netral.
+- File repo:
+  - `deployment/DEMO.md`: bahasa formal. Akses GGUF lewat penyimpanan artefak tim dengan izin ketua. Penanda `<folder-gguf>` dan `<folder-repo>`.
+  - `docs/tutorial/04-deployment.md`: penanda `<folder-paket>`, `<folder-gguf>`, `<folder-llama>`, dan `<folder-kerja>` menggantikan jalur lokal. Kontak memakai peran, bukan nama.
+  - `deployment/demo_bench.py`: OS dicatat sebagai nama umum (`platform.system()` dan `platform.release()`), contoh label `laptop-uji-1`
+  - `deployment/bench/laptop-debby.json` → `deployment/bench/laptop-uji-1.json`: label dan OS dinetralkan
+- Tes: `python -m unittest deployment/test_deployment.py` → OK. Semua tautan relatif di panduan dan tutorial menunjuk ke berkas yang ada.
+- Commit: `279c5a2` dan `8703cb3` di branch `debby/dep-06-tutorial` (PR #60).
+
+### Prompt asli tersanitasi
+
+```text
+Tulis ulang panduan demo dan tutorial dengan bahasa formal, dan samarkan informasi yang perlu dilindungi seperti nama kontak, kanal distribusi berkas, dan jalur folder lokal.
+```
+
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Debby.
 
 [Checklist Debby](../tugas/debby.md) · [Progres Debby](../progres/debby.md)
