@@ -145,6 +145,101 @@ Tindak lanjuti review PR #57: (1) folder GGUF jangan tertanam pada jalur mesin D
 Kerjakan DEP-04: susun panduan demo, ukur latensi dan memori di laptop uji, serta uji penggantian model dan kondisi Ollama dihentikan.
 ```
 
+## 2026-12-15 · DEP-03 · Revisi tampilan: background tavern dan posisi karakter
+
+- Anggota aktif: Debby, Deployment & Software Engineer
+- Agen: Claude Code (desktop app), model Claude Opus 5.5
+- Tindakan AI: memasang gambar tavern baru, mengatur posisi karakter dalam tiga putaran revisi (mirror per sisi, lalu Traveler kiri dan NPC kanan tanpa mirror, lalu memulihkan background Torvald dan Sylvara), dan mengecek setiap preset di browser.
+- File repo:
+  - `app/assets/bg-tavern.jpg`: gambar tavern baru (1280×720), hanya untuk Barnaby
+  - `app/app.py`: panggung menempatkan Traveler di kiri dan NPC di kanan, bubble mengikuti sisi masing-masing
+  - `app/assets/SUMBER.md`: sumber gambar tavern baru
+- Tes: `python -m unittest app/test_app.py` (12 OK) dan `app/test_presets.py` (5 OK). Cek browser per preset: posisi, orientasi, dan background sesuai.
+- Commit: `4b680fa` di branch `debby/dep-03-ui-tavern`.
+
+### Prompt asli tersanitasi
+
+```text
+Lakukan revisi pada tampilan UI Kita-NPC Simulator berdasarkan arahan berikut.
+1. Penggantian Background
+
+* Ganti background tavern yang saat ini digunakan dengan gambar background tavern baru yang telah dilampirkan.
+* Gunakan gambar tersebut secara konsisten pada seluruh skenario interaksi karakter.
+* Sesuaikan ukuran dan posisi gambar agar memenuhi area background tanpa mengubah rasio aspek atau menyebabkan distorsi.
+* Pastikan elemen karakter dan dialog tetap terlihat jelas.
+
+2. Penyesuaian Layout Karakter
+Terapkan dua aturan layout berdasarkan jenis interaksi:
+A. Interaksi dengan Bartender
+
+* Pertahankan susunan karakter seperti pada tampilan saat ini: karakter bartender berada di sebelah kiri dan karakter pemain berada di sebelah kanan.
+* Sesuaikan orientasi sprite menggunakan horizontal flip (mirror) apabila diperlukan agar kedua karakter saling berhadapan.
+* Pastikan arah pandang karakter sesuai dengan posisi masing-masing.
+
+B. Interaksi dengan NPC Selain Bartender
+
+* Atur karakter pemain agar selalu berada di sebelah kiri.
+* Tempatkan karakter NPC di sebelah kanan.
+* Pastikan orientasi sprite kedua karakter mengarah satu sama lain sehingga terlihat sedang melakukan percakapan.
+
+3. Konsistensi Implementasi
+
+* Terapkan aturan layout tersebut pada seluruh preset karakter dan skenario interaksi yang relevan.
+* Pastikan perubahan posisi tidak menyebabkan karakter bertumpuk, terpotong, atau keluar dari area tampilan.
+* Pertahankan ukuran dan proporsi sprite agar tetap seimbang dengan background.
+* Pastikan komponen dialog, nama karakter, avatar, dan elemen UI lainnya tetap berfungsi dan tampil dengan baik.
+
+4. Batasan Perubahan
+
+* Fokus pada penggantian background serta penyesuaian posisi dan orientasi karakter.
+* Jangan mengubah mekanisme interaksi, logika percakapan, konfigurasi model, maupun fitur simulator lainnya.
+* Gunakan implementasi yang sudah ada jika memungkinkan dan hindari perubahan yang tidak diperlukan.
+
+Setelah selesai, lakukan pengujian pada interaksi bartender dan seluruh NPC lainnya untuk memastikan susunan karakter, arah pandang, serta background sudah sesuai dengan arahan.
+```
+
+```text
+Ada pembaruan pada ketentuan layout karakter, khususnya untuk interaksi dengan Bartender.
+Mohon sesuaikan implementasi sebelumnya dengan perubahan berikut:
+
+1. Interaksi Bartender: Tukar posisi kedua karakter. Traveler harus berada di sebelah kiri, sedangkan Bartender berada di sebelah kanan.
+2. Jangan melakukan mirror atau horizontal flip pada sprite karakter. Gunakan orientasi asli masing-masing sprite karena background yang digunakan sudah dalam kondisi mirrored.
+3. Interaksi dengan NPC lainnya: Tetap gunakan ketentuan sebelumnya, yaitu karakter pemain di sebelah kiri dan NPC di sebelah kanan.
+
+Jadi, untuk revisi ini cukup sesuaikan posisi karakter tanpa membalik orientasi sprite. Pertahankan perubahan background dan fungsionalitas UI yang sudah diimplementasikan sebelumnya.
+Pastikan seluruh preset dan skenario interaksi mengikuti ketentuan tersebut, terutama layout khusus Bartender.
+```
+
+```text
+Ada tambahan revisi untuk implementasi sebelumnya. Mohon perhatikan hal-hal berikut:
+1. Pertahankan Background NPC ke-2 dan ke-3
+
+* Background pada NPC preset ke-2 dan ke-3 sebelumnya sudah benar.
+* Pertahankan background tersebut seperti implementasi sebelumnya.
+* Jangan mengganti, menghapus, atau menyamakan background NPC ke-2 dan ke-3 dengan background tavern.
+* Jika pada revisi terakhir background keduanya ikut berubah, kembalikan ke kondisi sebelumnya.
+
+2. Penggantian Asset Background Tavern
+
+* Saya akan menyediakan gambar background baru yang dibuat menggunakan Google Gemini.
+* Gunakan gambar baru tersebut untuk menggantikan asset `tavern.jpg`.
+* Jangan lagi menggunakan `tavern.jpg` sebagai background untuk skenario yang menggunakan asset tavern baru.
+* Pastikan referensi asset pada kode diperbarui sesuai lokasi file gambar baru.
+
+3. Keterangan Sumber Asset
+Cantumkan keterangan sumber gambar sebagai berikut:
+`Sumber: Google Gemini. Gambar baru dari Debby (15 Desember 2026), menggantikan tavern.jpg.`
+Pastikan keterangan tersebut dicatat pada dokumentasi atau komentar sumber asset sesuai struktur proyek yang sudah ada.
+4. Batasan Perubahan
+
+* Jangan mengubah background NPC ke-2 dan ke-3 yang sebelumnya sudah benar.
+* Jangan mengubah layout karakter dan ketentuan posisi yang telah disepakati pada instruksi sebelumnya.
+* Fokus pada pemulihan background NPC ke-2 dan ke-3 serta penggantian asset tavern.
+* Pertahankan seluruh fungsionalitas simulator yang sudah berjalan.
+
+Setelah implementasi, verifikasi background setiap preset secara terpisah agar tidak terjadi perubahan pada background yang sebelumnya sudah benar.
+```
+
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Debby.
 
 [Checklist Debby](../tugas/debby.md) · [Progres Debby](../progres/debby.md)
