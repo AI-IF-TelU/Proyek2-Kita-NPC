@@ -85,6 +85,25 @@ Ya, lanjut DEP-05
 Ya, lanjut DEP-03
 ```
 
+## 2026-12-15 · DEP-03 · Rapikan jarak dan proporsi tampilan
+
+- Anggota aktif: Debby, Deployment & Software Engineer
+- Agen: Claude Code (desktop app), model Claude Opus 5.5
+- Tindakan AI: mengambil screenshot aplikasi pada lebar 1366 dan 1920 px dengan Chrome headless, lalu memperbaiki tata letak secara bertahap dan mengecek ulang dengan model sungguhan. Sumber aset juga dicatat.
+- File repo:
+  - `app/app.py`: lebar konten maksimal 1180 px dan input chat disejajarkan; jarak antara panggung, kartu persona, dan panel model; panggung 290 px dengan portrait 140 px; bubble panggung dipisah (NPC kiri atas, pemain kanan bawah), teks dipotong rapi, dan aksi `*...*` dimiringkan; panel E0 dan E4 berbingkai dengan label alias dan area chat setinggi 310 px yang bisa digulir; sidebar lebih ringkas (nama preset tanpa peran, peran dan lokasi di bawahnya, quick prompt rata kiri, pemisah)
+  - `app/assets/SUMBER.md`: gambar dibuat dengan Google Gemini oleh anggota tim
+- Tes: `python -m unittest app/test_app.py app/test_presets.py` → OK (12 tes). Pengecekan visual: tiga percakapan nyata di Mode Bandingkan pada 1920×960.
+- Commit: `8730e76` di branch `debby/dep-03-simulator`, belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+assetnya katanya pakai gemini, generated.
+
+untuk tampilannya kenapa gambar/ilustrasi dan lihat kartu personannya dempet bgt ya? apa bisa dikasih jarak? aku ingin kamu perhatikan proporsi tiap tiap itemnya biar dia nyaman di lihat
+```
+
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Debby.
 
 [Checklist Debby](../tugas/debby.md) · [Progres Debby](../progres/debby.md)

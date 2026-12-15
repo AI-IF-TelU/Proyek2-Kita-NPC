@@ -6,7 +6,7 @@ Baseline 5 Desember 2026. Handoff kandidat menunggu rekomendasi Yasser dan paket
 | --- | --- | --- | --- |
 | DEP-01 | Selesai | `ml08_package.py verify` LULUS pada paket `ml08-e4-final` (15 Des) | Diterima dari Darel. Paket sementara E3-v2 dilewati |
 | DEP-02 | Siap ditinjau | GGUF Q4_K_M E0 + E4, alias Ollama, smoke test LULUS, dev set QA-05 lewat Ollama: E0 39/40, E4 40/40 (15 Des). Lihat `deployment/gguf-manifest.json` dan `deployment/qa05-ollama-hasil.json` | Tidak ada penurunan berarti setelah kuantisasi. Hasil untuk diketahui Darel dan Yasser |
-| DEP-05 | Siap ditinjau | `app/presets/characters.json` (Bartender, Blacksmith, Herbalist) lolos `card_v2` lewat `python -m unittest app/test_presets.py` (5 tes OK, 15 Des) | Pembuat dan alat pembuat gambar di `app/assets/SUMBER.md` perlu dilengkapi |
+| DEP-05 | Siap ditinjau | `app/presets/characters.json` (Bartender, Blacksmith, Herbalist) lolos `card_v2` lewat `python -m unittest app/test_presets.py` (5 tes OK, 15 Des) | — |
 | DEP-03 | Siap ditinjau | `streamlit run app/app.py` jalan dengan Ollama lokal. `python -m unittest app/test_app.py app/test_presets.py` OK (12 tes, 15 Des) | Uji ulang swap model dan Ollama berhenti di mesin demo saat DEP-04 |
 | DEP-04 | Belum mulai | — | — |
 
@@ -52,5 +52,6 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 - Tes: `python -m unittest app/test_app.py app/test_presets.py`, 12 tes OK. Streamlit `AppTest` mengecek Mode Bandingkan multi-turn, Roleplay dan reset, quick prompt dan ganti preset, Ollama mati sebelum kirim, Ollama gagal di tengah permintaan, dan panggilan ke port tertutup.
 - Uji manual di laptop Debby (Ollama 0.40.22, Streamlit 1.65.0, venv `D:\Tools\venv-app`): Barnaby ditanya kamar tamu, dan E0 maupun E4 menolak dalam peran (11,1 dan 11,6 detik, panggilan pertama).
 - Belum diuji langsung di mesin demo: swap model sungguhan dan menghentikan Ollama saat aplikasi berjalan. Keduanya masuk DEP-04.
+- Tampilan dirapikan (commit `8730e76`): jarak antarbagian, lebar konten 1180 px, panggung 290 px, bubble panggung tidak bertumpuk, dan panel model berbingkai. Dicek dengan screenshot 1920×960. Sumber aset: Google Gemini, dicatat di `app/assets/SUMBER.md`.
 
 [Checklist Debby](../tugas/debby.md) · [Log AI Debby](../log-ai/debby.md)
