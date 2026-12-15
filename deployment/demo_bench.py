@@ -1,6 +1,6 @@
 """DEP-04: ukur latensi dan memori demo di mesin ini, dengan alur yang sama seperti simulator.
 
-    python deployment/demo_bench.py --label laptop-debby
+    python deployment/demo_bench.py --label laptop-uji-1
 
 Untuk setiap mode (Bandingkan: semua model di "compare" bergantian; Roleplay: model "default"),
 skrip mengosongkan model dari memori lalu memutar 3 quick prompt preset pertama sebagai
@@ -114,7 +114,7 @@ def run_mode(cfg: dict, keys: list[str], character: dict, prompts: list[str]) ->
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--label", required=True, help="nama mesin, mis. laptop-debby")
+    ap.add_argument("--label", required=True, help="nama mesin, mis. laptop-uji-1")
     ap.add_argument("--preset", default="bartender")
     args = ap.parse_args()
 
@@ -130,7 +130,7 @@ def main() -> int:
     result = {
         "label": args.label,
         "date": time.strftime("%Y-%m-%d"),
-        "machine": {"os": platform.platform(), "cpu": platform.processor(), "gpu": gpu_info(), **(ram_info() or {})},
+        "machine": {"os": f"{platform.system()} {platform.release()}", "cpu": platform.processor(), "gpu": gpu_info(), **(ram_info() or {})},
         "ollama": version,
         "options": cfg["options"],
         "gguf": {k: cfg["models"][k]["gguf"] for k in cfg["models"]},

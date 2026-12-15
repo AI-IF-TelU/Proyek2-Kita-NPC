@@ -1,8 +1,8 @@
 {
-  "label": "laptop-debby",
+  "label": "laptop-uji-1",
   "date": "2026-12-15",
   "machine": {
-    "os": "Windows-10-10.0.26200-SP0",
+    "os": "Windows 11",
     "cpu": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
     "gpu": {
       "name": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
