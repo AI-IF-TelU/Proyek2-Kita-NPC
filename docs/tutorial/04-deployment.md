@@ -1,17 +1,19 @@
 # Bagian 4 · Deployment model NPC ke Ollama dan simulator Streamlit
 
-Penulis: Debby (Deployment & Software Engineer). Angka di bagian ini berasal dari [`deployment/gguf-manifest.json`](../../deployment/gguf-manifest.json), [`deployment/qa05-ollama-hasil.json`](../../deployment/qa05-ollama-hasil.json), dan [`deployment/bench/laptop-debby.json`](../../deployment/bench/laptop-debby.json).
+Penulis: Debby (Deployment & Software Engineer). Angka di bagian ini berasal dari [`deployment/gguf-manifest.json`](../../deployment/gguf-manifest.json), [`deployment/qa05-ollama-hasil.json`](../../deployment/qa05-ollama-hasil.json), dan [`deployment/bench/laptop-uji-1.json`](../../deployment/bench/laptop-uji-1.json).
+
+Dalam bagian ini, `<folder-paket>` merujuk pada folder paket model, `<folder-gguf>` pada folder berkas GGUF, `<folder-llama>` pada folder llama.cpp, dan `<folder-kerja>` pada folder keluaran sementara. Sesuaikan dengan perangkat masing-masing.
 
 Di bagian ini, model hasil training (E4) dan model asli (E0) diubah menjadi file **GGUF** yang kecil, dijalankan **lokal** dengan **Ollama**, lalu dipakai di **simulator web Streamlit**. Dengan simulator itu, NPC bisa diajak bicara dan jawaban sebelum dan sesudah fine-tuning bisa dibandingkan berdampingan. Semua berjalan di laptop tanpa server dan tanpa internet.
 
 | Yang dibutuhkan | Keterangan |
 | --- | --- |
-| Paket model `ml08-e4-final` dari Darel | Berisi `base-e0/` dan `e4-merged/` (safetensors 16-bit), dari folder Drive tim |
+| Paket model `ml08-e4-final` | Berisi `base-e0/` dan `e4-merged/` (safetensors 16-bit). Diserahkan ML Engineer melalui penyimpanan artefak tim dengan akses terbatas |
 | Laptop Windows | RAM 8 GB minimal, 16 GB disarankan. GPU NVIDIA mempercepat, tetapi tidak wajib |
 | Ruang disk | ±20 GB sementara untuk konversi, ±5 GB untuk dua GGUF akhir |
 | Software | Python 3.10+, Git, llama.cpp b13304, Ollama 0.40.22 |
 
-> Hanya ingin menjalankan demo dan sudah punya file GGUF? Langsung ke [`deployment/DEMO.md`](../../deployment/DEMO.md).
+> Untuk menjalankan demo dengan berkas GGUF yang sudah tersedia, gunakan [`deployment/DEMO.md`](../../deployment/DEMO.md).
 
 ## 1. Gambaran besar
 
@@ -39,20 +41,20 @@ flowchart LR
 
 ### Siapkan llama.cpp
 
-1. Unduh rilis llama.cpp **b13304** untuk Windows dari halaman rilis GitHub `ggml-org/llama.cpp`: binary (`llama-quantize.exe` ada di dalamnya) dan source code (untuk `convert_hf_to_gguf.py`). Kami menaruhnya di `D:\Tools\llama.cpp\bin` dan `D:\Tools\llama.cpp\src`.
-2. Buat venv khusus konversi. Versi CPU sudah cukup, karena konversi tidak memakai GPU.
+1. Unduh rilis llama.cpp **b13304** untuk Windows dari halaman rilis GitHub `ggml-org/llama.cpp`: binary (`llama-quantize.exe` ada di dalamnya) dan source code (untuk `convert_hf_to_gguf.py`). Ekstrak keduanya ke `<folder-llama>\bin` dan `<folder-llama>\src`.
+2. Buat lingkungan Python (venv) khusus untuk konversi. Versi CPU sudah memadai karena proses konversi tidak menggunakan GPU.
 
    ```powershell
-   python -m venv D:\Tools\venv-gguf
-   cd D:\Tools\llama.cpp\src
-   D:\Tools\venv-gguf\Scripts\python.exe -m pip install -r requirements/requirements-convert_hf_to_gguf.txt
+   python -m venv <folder-llama>\venv-gguf
+   cd <folder-llama>\src
+   ..\venv-gguf\Scripts\python.exe -m pip install -r requirements/requirements-convert_hf_to_gguf.txt
    ```
 
    Versi yang terpasang: torch 2.11.0+cpu, transformers 4.57.6, gguf 0.19.0.
 
 ### Verifikasi paket model
 
-Sebelum konversi, pastikan paket dari Darel utuh (DEP-01):
+Sebelum konversi, pastikan paket model yang diterima utuh (DEP-01):
 
 ```powershell
 python training/scripts/ml08_package.py verify
@@ -65,12 +67,12 @@ Hasil yang benar: `LULUS: semua berkas lengkap dan cocok`.
 Untuk tiap model, ubah safetensors ke GGUF bf16, lalu kecilkan ke Q4_K_M:
 
 ```powershell
-cd D:\Tools\llama.cpp\src
-D:\Tools\venv-gguf\Scripts\python.exe convert_hf_to_gguf.py D:\Model\ml08-e4-final\e4-merged --outtype bf16 --outfile D:\Model\gguf\kita-npc-e4-bf16.gguf
-D:\Tools\llama.cpp\bin\llama-quantize.exe D:\Model\gguf\kita-npc-e4-bf16.gguf D:\Model\gguf\kita-npc-e4-Q4_K_M.gguf Q4_K_M
+cd <folder-llama>\src
+..\venv-gguf\Scripts\python.exe convert_hf_to_gguf.py <folder-paket>\e4-merged --outtype bf16 --outfile <folder-gguf>\kita-npc-e4-bf16.gguf
+..\bin\llama-quantize.exe <folder-gguf>\kita-npc-e4-bf16.gguf <folder-gguf>\kita-npc-e4-Q4_K_M.gguf Q4_K_M
 ```
 
-Ulangi untuk E0 dengan `base-e0` dan nama `kita-npc-e0`. File bf16 boleh dihapus setelah Q4_K_M jadi.
+Ulangi langkah yang sama untuk E0 dengan folder `base-e0` dan nama `kita-npc-e0`. Berkas bf16 dapat dihapus setelah berkas Q4_K_M selesai dibuat.
 
 | File | Ukuran | SHA-256 (awal) |
 | --- | ---: | --- |
@@ -81,17 +83,17 @@ SHA-256 lengkap tercatat di `gguf-manifest.json`. Dengan angka ini, tim bisa mem
 
 ## 3. Modelfile tanpa `SYSTEM`
 
-Ollama butuh **Modelfile** untuk tahu cara membungkus percakapan. Kami membuatnya dari template [`deployment/Modelfile.tmpl`](../../deployment/Modelfile.tmpl):
+Ollama memerlukan **Modelfile** sebagai petunjuk cara menyusun percakapan. Modelfile dibuat dari template [`deployment/Modelfile.tmpl`](../../deployment/Modelfile.tmpl):
 
 - `TEMPLATE` memakai **ChatML** bawaan Qwen (`<|im_start|>role … <|im_end|>`), sama seperti saat training.
-- **Tidak ada `SYSTEM`.** Kartu persona v2 dikirim simulator sebagai pesan `system` di setiap permintaan. Kalau Modelfile punya `SYSTEM` sendiri, kartu dari simulator bisa tertimpa atau tergandakan, dan model menerima bentuk masukan yang berbeda dari data latihnya.
+- **Tidak ada `SYSTEM`.** Kartu persona v2 dikirim simulator sebagai pesan `system` di setiap permintaan. Apabila Modelfile memiliki `SYSTEM` sendiri, kartu dari simulator bisa tertimpa atau tergandakan, dan model menerima bentuk masukan yang berbeda dari data latihnya.
 - `PARAMETER stop "<|im_end|>"` mencegah model terus menulis giliran berikutnya.
-- Pengaturan decoding diambil dari [`deployment/models.json`](../../deployment/models.json), jadi cukup diubah di satu tempat.
+- Pengaturan decoding diambil dari [`deployment/models.json`](../../deployment/models.json), sehingga perubahan cukup dilakukan di satu tempat.
 
 Potongan Modelfile hasil render:
 
 ```text
-FROM D:/Model/gguf/kita-npc-e4-Q4_K_M.gguf
+FROM <folder-gguf>/kita-npc-e4-Q4_K_M.gguf
 TEMPLATE """{{- range $i, $_ := .Messages }} ... <|im_start|>assistant ..."""
 PARAMETER stop "<|im_end|>"
 PARAMETER temperature 0.5
@@ -101,14 +103,14 @@ PARAMETER num_predict 256
 PARAMETER num_ctx 2048
 ```
 
-Temperature demo 0,5 dipilih ketua kelompok supaya jawaban NPC lebih konsisten.
+Temperature demo 0,5 ditetapkan ketua kelompok agar jawaban NPC lebih konsisten.
 
 ## 4. Pasang Ollama dan daftarkan model
 
-1. Pasang **Ollama 0.40.22** dari ollama.com (installer atau zip Windows). Supaya disk C: tidak penuh, simpan model Ollama di drive lain:
+1. Pasang **Ollama 0.40.22** dari ollama.com (installer atau zip Windows). Agar drive sistem tidak penuh, simpan model Ollama di drive lain:
 
    ```powershell
-   $env:OLLAMA_MODELS = "D:\Ollama\models"
+   $env:OLLAMA_MODELS = "<drive-lain>\Ollama\models"
    ollama serve
    ```
 
@@ -117,7 +119,7 @@ Temperature demo 0,5 dipilih ketua kelompok supaya jawaban NPC lebih konsisten.
 2. Di terminal lain, dari root repo, daftarkan kedua alias:
 
    ```powershell
-   python deployment/create_models.py --gguf-dir "D:\Model\gguf"
+   python deployment/create_models.py --gguf-dir "<folder-gguf>"
    ```
 
    Skrip ini merender Modelfile ke `deployment/build/`, menjalankan `ollama create`, lalu mencatat SHA-256 GGUF. Keluaran yang benar:
@@ -130,29 +132,29 @@ Temperature demo 0,5 dipilih ketua kelompok supaya jawaban NPC lebih konsisten.
 3. Uji cepat bahwa model menjawab dalam bahasa Inggris dan tanpa token template bocor:
 
    ```powershell
-   python deployment/smoke_test.py D:\Model\ml08-e4-final\contoh.json
+   python deployment/smoke_test.py <folder-paket>\contoh.json
    ```
 
-   Hasil kami: `LULUS`, 6/6 jawaban sesuai kartu.
+   Hasil pengujian: `LULUS`, 6/6 jawaban sesuai kartu.
 
 ### Swap model sementara ke final
 
-Arsitektur ini dibuat supaya alias `kita-npc-ft` bisa diisi model sementara (rencana awal E3-v2) lalu ditukar ke model final. Karena E4 sudah siap saat deployment dikerjakan, `ft` langsung diisi E4. Menukar model cukup dengan:
+Arsitektur ini dirancang agar alias `kita-npc-ft` bisa diisi model sementara (rencana awal E3-v2) lalu ditukar ke model final. Karena E4 sudah siap saat deployment dikerjakan, `ft` langsung diisi E4. Penggantian model dilakukan dengan langkah berikut:
 
 1. Mengubah `gguf` pada entri `ft` di `deployment/models.json`.
-2. Menjalankan `python deployment/create_models.py ft --gguf-dir "D:\Model\gguf"`.
+2. Menjalankan `python deployment/create_models.py ft --gguf-dir "<folder-gguf>"`.
 3. Me-refresh browser.
 
-Kode simulator tidak berubah. Kami mengujinya di DEP-04: alias `ft` diarahkan ke GGUF lain lalu dikembalikan, dan digest alias berubah lalu kembali seperti semula, sementara status aplikasi tetap *ready*.
+Kode simulator tidak berubah. Mekanisme ini telah diuji pada DEP-04: alias `ft` diarahkan ke GGUF lain lalu dikembalikan, dan digest alias berubah lalu kembali seperti semula, sementara status aplikasi tetap *ready*.
 
 ## 5. Validasi kuantisasi
 
-Kuantisasi bisa menurunkan kualitas, jadi model Q4_K_M diuji lagi dengan **dev set QA-05** milik Yasser: 40 prompt dalam 4 skenario. Jawaban dibuat lewat Ollama dengan decoding yang sama seperti evaluasi GPU (`evaluation/run.py`: temperature 0,7, top-p 0,9, top-k 20, seed 42), lalu dinilai dengan skrip dan judge yang terkunci (Ollama 0.17.7 + `gemma2:9b`).
+Kuantisasi bisa menurunkan kualitas, jadi model Q4_K_M diuji lagi dengan **dev set QA-05** yang disusun bagian evaluasi: 40 prompt dalam 4 skenario. Jawaban dibuat lewat Ollama dengan decoding yang sama seperti evaluasi GPU (`evaluation/run.py`: temperature 0,7, top-p 0,9, top-k 20, seed 42), lalu dinilai dengan skrip dan judge yang terkunci (Ollama 0.17.7 + `gemma2:9b`).
 
 ```powershell
-python evaluation/qa05_prepare.py --output D:/Model/qa05-preview
-python deployment/qa05_ollama_run.py --dev D:/Model/qa05-preview/qa05-dev.jsonl --model ft --output D:/Model/qa05-ollama-e4
-python evaluation/qa05_score.py --dev D:/Model/qa05-preview/qa05-dev.jsonl --predictions D:/Model/qa05-ollama-e4/predictions.jsonl --output D:/Model/qa05-ollama-e4-scores.jsonl
+python evaluation/qa05_prepare.py --output <folder-kerja>/qa05-preview
+python deployment/qa05_ollama_run.py --dev <folder-kerja>/qa05-preview/qa05-dev.jsonl --model ft --output <folder-kerja>/qa05-ollama-e4
+python evaluation/qa05_score.py --dev <folder-kerja>/qa05-preview/qa05-dev.jsonl --predictions <folder-kerja>/qa05-ollama-e4/predictions.jsonl --output <folder-kerja>/qa05-ollama-e4-scores.jsonl
 ```
 
 | Skenario | E0 Q4_K_M | E4 Q4_K_M |
@@ -176,7 +178,7 @@ streamlit run app/app.py
 
 Browser terbuka di `http://localhost:8501`. Isi simulator:
 
-- **Preset karakter** ([`app/presets/characters.json`](../../app/presets/characters.json)): Barnaby Oakbarrel (bartender), Torvald Ironbrow (pandai besi), dan Sylvara Moonleaf (peracik herbal). Setiap preset menyimpan isi **kartu persona v2** (nama, peran, aturan, pengetahuan, dunia, gaya), lokasi, gambar, dan quick prompt. Semua kartu lolos validator `card_v2.py` dan tidak memakai NPC dari `evaluation/cases.jsonl`. Menambah karakter cukup dengan satu entri JSON dan dua gambar.
+- **Preset karakter** ([`app/presets/characters.json`](../../app/presets/characters.json)): Barnaby Oakbarrel (bartender), Torvald Ironbrow (pandai besi), dan Sylvara Moonleaf (peracik herbal). Setiap preset menyimpan isi **kartu persona v2** (nama, peran, aturan, pengetahuan, dunia, gaya), lokasi, gambar, dan quick prompt. Semua kartu lolos validator `card_v2.py` dan tidak memakai NPC dari `evaluation/cases.jsonl`. Penambahan karakter cukup dilakukan dengan satu entri JSON dan dua gambar.
 - **Panggung visual**: background lokasi, portrait NPC dan pemain, serta balon ucapan terakhir. Gambar dibuat tim dengan Google Gemini ([`app/assets/SUMBER.md`](../../app/assets/SUMBER.md)).
 - **Mode Compare**: pesan yang sama dikirim ke E0 dan E4, lalu jawabannya ditampilkan berdampingan.
 - **Mode Roleplay**: percakapan dengan satu model (E4).
@@ -197,10 +199,10 @@ Perbedaannya halus, karena E0 dengan kartu persona v2 sudah kuat (82,0% pada eva
 
 ## 7. Latensi dan memori final
 
-Diukur dengan [`deployment/demo_bench.py`](../../deployment/demo_bench.py) di laptop Debby (RTX 3050 Ti Laptop 4 GB, RAM 16 GB, Windows 11, Ollama 0.40.22, temperature 0,5). Skrip memutar 3 quick prompt Barnaby sebagai percakapan, mulai dari model yang belum dimuat.
+Diukur dengan [`deployment/demo_bench.py`](../../deployment/demo_bench.py) pada laptop uji (RTX 3050 Ti Laptop 4 GB, RAM 16 GB, Windows 11, Ollama 0.40.22, temperature 0,5). Skrip memutar 3 quick prompt Barnaby sebagai percakapan, mulai dari model yang belum dimuat.
 
 ```powershell
-python deployment/demo_bench.py --label laptop-debby
+python deployment/demo_bench.py --label laptop-uji-1
 ```
 
 ![Latensi per jawaban: waktu memuat model dan waktu menjawab](img/debby/latensi-demo.png)
@@ -218,11 +220,11 @@ python deployment/demo_bench.py --label laptop-debby
 
 | Gejala | Penyebab | Solusi |
 | --- | --- | --- |
-| `ml08_package.py verify` gagal, berkas tidak ditemukan | Google Drive mengunduh safetensors besar secara terpisah dan mengganti namanya | Pindahkan dan beri nama ulang berkas ke `base-e0/` dan `e4-merged/` sesuai daftar di paket, lalu `verify` lagi |
+| `ml08_package.py verify` gagal, berkas tidak ditemukan | Layanan penyimpanan cloud mengunduh berkas safetensors besar secara terpisah dan mengganti namanya | Pindahkan dan beri nama ulang berkas ke `base-e0/` dan `e4-merged/` sesuai daftar di paket, lalu `verify` lagi |
 | `qa05_score.py`: `Configured Ollama judge and digest are not installed` | Judge `gemma2:9b` ditarik lewat Ollama 0.40.22, padahal penilai terkunci memakai 0.17.7 dan digest-nya berbeda | Tarik ulang judge lewat Ollama 0.17.7 |
-| Alias `kita-npc-*` hilang setelah memakai Ollama 0.17.7 | `pull` di 0.17.7 membersihkan model buatan 0.40.22 di folder `OLLAMA_MODELS` yang sama | Beri judge folder sendiri (`OLLAMA_MODELS=D:\Ollama\judge-models`), lalu jalankan ulang `create_models.py`. GGUF aman karena disimpan terpisah |
+| Alias `kita-npc-*` hilang setelah memakai Ollama 0.17.7 | `pull` di 0.17.7 membersihkan model buatan 0.40.22 di folder `OLLAMA_MODELS` yang sama | Beri judge folder sendiri (misalnya `OLLAMA_MODELS=<drive-lain>\Ollama\judge-models`), lalu jalankan ulang `create_models.py`. GGUF aman karena disimpan terpisah |
 | Panggilan pertama sangat lama (86 s) | Model dimuat pertama kali dari disk ke GPU | Normal. Lakukan pemanasan sebelum demo |
-| Disk C: hampir penuh | Konversi bf16 (±8 GB per model) dan cache pip/Ollama | Arahkan `TMP`, `OLLAMA_MODELS`, dan folder GGUF ke drive lain, lalu hapus GGUF bf16 setelah kuantisasi |
+| Drive sistem hampir penuh | Konversi bf16 (±8 GB per model) dan cache pip/Ollama | Arahkan `TMP`, `OLLAMA_MODELS`, dan folder GGUF ke drive lain, lalu hapus GGUF bf16 setelah kuantisasi |
 | `create_models.py`: `GAGAL e0: GGUF tidak ada` di laptop lain | Folder GGUF di laptop itu berbeda | `--gguf-dir "<folder>"` atau env `KITA_GGUF_DIR` |
 | Simulator: *Ollama is not running* | `ollama serve` belum jalan atau tertutup | Jalankan `ollama serve`. Simulator pulih tanpa perlu di-restart |
 
