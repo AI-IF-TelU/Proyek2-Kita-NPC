@@ -164,6 +164,26 @@ Kerjakan DEP-04: susun panduan demo, ukur latensi dan memori di laptop uji, sert
 Tulis ulang panduan demo dan tutorial dengan bahasa formal, dan samarkan informasi yang perlu dilindungi seperti nama kontak, kanal distribusi berkas, dan jalur folder lokal.
 ```
 
+## 2026-12-15 · DEP-06 · Tindak lanjut review Yasser
+
+- Anggota aktif: Debby, Deployment & Software Engineer
+- Agen: Claude Code (desktop app), model Claude Opus 5.5
+- Tindakan AI: menindaklanjuti tiga catatan review PR #60 agar tutorial dapat direplikasi di QA-08
+- File repo:
+  - `docs/tutorial/04-deployment.md`:
+    - `ml08_package.py verify <folder-paket>` (argumen folder ditambahkan)
+    - bagian 5 ditulis ulang menjadi enam langkah: buat jawaban E0 dan E4 di Ollama 0.40.22, hentikan server, jalankan 0.17.7 dengan `OLLAMA_MODELS` terpisah, `pull gemma2:9b` dan cek versi, nilai E0 dan E4, kembali ke 0.40.22
+    - contoh label benchmark diganti `<nama-perangkat>`
+  - `deployment/demo_bench.py`: menolak menimpa `bench/<label>.json` yang sudah ada, contoh label dan bantuan diganti
+- Tes: `python -m unittest deployment/test_deployment.py` → OK. `ml08_package.py verify <paket>` → LULUS (18 detik). `demo_bench.py --label laptop-uji-1` → ditolak karena berkas sudah ada (exit 1). `ollama.exe --version` 0.17.7 saat server 0.40.22 masih jalan → menampilkan versi server 0.40.22 dengan peringatan klien; catatan ini dimasukkan ke langkah 4.
+- Commit: `22e756e` dan `676ace5` di branch `debby/dep-06-tutorial` (PR #60).
+
+### Prompt asli tersanitasi
+
+```text
+Tindak lanjuti review Yasser pada PR #60: (1) lengkapi argumen folder pada perintah ml08_package.py verify; (2) tambahkan langkah pergantian Ollama 0.40.22 ke 0.17.7 sebelum penilaian QA-05, termasuk pemisahan folder model dan perintah untuk E0; (3) ganti contoh label benchmark agar hasil laptop-uji-1.json tidak tertimpa.
+```
+
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Debby.
 
 [Checklist Debby](../tugas/debby.md) · [Progres Debby](../progres/debby.md)

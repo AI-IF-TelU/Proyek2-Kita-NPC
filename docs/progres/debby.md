@@ -84,5 +84,6 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 - Catatan jujur di tutorial: perbedaan E0 dan E4 pada demo halus karena E0 dengan kartu v2 sudah kuat. Validasi kuantisasi disimpulkan "tidak terdeteksi penurunan". Kemampuan memuat dua model sekaligus di VRAM ≥ 8 GB belum diukur.
 - Tidak ada kode yang ditambah atau diubah di DEP-06, jadi tidak ada entri log AI.
 - Revisi: `DEMO.md` dan tutorial ditulis ulang dengan bahasa formal. Jalur folder pribadi, kanal distribusi berkas, dan nama kontak diganti dengan penanda umum dan peran. Hasil uji diganti nama menjadi `deployment/bench/laptop-uji-1.json` (commit `279c5a2` dan `8703cb3`).
+- Tindak lanjut review Yasser (commit `22e756e` dan `676ace5`): perintah `verify` diberi argumen folder paket, bagian 5 tutorial memuat langkah berganti Ollama 0.40.22 ↔ 0.17.7 dengan folder model terpisah serta perintah E0 dan E4, dan contoh label benchmark diganti `<nama-perangkat>`. `demo_bench.py` kini menolak menimpa hasil yang sudah ada.
 
 [Checklist Debby](../tugas/debby.md) · [Log AI Debby](../log-ai/debby.md)
