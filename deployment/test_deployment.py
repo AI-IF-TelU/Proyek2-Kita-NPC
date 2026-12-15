@@ -32,6 +32,12 @@ class TestDeployment(unittest.TestCase):
         self.assertEqual(models["e0"]["alias"], "kita-npc-e0")
         self.assertEqual(models["ft"]["alias"], "kita-npc-ft")
 
+    def test_gguf_dir_override(self):
+        cfg = {"gguf_dir": "D:/Model/gguf"}
+        self.assertEqual(create_models.resolve_gguf_dir(cfg, None, {}), Path("D:/Model/gguf"))
+        self.assertEqual(create_models.resolve_gguf_dir(cfg, None, {"KITA_GGUF_DIR": "E:/g"}), Path("E:/g"))
+        self.assertEqual(create_models.resolve_gguf_dir(cfg, "F:/cli", {"KITA_GGUF_DIR": "E:/g"}), Path("F:/cli"))
+
     def test_check(self):
         self.assertIsNone(smoke_test.check("*nods* The key stays with me."))
         self.assertEqual(smoke_test.check("  "), "kosong")
