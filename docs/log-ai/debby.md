@@ -127,6 +127,24 @@ Ubah temperature demo dari 0,7 menjadi 0,5 sesuai arahan ketua kelompok.
 Tindak lanjuti review PR #57: (1) folder GGUF jangan tertanam pada jalur mesin Debby, sediakan argumen --gguf-dir atau variabel lingkungan dengan nilai lama sebagai default; (2) ganti klaim 'tidak ada penurunan berarti' menjadi 'tidak terdeteksi penurunan'.
 ```
 
+## 2026-12-15 · DEP-04 · Panduan demo dan pengukuran
+
+- Anggota aktif: Debby, Deployment & Software Engineer
+- Agen: Claude Code (desktop app), model Claude Opus 5.5
+- Tindakan AI: menulis skrip pengukuran dan panduan demo, mengukur di laptop Debby, menguji swap alias, dan menguji Ollama dihentikan lalu dinyalakan lagi saat aplikasi berjalan (lewat browser)
+- File repo:
+  - `deployment/demo_bench.py`: ukur latensi dingin dan hangat serta memori (Ollama `/api/ps`, nvidia-smi, psutil) untuk Mode Compare dan Roleplay
+  - `deployment/bench/laptop-debby.json`: hasil pengukuran
+  - `deployment/DEMO.md`: panduan demo
+- Tes: `python -m unittest deployment/test_deployment.py` → OK. `python deployment/demo_bench.py --label laptop-debby` → selesai. Uji swap dan uji Ollama mati → sesuai harapan (lihat progres).
+- Commit: `57fecfb` di branch `debby/dep-04-demo` (di atas `debby/dep-03-simulator`), belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+Kerjakan DEP-04: susun panduan demo, ukur latensi dan memori di laptop uji, serta uji penggantian model dan kondisi Ollama dihentikan.
+```
+
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Debby.
 
 [Checklist Debby](../tugas/debby.md) · [Progres Debby](../progres/debby.md)
