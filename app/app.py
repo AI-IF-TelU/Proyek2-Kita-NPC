@@ -56,14 +56,17 @@ def bubble_html(text: str) -> str:
 
 
 def stage(character: dict, player: dict, npc_line: str | None, player_line: str | None) -> None:
-    """Panggung visual: background tempat, portrait NPC dan player, serta bubble ucapan terakhir."""
+    """Panggung visual: background tempat, player di kiri, NPC di kanan, serta bubble ucapan terakhir.
+
+    Portrait memakai orientasi aslinya (tanpa mirror): player menghadap kanan, NPC menghadap kiri.
+    """
     npc_bubble = f'<div class="bubble npc">{bubble_html(npc_line)}</div>' if npc_line else ""
     player_bubble = f'<div class="bubble player">{bubble_html(player_line)}</div>' if player_line else ""
     st.markdown(
         f"""
 <style>
 .stage {{position:relative;height:290px;border-radius:16px;overflow:hidden;margin:0 0 1.5rem;
-  background:url('{data_uri(character["assets"]["background"])}') center/cover;
+  background:url('{data_uri(character["assets"]["background"])}') center 62%/cover;
   box-shadow:0 4px 18px rgba(0,0,0,.35);font-family:'Trebuchet MS',sans-serif;}}
 .stage .shade {{position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(0,0,0,.65));}}
 .stage .place {{position:absolute;top:16px;left:20px;color:#ffe8b0;background:rgba(0,0,0,.55);
@@ -71,20 +74,20 @@ def stage(character: dict, player: dict, npc_line: str | None, player_line: str 
 .stage .actor {{position:absolute;bottom:18px;width:140px;text-align:center;}}
 .stage .actor img {{width:140px;height:140px;border-radius:12px;border:3px solid #f2c46d;
   image-rendering:pixelated;box-shadow:0 2px 10px rgba(0,0,0,.6);}}
-.stage .actor.npc {{left:24px;}} .stage .actor.player {{right:24px;}}
+.stage .actor.player {{left:24px;}} .stage .actor.npc {{right:24px;}}
 .stage .name {{margin-top:6px;color:#fff;background:rgba(0,0,0,.65);border-radius:6px;padding:2px 6px;font-size:13px;}}
 .stage .bubble {{position:absolute;max-width:30%;padding:10px 14px;border-radius:14px;font-size:14px;
   line-height:1.35;color:#2b1d0e;background:#fff7e6;border:2px solid #f2c46d;box-shadow:0 2px 8px rgba(0,0,0,.4);}}
-.stage .bubble.npc {{left:184px;top:58px;border-bottom-left-radius:4px;}} .stage .bubble.player {{right:184px;bottom:32px;border-bottom-right-radius:4px;background:#e9f3ff;border-color:#8bb8f0;}}
+.stage .bubble.npc {{right:184px;top:58px;border-bottom-right-radius:4px;}} .stage .bubble.player {{left:184px;bottom:32px;border-bottom-left-radius:4px;background:#e9f3ff;border-color:#8bb8f0;}}
 </style>
 <div class="stage">
   <div class="shade"></div>
   <div class="place">📍 {html.escape(character["location"])}</div>
   {npc_bubble}{player_bubble}
-  <div class="actor npc"><img src="{data_uri(character["assets"]["portrait"])}"/>
-    <div class="name">{html.escape(character["name"])}</div></div>
   <div class="actor player"><img src="{data_uri(player["portrait"])}"/>
     <div class="name">{html.escape(player["name"])}</div></div>
+  <div class="actor npc"><img src="{data_uri(character["assets"]["portrait"])}"/>
+    <div class="name">{html.escape(character["name"])}</div></div>
 </div>""",
         unsafe_allow_html=True,
     )

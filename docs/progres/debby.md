@@ -72,4 +72,10 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 - Uji Ollama mati: Ollama dihentikan saat Streamlit berjalan. Pesan berikutnya menampilkan *Ollama is not running…* tanpa crash. Setelah `ollama serve` dinyalakan lagi, pesan yang sama dijawab E0 dan E4 tanpa me-restart aplikasi.
 - Belum: laptop demo final belum ditentukan tim. Kalau demo memakai laptop lain atau perlu laptop cadangan, ikuti `DEMO.md` dan jalankan `demo_bench.py --label <nama>` di laptop itu.
 
+### 2026-12-15 · DEP-03 · Revisi tampilan: background tavern dan posisi karakter
+
+- `app/assets/bg-tavern.jpg` diganti gambar tavern baru buatan Google Gemini (1280×720), menggantikan `tavern.jpg`. Gambar ini hanya dipakai Barnaby. Torvald dan Sylvara tetap memakai `bg-smithy.jpg` dan `bg-apothecary.jpg` (file dan preset sama dengan `main`). Gambar ditampilkan `cover`, jadi rasio tidak berubah dan tidak terdistorsi. Sumber dicatat di `app/assets/SUMBER.md`.
+- Layout panggung untuk semua preset, termasuk Bartender: Traveler di kiri, NPC di kanan. Portrait memakai orientasi asli tanpa mirror (Traveler menghadap kanan, NPC menghadap kiri). Bubble NPC di kanan atas, bubble Traveler di kiri bawah.
+- Tes: `python -m unittest app/test_app.py` (12 OK) dan `app/test_presets.py` (5 OK). Cek di browser 1400×900 per preset: Barnaby dengan tavern baru, Torvald dengan smithy, Sylvara dengan apothecary (ukuran gambar yang dimuat cocok dengan file masing-masing). Ketiga NPC di kanan, Traveler di kiri, tanpa transformasi gambar. Satu percakapan Roleplay dengan Barnaby menampilkan kedua bubble di sisi yang benar tanpa tumpang tindih.
+
 [Checklist Debby](../tugas/debby.md) · [Log AI Debby](../log-ai/debby.md)
