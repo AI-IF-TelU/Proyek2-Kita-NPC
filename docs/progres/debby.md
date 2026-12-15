@@ -54,4 +54,10 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 - Belum diuji langsung di mesin demo: swap model sungguhan dan menghentikan Ollama saat aplikasi berjalan. Keduanya masuk DEP-04.
 - Tampilan dirapikan (commit `8730e76`): jarak antarbagian, lebar konten 1180 px, panggung 290 px, bubble panggung tidak bertumpuk, dan panel model berbingkai. Dicek dengan screenshot 1920×960. Sumber aset: Google Gemini, dicatat di `app/assets/SUMBER.md`.
 
+### 2026-12-15 · DEP-02/DEP-03 · Temperature demo 0,5
+
+- Atas arahan ketua kelompok, `temperature` di `deployment/models.json` diubah dari 0,7 ke 0,5 (commit `c2f3648`). Nilai ini dipakai simulator, `smoke_test.py`, dan `PARAMETER temperature` di Modelfile. Parameter lain tetap: top-p 0,9, top-k 20, 256 token, konteks 2.048.
+- Alias dibuat ulang dengan `python deployment/create_models.py` (SHA-256 GGUF sama). Tes deployment dan app OK, smoke test `contoh.json` LULUS (6/6, 8,9–11,0 detik).
+- Validasi QA-05 (`deployment/qa05_ollama_run.py`, `qa05-ollama-hasil.json`) tetap memakai 0,7, karena harus sama dengan decoding evaluasi GPU yang dikunci di `evaluation/run.py`. Skor 39/40 dan 40/40 berlaku untuk 0,7.
+
 [Checklist Debby](../tugas/debby.md) · [Log AI Debby](../log-ai/debby.md)

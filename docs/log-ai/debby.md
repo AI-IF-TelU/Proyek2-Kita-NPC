@@ -94,6 +94,21 @@ Kerjakan DEP-03: bangun simulator Streamlit dengan Mode Bandingkan dan Roleplay,
 Catat sumber aset sebagai gambar hasil Google Gemini. Rapikan tampilan simulator: beri jarak antara panggung dan panel kartu persona, serta sesuaikan proporsi setiap elemen agar nyaman dilihat.
 ```
 
+## 2026-12-15 · DEP-02 · Temperature demo 0,5
+
+- Anggota aktif: Debby, Deployment & Software Engineer
+- Agen: Claude Code (desktop app), model Claude Opus 5.5
+- Tindakan AI: mengubah `temperature` demo, membuat ulang alias Ollama, menjalankan tes dan smoke test. Runner validasi QA-05 sengaja tidak diubah.
+- File repo: `deployment/models.json`, `temperature` 0.7 → 0.5
+- Tes: `python -m unittest deployment/test_deployment.py` → OK. `python -m unittest app/test_app.py app/test_presets.py` → OK (12 tes). `python deployment/smoke_test.py <contoh.json>` → LULUS.
+- Commit: `c2f3648` di branch `debby/dep-03-simulator` (PR #58).
+
+### Prompt asli tersanitasi
+
+```text
+Ubah temperature demo dari 0,7 menjadi 0,5 sesuai arahan ketua kelompok.
+```
+
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Debby.
 
 [Checklist Debby](../tugas/debby.md) · [Progres Debby](../progres/debby.md)
