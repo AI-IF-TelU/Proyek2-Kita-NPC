@@ -55,6 +55,10 @@ def check_adapter(adapter: Path, audit: Path, experiment: str) -> dict[str, str]
     doc = json.loads(audit.read_text(encoding="utf-8"))
     if doc.get("experiment_id") != experiment:
         raise PackageError(f"{audit.name} milik {doc.get('experiment_id')}, bukan {experiment}")
+    if doc.get("status") != "ok":
+        failed = sorted(k for k, v in doc.get("checks", {}).items() if not v)
+        raise PackageError(f"run {audit.name} berstatus {doc.get('status')!r}, bukan 'ok'"
+                           + (f" (cek gagal: {', '.join(failed)})" if failed else "") + ". Hasil gagal tidak boleh dikemas")
     expected = {name: doc["best"]["adapter_sha256"][name] for name in ADAPTER_FILES}
     for name, sha in expected.items():
         if not (adapter / name).is_file() or sha256(adapter / name) != sha:
