@@ -1,6 +1,6 @@
 """DEP-04: ukur latensi dan memori demo di mesin ini, dengan alur yang sama seperti simulator.
 
-    python deployment/demo_bench.py --label laptop-uji-1
+    python deployment/demo_bench.py --label <nama-perangkat>
 
 Untuk setiap mode (Bandingkan: semua model di "compare" bergantian; Roleplay: model "default"),
 skrip mengosongkan model dari memori lalu memutar 3 quick prompt preset pertama sebagai
@@ -114,10 +114,13 @@ def run_mode(cfg: dict, keys: list[str], character: dict, prompts: list[str]) ->
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--label", required=True, help="nama mesin, mis. laptop-uji-1")
+    ap.add_argument("--label", required=True, help="nama perangkat yang belum dipakai, mis. laptop-uji-2")
     ap.add_argument("--preset", default="bartender")
     args = ap.parse_args()
 
+    out = HERE / "bench" / f"{args.label}.json"
+    if out.exists():
+        sys.exit(f"{out} sudah ada. Pakai --label lain agar hasil sebelumnya tidak tertimpa.")
     cfg = json.loads((HERE / "models.json").read_text(encoding="utf-8"))
     presets = json.loads((ROOT / "app" / "presets" / "characters.json").read_text(encoding="utf-8"))
     character = next(c for c in presets["characters"] if c["id"] == args.preset)
@@ -144,7 +147,6 @@ def main() -> int:
         print(f"  -> dingin {m['cold_turn_s']} s, hangat median {m['warm_turn_median_s']} s, "
               f"VRAM puncak {m['peak_vram_mib']} MiB, RAM puncak {m['peak_ram_used_gb']} GB")
 
-    out = HERE / "bench" / f"{args.label}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Hasil -> {out}")
