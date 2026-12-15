@@ -17,11 +17,22 @@ Baseline 5 Desember 2026. Periksa kelayakan GPU. Pelatihan data gabungan E3 menu
 | DATA-11 | Siap ditinjau | [Skenario](../../data/scripts/behavior_spec.py), [pembuat jawaban](../../data/scripts/behavior_generate.py), [notebook](../../data/colab_data11.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | 1.148 data lolos, dikunci di [`data-v2.1.lock.json`](../../data/audit/data-v2.1.lock.json). Dipakai ML-11. |
 | ML-11 | Siap ditinjau | [Konfigurasi](../../training/configs/e4.json), [notebook](../../training/notebooks/colab_ml11.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | E4 = langkah 121, lolos Gerbang B. [Laporan](../../training/audit/ML-11-E4-run.json), [kurva](../../training/audit/ML-11-kurva.png). |
 | ML-12 | Siap ditinjau | [Skrip](../../training/scripts/ml12_package.py), [notebook](../../training/notebooks/colab_ml12.ipynb), dan tes · mandat [RETRAIN-V3](../RETRAIN-V3.md) | E4 lulus kriteria QA-05: 85,0% dibanding E0 82,0%. [Laporan](../../training/audit/ML-12-laporan.md), [data](../../training/audit/ML-12-evaluasi.json). |
-| ML-09 | Siap ditinjau | [Tutorial training](../tutorial/02-training.md) | Screenshot dan keluaran notebook sudah dimasukkan. Menunggu penerimaan Yasser di QA-08. |
+| ML-09 | Siap ditinjau | [Tutorial training](../tutorial/02-training.md) | Screenshot dan keluaran notebook sudah dimasukkan. Tiga temuan QA-08 ([PR #64](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/64)) sudah ditindaklanjuti. Menunggu pengujian ulang Yasser. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
 ## Riwayat
+
+### 2026-12-16 · ML-09 · Tindak lanjut review QA-08 ([PR #64](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/64))
+
+- **Temuan 1, run gagal setelah checkpoint terpilih:**
+  - Sel akhir [notebook ML-11](../../training/notebooks/colab_ml11.ipynb) sekarang memakai `run_failure()`. Bila `report.json` tidak berstatus `ok`, sel berhenti dengan `RuntimeError` berisi langkah terpilih dan cek yang gagal, tanpa mencetak "Selesai". Gerbang B (semua checkpoint ditolak) tetap bukan kegagalan, dan run yang sudah selesai tetap tidak diulang demi skor lain.
+  - `check_adapter()` di [`ml08_package.py`](../../training/scripts/ml08_package.py) menolak audit yang tidak berstatus `ok`, walau hash adapter cocok. Audit lama tanpa kolom `status` juga ditolak. Seluruh audit resmi (E1, E3-v2, E4) berstatus `ok`. `freeze()` di ML-10 kini menulis `status: ok` karena hashnya sudah diverifikasi.
+  - Tes baru: 4 di `test_ml11.py` (gagal setelah checkpoint terpilih, gagal saat training dilewati, tanpa laporan, laporan lulus dan Gerbang B) dan 2 di `test_ml08.py` (laporan gagal dengan hash cocok, laporan lama tanpa status).
+- **Temuan 2:** bagian 8 tutorial memuat hasil McNemar QA-07: p = 0,1460 (seed 42) dan p = 1,0000 (seed 43), belum signifikan pada taraf 5%. E4 dipilih karena memenuhi kriteria QA-05.
+- **Temuan 3:** notebook ML-08 punya parameter `PACKAGE_SUFFIX`, dan bagian 7 memberi contoh `"-namamu"` untuk paket sementara.
+- **Tes dan hasil aktual:** 140 tes training, semuanya lulus dan 3 dilewati (sebelumnya 133 lulus). Run GPU dan notebook di Colab tidak dijalankan ulang.
+- **Langkah berikut:** Yasser menguji ulang. Notebook ML-11 dan ML-08 yang diubah belum dicoba di Colab.
 
 ### 2026-12-13 · ML-09 · Tutorial training
 
@@ -55,7 +66,7 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 - **Kriteria QA-05:** terpenuhi semua. OK tidak di bawah E0, penurunan kategori terbesar 5 poin (batas 10), dan respons terpotong 0% (batas 5%).
 - **Metrik tanpa judge:** perplexity E4 7,88 (E0 28,38, E1 6,72, E3-v2 7,40). ROUGE-L 0,160 (E0 0,132).
 - **Batas:**
-  - Selisih dengan E0 hanya 6 dari 200 respons dan belum diuji signifikansinya. McNemar tidak dihitung karena skor E0 per respons tidak ditemukan di Drive. Jangan ditulis sebagai peningkatan signifikan.
+  - Selisih dengan E0 hanya 6 dari 200 respons. Saat entri ini ditulis McNemar belum dihitung; QA-07 kemudian melaporkan p = 0,1460 (seed 42) dan 1,0000 (seed 43), jadi belum signifikan. Jangan ditulis sebagai peningkatan signifikan.
   - Kategori `world` turun 2 dari 40 respons dibanding E0.
   - E4 dirancang setelah kegagalan pada 100 kasus yang sama dibaca, jadi evaluasinya tidak sepenuhnya buta.
   - Batch E4 memakai A100, sedangkan E0 memakai L4. Dtype dan versi paketnya sama.

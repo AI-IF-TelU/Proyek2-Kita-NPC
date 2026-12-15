@@ -294,12 +294,12 @@ def report(out: Path) -> dict:
 
 
 def freeze(name: str, runs_dir: Path, dst: Path) -> dict:
-    """Simpan varian terpilih sebagai E4. Bentuk dokumen sama dengan audit yang dibaca ml08_package.py."""
+    """Simpan varian terpilih sebagai E4. Bentuk dokumen sama dengan audit yang dibaca ml08_package.py (status ok: hash terverifikasi)."""
     v = next((v for v in variants() if v["name"] == name and v["model"] != "E0"), None)
     if v is None:
         raise SweepError(f"varian tidak dikenal: {name}")
     scale_adapter(find_checkpoint(runs_dir, v["model"], v["step"]), dst, v["factor"])
-    return {"task": "ML-10", "experiment_id": "E4", "source": v,
+    return {"task": "ML-10", "experiment_id": "E4", "status": "ok", "source": v,
             "best": {"adapter_sha256": {n: cd.sha256_file(dst / n) for n in ADAPTER_FILES}}}
 
 

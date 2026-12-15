@@ -22,7 +22,7 @@ class Package(unittest.TestCase):
         for name in ml08.ADAPTER_FILES:
             (self.adapter / name).write_text("isi " + name, encoding="utf-8")
         self.audit = self.dir / "audit.json"
-        self.audit.write_text(json.dumps({"experiment_id": "E3-v2", "best": {"adapter_sha256": {
+        self.audit.write_text(json.dumps({"experiment_id": "E3-v2", "status": "ok", "best": {"adapter_sha256": {
             n: ml08.sha256(self.adapter / n) for n in ml08.ADAPTER_FILES}}}), encoding="utf-8")
 
     def package(self):
@@ -38,6 +38,20 @@ class Package(unittest.TestCase):
         with self.assertRaises(ml08.PackageError):
             ml08.check_adapter(self.adapter, self.audit, "E1")
         (self.adapter / "adapter_model.safetensors").write_text("lain", encoding="utf-8")
+        with self.assertRaises(ml08.PackageError):
+            ml08.check_adapter(self.adapter, self.audit, "E3-v2")
+
+    def test_failed_run_is_not_packaged_even_when_hash_matches(self):
+        doc = json.loads(self.audit.read_text(encoding="utf-8"))
+        doc.update(status="failed", checks={"adapter_reloads_on_same_base": False})
+        self.audit.write_text(json.dumps(doc), encoding="utf-8")
+        with self.assertRaisesRegex(ml08.PackageError, "adapter_reloads_on_same_base"):
+            ml08.check_adapter(self.adapter, self.audit, "E3-v2")
+
+    def test_old_report_without_status_is_rejected(self):
+        doc = json.loads(self.audit.read_text(encoding="utf-8"))
+        del doc["status"]
+        self.audit.write_text(json.dumps(doc), encoding="utf-8")
         with self.assertRaises(ml08.PackageError):
             ml08.check_adapter(self.adapter, self.audit, "E3-v2")
 

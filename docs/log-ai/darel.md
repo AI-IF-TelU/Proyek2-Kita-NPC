@@ -2,6 +2,20 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Darel.
 
+## 2026-12-16 · ML-09 · Tindak lanjut review QA-08 (PR #64)
+
+- **Anggota aktif dan peran:** Darel, ML Engineer.
+- **Agen atau alat:** Claude Code di aplikasi desktop (model Claude Sonnet 5.5).
+- **Tindakan AI yang benar-benar dilakukan:** membaca PR #64, menambah `run_failure()` di sel akhir notebook ML-11, menolak audit tidak `ok` di `check_adapter()`, menambah `PACKAGE_SUFFIX` di notebook ML-08, menulis tes regresi, dan memperbarui bagian 7 dan 8 tutorial; membuat commit.
+- **File repo yang diubah:** `training/notebooks/colab_ml11.ipynb`, `training/notebooks/colab_ml08.ipynb`, `training/scripts/ml08_package.py`, `training/scripts/sweep_adapters.py`, `training/tests/test_ml11.py`, `training/tests/test_ml08.py`, `docs/tutorial/02-training.md`.
+- **Tes dan hasil aktual:** 140 tes training lulus dan 3 dilewati. Notebook belum dijalankan di Colab.
+
+### Prompt asli tersanitasi
+
+```text
+Cek PR 64, lalu lakukan revisinya
+```
+
 ## 2026-12-13 · ML-08 · Notebook paket final E4
 
 - **Anggota aktif dan peran:** Darel, ML Engineer.
