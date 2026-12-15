@@ -57,7 +57,7 @@ flowchart LR
 Sebelum konversi, pastikan paket model yang diterima utuh (DEP-01):
 
 ```powershell
-python training/scripts/ml08_package.py verify
+python training/scripts/ml08_package.py verify <folder-paket>
 ```
 
 Hasil yang benar: `LULUS: semua berkas lengkap dan cocok`.
@@ -149,13 +149,52 @@ Kode simulator tidak berubah. Mekanisme ini telah diuji pada DEP-04: alias `ft` 
 
 ## 5. Validasi kuantisasi
 
-Kuantisasi bisa menurunkan kualitas, jadi model Q4_K_M diuji lagi dengan **dev set QA-05** yang disusun bagian evaluasi: 40 prompt dalam 4 skenario. Jawaban dibuat lewat Ollama dengan decoding yang sama seperti evaluasi GPU (`evaluation/run.py`: temperature 0,7, top-p 0,9, top-k 20, seed 42), lalu dinilai dengan skrip dan judge yang terkunci (Ollama 0.17.7 + `gemma2:9b`).
+Kuantisasi dapat menurunkan kualitas, sehingga model Q4_K_M diuji ulang dengan **dev set QA-05** yang disusun bagian evaluasi: 40 prompt dalam 4 skenario. Jawaban dibuat melalui Ollama dengan decoding yang sama seperti evaluasi GPU (`evaluation/run.py`: temperature 0,7, top-p 0,9, top-k 20, seed 42), lalu dinilai dengan skrip dan judge yang terkunci di [`evaluation/qa05-lock-config.json`](../../evaluation/qa05-lock-config.json): **Ollama 0.17.7** dan `gemma2:9b` dengan digest `ff02c3702f32…`.
+
+Proses ini memakai **dua versi Ollama secara bergantian**. Model Kita-NPC berjalan di Ollama 0.40.22, sedangkan `qa05_score.py` menolak server selain 0.17.7 (`Ollama version differs from the QA-05 lock`). Kedua versi memakai port yang sama (`11434`), sehingga hanya satu yang boleh berjalan pada satu waktu. Masing-masing juga **wajib memakai folder model terpisah**, karena `pull` di 0.17.7 menghapus model buatan 0.40.22 di folder yang sama (lihat bagian 8).
+
+Dalam langkah berikut, `<folder-ollama-0.17.7>` merujuk pada folder hasil ekstrak `ollama-windows-amd64.zip` dari [rilis v0.17.7](https://github.com/ollama/ollama/releases/tag/v0.17.7). Versi ini cukup diekstrak dan tidak perlu dipasang.
+
+**Langkah 1. Buat jawaban dengan Ollama 0.40.22.** Pastikan `ollama serve` 0.40.22 sedang berjalan dengan folder model Kita-NPC dan alias sudah terdaftar (bagian 4). Siapkan dev set, lalu buat jawaban E0 dan E4:
 
 ```powershell
 python evaluation/qa05_prepare.py --output <folder-kerja>/qa05-preview
+python deployment/qa05_ollama_run.py --dev <folder-kerja>/qa05-preview/qa05-dev.jsonl --model e0 --output <folder-kerja>/qa05-ollama-e0
 python deployment/qa05_ollama_run.py --dev <folder-kerja>/qa05-preview/qa05-dev.jsonl --model ft --output <folder-kerja>/qa05-ollama-e4
+```
+
+**Langkah 2. Hentikan Ollama 0.40.22.** Tekan `Ctrl+C` pada jendela `ollama serve`. Jika Ollama terpasang lewat installer, tutup juga ikon Ollama di system tray. Pastikan tidak ada server yang tersisa:
+
+```powershell
+Get-Process ollama* -ErrorAction SilentlyContinue
+```
+
+Perintah di atas tidak boleh menampilkan apa pun.
+
+**Langkah 3. Jalankan Ollama 0.17.7 dengan folder model terpisah.** Buka jendela PowerShell baru dan biarkan tetap terbuka:
+
+```powershell
+$env:OLLAMA_MODELS = "<drive-lain>\Ollama\judge-models"
+& "<folder-ollama-0.17.7>\ollama.exe" serve
+```
+
+**Langkah 4. Unduh judge (sekali saja) dan periksa versinya.** Di jendela lain:
+
+```powershell
+& "<folder-ollama-0.17.7>\ollama.exe" pull gemma2:9b
+& "<folder-ollama-0.17.7>\ollama.exe" --version
+```
+
+Perintah `--version` menampilkan versi **server** yang sedang berjalan. Baris `ollama version is` harus menunjukkan `0.17.7`. Jika masih tertulis `0.40.22` disertai peringatan `client version is 0.17.7`, berarti server 0.40.22 belum berhenti, jadi ulangi langkah 2. Judge harus ditarik lewat versi 0.17.7 karena digest yang tercatat berbeda bila ditarik lewat versi lain.
+
+**Langkah 5. Nilai jawaban E0 dan E4.** Scorer memeriksa versi server, tag, dan digest judge sebelum menilai:
+
+```powershell
+python evaluation/qa05_score.py --dev <folder-kerja>/qa05-preview/qa05-dev.jsonl --predictions <folder-kerja>/qa05-ollama-e0/predictions.jsonl --output <folder-kerja>/qa05-ollama-e0-scores.jsonl
 python evaluation/qa05_score.py --dev <folder-kerja>/qa05-preview/qa05-dev.jsonl --predictions <folder-kerja>/qa05-ollama-e4/predictions.jsonl --output <folder-kerja>/qa05-ollama-e4-scores.jsonl
 ```
+
+**Langkah 6. Kembalikan ke Ollama 0.40.22.** Hentikan server 0.17.7 dengan `Ctrl+C`, lalu jalankan kembali `ollama serve` 0.40.22 dengan folder model Kita-NPC seperti di bagian 4. Alias `kita-npc-e0` dan `kita-npc-ft` tetap tersedia karena foldernya terpisah dari folder judge.
 
 | Skenario | E0 Q4_K_M | E4 Q4_K_M |
 | --- | ---: | ---: |
@@ -202,8 +241,10 @@ Perbedaannya halus, karena E0 dengan kartu persona v2 sudah kuat (82,0% pada eva
 Diukur dengan [`deployment/demo_bench.py`](../../deployment/demo_bench.py) pada laptop uji (RTX 3050 Ti Laptop 4 GB, RAM 16 GB, Windows 11, Ollama 0.40.22, temperature 0,5). Skrip memutar 3 quick prompt Barnaby sebagai percakapan, mulai dari model yang belum dimuat.
 
 ```powershell
-python deployment/demo_bench.py --label laptop-uji-1
+python deployment/demo_bench.py --label <nama-perangkat>
 ```
+
+Ganti `<nama-perangkat>` dengan nama yang belum dipakai, misalnya `laptop-uji-2`. Hasil disimpan di `deployment/bench/<nama-perangkat>.json`, dan skrip menolak menimpa berkas yang sudah ada, sehingga hasil acuan `laptop-uji-1.json` tetap utuh.
 
 ![Latensi per jawaban: waktu memuat model dan waktu menjawab](img/debby/latensi-demo.png)
 
