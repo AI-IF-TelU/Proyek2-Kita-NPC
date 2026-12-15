@@ -47,6 +47,25 @@ Ya, lanjut QA-05
 Ya, unduh
 ```
 
+## 2026-12-15 · DEP-05 · Preset karakter kartu persona v2
+
+- Anggota aktif: Debby, Deployment & Software Engineer
+- Agen: Claude Code (desktop app), model Claude Opus 5.5
+- Tindakan AI: mengubah `characters_persona.json` dari tim menjadi preset simulator, mencocokkan gambar dengan karakter dan mengecilkannya, menulis tes validasi kartu v2, lalu menguji dua preset ke Ollama.
+- File repo:
+  - `app/presets/characters.json`: 3 preset kartu v2 dengan lokasi, aset, dan quick prompt
+  - `app/assets/*.jpg`: 4 portrait dan 3 background yang sudah diperkecil
+  - `app/assets/SUMBER.md`: asal setiap gambar
+  - `app/test_presets.py`: validasi preset dengan `data/scripts/card_v2.py`
+- Tes: `python -m unittest app/test_presets.py` → OK (5 tes). Uji Ollama Bartender dan Blacksmith → 4/4 jawaban sesuai kartu.
+- Commit: `beb32f5` di branch `debby/dep-05-preset` (bertumpuk di atas `debby/dep-02-gguf-ollama`), belum di-push.
+
+### Prompt asli tersanitasi
+
+```text
+Ya, lanjut DEP-05
+```
+
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Debby.
 
 [Checklist Debby](../tugas/debby.md) · [Progres Debby](../progres/debby.md)

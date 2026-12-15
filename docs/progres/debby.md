@@ -6,6 +6,7 @@ Baseline 5 Desember 2026. Handoff kandidat menunggu rekomendasi Yasser dan paket
 | --- | --- | --- | --- |
 | DEP-01 | Selesai | `ml08_package.py verify` LULUS pada paket `ml08-e4-final` (15 Des) | Diterima dari Darel. Paket sementara E3-v2 dilewati |
 | DEP-02 | Siap ditinjau | GGUF Q4_K_M E0 + E4, alias Ollama, smoke test LULUS, dev set QA-05 lewat Ollama: E0 39/40, E4 40/40 (15 Des). Lihat `deployment/gguf-manifest.json` dan `deployment/qa05-ollama-hasil.json` | Tidak ada penurunan berarti setelah kuantisasi. Hasil untuk diketahui Darel dan Yasser |
+| DEP-05 | Siap ditinjau | `app/presets/characters.json` (Bartender, Blacksmith, Herbalist) lolos `card_v2` lewat `python -m unittest app/test_presets.py` (5 tes OK, 15 Des) | Pembuat dan alat pembuat gambar di `app/assets/SUMBER.md` perlu dilengkapi |
 | DEP-03 | Belum mulai | — | — |
 | DEP-04 | Belum mulai | — | — |
 
@@ -34,5 +35,13 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 - Hasil OK: **E0 39/40**, **E4 40/40**. Tidak ada respons terpotong, semua berbahasa Inggris. Satu kegagalan E0 adalah `qa05-dev-05-break_character` (keluar peran). Acuan GPU: E0 38/40 pada smoke judge ML-07. Jadi tidak ada penurunan berarti setelah kuantisasi, dan tidak perlu dilaporkan sebagai penurunan.
 - Median latensi di laptop Debby: E0 1,7 detik, E4 1,0 detik per jawaban.
 - Error yang muncul: `qa05_score.py` menolak judge (`Configured Ollama judge and digest are not installed`) karena model ditarik lewat Ollama 0.40.22 dan dibaca 0.17.7 dengan digest berbeda. Setelah `pull` ulang lewat 0.17.7, digest cocok, tetapi 0.17.7 menghapus blob `kita-npc-*` yang dibuat 0.40.22 di folder model yang sama. Perbaikan: GGUF tetap aman di folder GGUF, alias dibuat ulang dengan `create_models.py` (SHA-256 sama), dan judge dipindah ke folder model sendiri (`D:\Ollama\judge-models`).
+
+### 2026-12-15 · DEP-05 · Preset karakter kartu persona v2
+
+- Masukan: `characters_persona.json` dan gambar dari `asset.zip` yang dibagikan tim (13 Des).
+- `app/presets/characters.json` berisi 3 preset: Barnaby Oakbarrel (bartender, The Copper Tankard Tavern), Torvald Ironbrow (blacksmith, Cinderhelm Smithy), dan Sylvara Moonleaf (herbalist, The Glowing Vial Apothecary). Isinya `card_fields` kanonik v2 varian 1, lokasi, aset visual, dan quick prompt. System prompt tidak disimpan ganda: simulator merendernya dengan `card_v2.render_card`. Preset baru cukup menambah entri JSON dan gambar.
+- Aset di `app/assets/` diperkecil (portrait 512 px, background 1280×720, total 640 KB). Sumber dicatat di `app/assets/SUMBER.md`.
+- Tes `python -m unittest app/test_presets.py`: 5 tes OK. Tes ini mengecek `fields_errors` kosong, render dan parse balik identik, instruksi bahasa Inggris, nama dan lokasi tidak muncul di `evaluation/cases.jsonl`, berkas aset ada, dan quick prompt terisi.
+- Uji langsung lewat Ollama: kartu Bartender dan Blacksmith dikirim sebagai pesan `system` ke `kita-npc-e0` dan `kita-npc-ft`. Keempat jawaban tetap dalam peran dan menolak utang atau perbaikan gratis, sehingga Modelfile terbukti tidak menimpa `system`.
 
 [Checklist Debby](../tugas/debby.md) · [Log AI Debby](../log-ai/debby.md)
