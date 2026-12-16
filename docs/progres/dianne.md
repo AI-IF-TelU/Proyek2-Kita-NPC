@@ -18,6 +18,13 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 
 ## Riwayat
 
+### 2026-12-16 · DATA-10 · Revisi QA-08
+
+- Masukan: tinjauan Yasser pada `0b238ea`. Hanya dokumen yang berubah: `docs/tutorial/01-data.md`.
+- Perbaikan: sumber raw DATA-08 (Drive `Kita-NPC/DATA-08/`) dibedakan dari tujuan lokal (`data/synth_raw/`), replikasi memakai `verify_data_v2.py` terhadap lock bawaan Git tanpa `lock_data_v2.py`, koreksi 19 → 24 di keterangan grafik 10.3, alasan grafik tidak dibuat ulang (yang terkunci skrip `grafik_data.py`, bukan PNG), dan catatan Python 3.14.
+- `check_no_dataset_text.py` dan `check_no_light_text.py` pada tutorial bersih. Status DATA-10 tetap **Siap ditinjau**.
+
+
 ### 2026-12-15 · DATA-05 dan DATA-08 · Penutupan catatan tinjauan
 
 - **DATA-05:** 46 anggota valid/test v1.0 dengan aksi `action_review` diterima apa adanya. Giliran assistant yang melanggar tetap `loss: false`, keanggotaan tidak berubah, dan data sudah terkunci di `data-v2.0`.

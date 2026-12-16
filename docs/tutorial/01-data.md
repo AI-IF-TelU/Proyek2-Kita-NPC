@@ -6,10 +6,10 @@ Di bagian ini kita membangun ulang `data-v2.0` dari nol: dari dua dataset publik
 
 | Yang dibutuhkan | Keterangan |
 | --- | --- |
-| Python 3.13 | Teruji dengan 3.13.9. Hanya CPU, tanpa GPU |
+| Python 3.13 | Teruji dengan 3.13.9. Python 3.14 juga berjalan. Hanya CPU, tanpa GPU |
 | Jaringan ke Hugging Face | Sekitar 100 MB data mentah, ditambah sekitar 135 MB untuk venv |
-| Akses repo dan folder Drive `Kita-NPC` | Khusus anggota tim, karena teks data tidak disimpan di Git. Raw DATA-08 diambil dari `Kita-NPC/data/synth_raw/` |
-| Waktu | Sekitar 15 menit di mesin penulis, termasuk venv dan tes ([bagian 12](#12-ulangi-dari-folder-bersih)) |
+| Akses repo dan folder Drive `Kita-NPC` | Khusus anggota tim, karena teks data tidak disimpan di Git. Raw DATA-08: unduh `DATA-08-raw.jsonl` dan `DATA-08-raw-run.json` dari Drive `Kita-NPC/DATA-08/`, lalu taruh di folder lokal `data/synth_raw/` di repo. Tanpa kedua berkas itu `synth_filter.py` berhenti |
+| Waktu | Sekitar 13 menit di mesin penulis, termasuk venv dan tes ([bagian 12](#12-ulangi-dari-folder-bersih)) |
 
 ## Daftar isi
 
@@ -91,7 +91,7 @@ Model yang tokenizer dan generatornya dipakai: `Qwen/Qwen3-4B-Instruct-2507` @ `
 
 ## 3. Menyiapkan lingkungan
 
-Kita memakai Python 3.13 (teruji dengan 3.13.9). Perintah di bawah dijalankan dari root repo.
+Kita memakai Python 3.13 (teruji dengan 3.13.9). Python 3.14 juga berjalan: pada uji QA-08 oleh Yasser, 367 tes lulus dan 3 dilewati. Perintah di bawah dijalankan dari root repo.
 
 ```powershell
 # Windows (PowerShell)
@@ -313,7 +313,12 @@ Raw yang dipakai untuk `data-v2.0`:
 | `DATA-08-raw-run.json` | `b696539020bb56aec2f647fae288ca4219ff0d8c779ad76ad13d98fc5e742ca6` |
 | `evaluation/qa05_dev_cards.json` (dev set QA-05) | `117b52eff45199beb8d5c6959d1967c0dda5dd85aa90f5f722a9e15587c2c162` |
 
-**Penyimpanan tim.** Kedua berkas raw ada di Google Drive tim, folder `Kita-NPC/data/synth_raw/` (akses khusus anggota tim). Salin ke `data/synth_raw/` di repo, lalu cocokkan SHA-256 dengan tabel di atas sebelum menjalankan langkah 3. Jika SHA tidak cocok atau berkas tidak ada, berhenti: raw tidak boleh dibuat ulang di mesin lain. Satu detail di manifest run: `git_commit` bernilai `null` karena run tidak dari clone, dan 16 baris pertama berasal dari resume dengan konfigurasi sama.
+**Sumber dan tujuan raw.**
+
+- **Sumber:** Google Drive tim, folder `Kita-NPC/DATA-08/` (akses khusus anggota tim), berkas `DATA-08-raw.jsonl` dan `DATA-08-raw-run.json`.
+- **Tujuan:** folder lokal `data/synth_raw/` di repo (diabaikan Git). `synth_filter.py` membaca kedua berkas dari sini.
+
+Unduh keduanya dari sumber ke tujuan, lalu cocokkan SHA-256 dengan tabel di atas sebelum menjalankan langkah 3. Tanpa kedua berkas itu `synth_filter.py` berhenti dengan `GAGAL: … tidak ada`. Raw tidak boleh dibuat ulang di mesin lain. Satu detail di manifest run: `git_commit` bernilai `null` karena run tidak dari clone, dan 16 baris pertama berasal dari resume dengan konfigurasi sama.
 
 **Langkah 3: filter.** Dengan raw sudah di `data/synth_raw/` dan SHA-nya cocok, jalankan:
 
@@ -367,8 +372,22 @@ Skrip: [`split_v2.py`](../../data/scripts/split_v2.py), [`token_mask.py`](../../
 $PY -I data/scripts/split_v2.py            # split, paket test, manifest, stats, porsi
 $PY -I data/scripts/grafik_data.py         # PNG dari JSON stats (bagian 10)
 $PY -I data/scripts/test_pack_v2.py --check
-$PY -I data/scripts/lock_data_v2.py        # hanya bila semua gerbang lulus
-$PY -I data/scripts/verify_data_v2.py --scope e1      # juga: e3v2, yasser, debby, all
+$PY -I data/scripts/verify_data_v2.py --scope all     # terhadap lock bawaan Git; lingkup lain: e1, e3v2, yasser, debby
+```
+
+Untuk replikasi, **jangan jalankan `lock_data_v2.py`**. Lock `data-v2.0` sudah ada di Git, dan `verify_data_v2.py` membandingkan hasil kita dengan lock itu.
+
+**Khusus pembuat versi.** `lock_data_v2.py` hanya dijalankan oleh orang yang menerbitkan versi data, setelah semua gerbang lulus:
+
+```bash
+$PY -I data/scripts/lock_data_v2.py        # menulis ulang data/audit/data-v2.0.lock.json
+```
+
+Jika skrip ini terlanjur atau sengaja dijalankan di folder uji, kembalikan lock sebelum verifikasi pertama. Tanpa itu, `verify` membandingkan berkas dengan lock yang baru saja ditulis:
+
+```bash
+git restore data/audit/data-v2.0.lock.json
+$PY -I data/scripts/verify_data_v2.py --scope all
 ```
 
 Tanpa RNG: dua kali run byte-identik. Masukan dicek SHA-nya sebelum diproses (`processed_v2` DATA-05/06/08, peringkat DATA-06, raw DATA-08, dev set QA-05, tokenizer Qwen `cdbee75f`).
@@ -453,7 +472,7 @@ OK (skipped=1)
 | Yasser | `npc_v2_test`, `light_test`, `test_heldout_v2.jsonl`, `DATA-09-manifest.json` | Kontrak `test-pack/2` diterima. Verifikasi dua split dan paket 338 dialog terhadap lock lulus ([PR #31](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/31), QA-05) |
 | Debby | `DATA-05-kartu-contoh.json`, `card_v2.py`, `validate_v2.py --card` | Preset karakter aplikasi lolos `card_v2` (DEP-05, 5 tes OK, 15 Desember 2026) |
 
-DATA-09 berstatus **Selesai**. [PR #23](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/23) di-merge ke `main` pada 12 Desember 2026 (`7d07764`). Paket dan raw disimpan di Google Drive tim, folder `Kita-NPC/data/` (`splits_v2/`, `splits_v21/`, `synth_raw/`), dengan checksum di lock.
+DATA-09 berstatus **Selesai**. [PR #23](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/23) di-merge ke `main` pada 12 Desember 2026 (`7d07764`). Paket disimpan di Google Drive tim, folder `Kita-NPC/data/` (`splits_v2/`, `splits_v21/`). Raw DATA-08 disimpan terpisah di Drive `Kita-NPC/DATA-08/` dan di mesin lokal ditaruh di `data/synth_raw/`. Checksum keduanya tercatat di lock.
 
 ## 10. Grafik analisis data
 
@@ -463,7 +482,7 @@ Dibuat oleh [`grafik_data.py`](../../data/scripts/grafik_data.py) hanya dari sta
 $PY -I data/scripts/grafik_data.py
 ```
 
-Ketiga PNG disalin apa adanya (byte-identik, SHA-256 dicocokkan) ke `docs/tutorial/img/dianne/` sesuai [RETRAIN-V2](../RETRAIN-V2.md) ("Gambar disimpan di `docs/tutorial/img/<anggota>/`"). Sumber aslinya tetap di `data/audit/`. Skrip dan PNG tidak diubah karena ikut checksum lock. Satu angka di panel kanan 10.3 berbeda dari teks di bawah; penjelasannya ada di [bagian 11](#11-error-yang-pernah-muncul-dan-cara-mengatasinya).
+Ketiga PNG disalin apa adanya (byte-identik, SHA-256 dicocokkan) ke `docs/tutorial/img/dianne/` sesuai [RETRAIN-V2](../RETRAIN-V2.md) ("Gambar disimpan di `docs/tutorial/img/<anggota>/`"). Sumber aslinya tetap di `data/audit/`. Grafik tidak dibuat ulang karena perbaikannya harus mengubah `grafik_data.py`, dan skrip itu terkunci di lock `data-v2.0` lewat SHA-1 blob: `verify_data_v2.py` akan gagal sampai versi data baru dikunci. PNG-nya sendiri tidak tercatat di lock. Satu angka di panel kanan 10.3 berbeda dari teks di bawah; penjelasannya ada di [bagian 11](#11-error-yang-pernah-muncul-dan-cara-mengatasinya).
 
 ### 10.1 Distribusi panjang giliran target per sumber
 
@@ -481,6 +500,8 @@ Kiri: porsi LIGHT (giliran dan token target) dan sintetis (giliran) pada E3-v2 u
 
 ![Data yang tidak menjadi target atau dibuang](img/dianne/DATA-09-grafik-buang.png)
 
+*Koreksi: pada grafik ini, batang "tidak terpilih (kuota/batas)" menampilkan 19. Angka yang benar adalah 24 = 411 lolos − 387 terpilih.*
+
 Kiri: giliran LIGHT yang diberi `loss: false` per alasan di DATA-06 (`DATA-06-stats.json`, dijumlah train + valid + test, sebelum dialog dengan < 3 target dibuang): sapaan pembuka 3.025, ≤ 5 kata 1.227, tanda baca/sapaan generik 20, duplikat 2. Pada train, sapaan pembuka yang dipertahankan berjumlah 2.422 karena 273 dialog sudah dibuang.
 
 Kanan: dialog yang dibuang per alasan.
@@ -496,7 +517,7 @@ Kanan: dialog yang dibuang per alasan.
 | DATA-09 | K7 inti (train) | 2 |
 | DATA-09 | K1–K6 antarsplit (train) | 1 |
 
-Angka 24 pada baris "tidak terpilih" dihitung dari 411 yang lolos dikurangi 387 terpilih. PNG menampilkan 19; sebabnya ada di tabel error bagian 11.
+Angka 24 pada baris "tidak terpilih" dihitung dari 411 yang lolos dikurangi 387 terpilih. Penyebab selisih dengan grafik ada di tabel error bagian 11.
 
 ## 11. Error yang pernah muncul dan cara mengatasinya
 
@@ -527,8 +548,8 @@ Setiap entri di bawah sudah dijaga tes regresi (yang gagal pada kode lama dan lu
 | DATA-08 | Penolakan in-character ikut dibuang (`out_of_character`, `rule_not_kept`, `turn_length`) | Filter terlalu sempit atau terlalu ketat: istilah pemain yang diulang, stem tanpa kata kerja aturan, minimum kata berlaku juga untuk giliran pemain | Hanya pengakuan diri yang dihitung; stem dilengkapi; minimum 8 kata hanya untuk NPC |
 | DATA-05/08 | `check_no_light_text.py` menandai fixture tes | Kalimat fixture cocok dengan 6-gram LIGHT atau memuat kalimat dataset | Ganti kalimat fixture dengan teks karangan sendiri |
 | DATA-09 | Satu tabrakan K4 antarsplit saat run asli (NPC train vs test, J = 0,529) | Persona mirip ada di dua split | Buang sisi train (`npc_v2:00096`), dengan batas pengaman 2% per sumber |
-| DATA-09 | Batang "tidak terpilih" di `DATA-09-grafik-buang.png` bernilai 19, padahal angka yang benar 24 | `grafik_data.py` mengurangi 5 dialog yang patah dua kali: angka 411 yang lolos sudah tidak memuat 5 dialog itu | Tutorial memakai 24 (411 − 387, per kategori 20/0/4). Skrip dan PNG tidak diubah karena ikut checksum lock |
-| DATA-10 | Setelah `lock_data_v2.py` di folder uji, `verify_data_v2.py` lulus walau lock sudah berubah | Skrip menulis ulang lock dengan `base_commit` dan daftar skrip yang baru, sehingga `verify` membandingkan berkas dengan lock yang baru saja ditulis | Jalankan `git restore data/audit/data-v2.0.lock.json` sebelum `verify` ([bagian 12](#12-ulangi-dari-folder-bersih)) |
+| DATA-09 | Batang "tidak terpilih" di `DATA-09-grafik-buang.png` bernilai 19, padahal angka yang benar 24 | `grafik_data.py` mengurangi 5 dialog yang patah dua kali: angka 411 yang lolos sudah tidak memuat 5 dialog itu | Tutorial memakai 24 (411 − 387, per kategori 20/0/4). Grafik tidak dibuat ulang: perbaikan harus mengubah `grafik_data.py`, yang blob-nya terkunci di lock v2.0 (PNG tidak terkunci) |
+| DATA-10 | Setelah `lock_data_v2.py` di folder uji, `verify_data_v2.py` lulus walau lock sudah berubah | Skrip menulis ulang lock dengan `base_commit` dan daftar skrip yang baru, sehingga `verify` membandingkan berkas dengan lock yang baru saja ditulis | Untuk replikasi, jangan jalankan `lock_data_v2.py`. Jika sudah terjalankan, `git restore data/audit/data-v2.0.lock.json` sebelum verifikasi pertama ([bagian 9](#9-split-v2-audit-kebocoran-dan-kunci-data-09)) |
 | DATA-10 | `verify_data_v2.py --lock data/audit/data-v2.1.lock.json` berhenti dengan `GAGAL: lock … bukan lock data-v2.0 …` | Verifier hanya mengenal skema lock v2.0 | Bukan kerusakan data. Checksum v2.1 dicek oleh training ([bagian 13](#13-data-tambahan-untuk-e4-data-v21)) |
 
 **Pesan kegagalan umum skrip.** Semua skrip pemrosesan keluar dengan `GAGAL: …` dan exit 1, tanpa traceback dan tanpa berkas yang berubah, bila: berkas masukan hilang atau SHA tidak cocok, JSON rusak, tokenizer tidak tersedia, percakapan melebihi 2.048 token, atau anggota valid/test hilang. Cek pesannya lebih dulu sebelum mengulang.
@@ -544,7 +565,7 @@ cd ..\kita-npc-uji
 
 Skrip yang dikunci di lock tidak boleh berubah di commit yang diuji. Bandingkan SHA-1 blob setiap skrip di `code.scripts_git_blob_sha1` pada `data-v2.0.lock.json` dengan `git rev-parse HEAD:<path>`. Pada uji ini semuanya sama, jadi tidak perlu memakai commit lain. Jika ada yang berbeda, pakai commit yang membuat lock itu.
 
-Lalu ikuti bagian 3 (venv, pip, `unittest`), 5, 6, 7, 8, dan 9 berurutan. Raw DATA-08 disalin dari Drive ke `data/synth_raw/` setelah SHA-256-nya cocok dengan tabel di bagian 8. Jika raw tidak ada, berhenti.
+Lalu ikuti bagian 3 (venv, pip, `unittest`), 5, 6, 7, 8, dan 9 berurutan. Di bagian 9, `lock_data_v2.py` tidak dijalankan. Sebelum bagian 8, unduh raw dari Drive `Kita-NPC/DATA-08/` ke folder lokal `data/synth_raw/` dan cocokkan SHA-256-nya dengan tabel di bagian 8. Tanpa kedua berkas raw, `synth_filter.py` berhenti.
 
 **Satu perbedaan perintah.** `validate.py` tidak memperluas wildcard sendiri. Pada langkah `validate.py --final`, Bash memperluas `data/splits/*.jsonl` sebelum skrip berjalan. Di PowerShell, kirim daftar berkasnya:
 
@@ -575,17 +596,17 @@ Lalu ikuti bagian 3 (venv, pip, `unittest`), 5, 6, 7, 8, dan 9 berurutan. Raw DA
 | 9 · `split_v2.py` | 160 dtk |
 | 9 · `grafik_data.py` | 4 dtk |
 | 9 · `test_pack_v2.py --check` | < 1 dtk |
-| 9 · `lock_data_v2.py` | 164 dtk |
 | `verify_data_v2.py --scope all` / `verify_data.py --scope all` | 1 / 2 dtk |
-| **Total** | **sekitar 15 menit** |
+| **Total** | **sekitar 13 menit** |
 
-**Kunci di folder uji: kembalikan lock asli sebelum `verify`.** `lock_data_v2.py` menulis ulang `data/audit/data-v2.0.lock.json`. Di folder uji, lock baru hanya berbeda pada `base_commit` (menjadi commit yang diuji) dan daftar skrip (dua skrip DATA-11 ikut tercatat). Semua checksum artefak sama dengan lock asli. Karena `verify_data_v2.py` akan membandingkan berkas dengan lock yang baru saja ditulis, kembalikan lock dari Git dulu agar pembandingnya lock yang sah:
+**Verifikasi.** Langsung terhadap lock bawaan Git, tanpa `lock_data_v2.py`:
 
 ```powershell
-git restore data\audit\data-v2.0.lock.json
 & $PY -I data\scripts\verify_data_v2.py --scope all
 & $PY -I data\scripts\verify_data.py --scope all
 ```
+
+Pada uji 15 Desember, `lock_data_v2.py` sempat dijalankan (164 dtk, tidak masuk tabel di atas), lalu lock dikembalikan dengan `git restore` dan kedua verifikasi dijalankan terhadap lock asli. Jika kamu juga menjalankannya, lakukan `git restore data\audit\data-v2.0.lock.json` sebelum verifikasi pertama.
 
 Hasil uji: `LULUS: versi data-v2.0 lingkup all` dan `LULUS: versi data-v1.0 lingkup all`, dengan lock asli. Keluaran `synthetic_d08.jsonl` (`64e807f4…`) dan paket `test-pack/2` (`4536724e…`) sama dengan bagian 8 dan 9. Tutorial ini tidak menyalin teks dataset. Pemeriksaannya:
 
