@@ -86,4 +86,10 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 - Revisi: `DEMO.md` dan tutorial ditulis ulang dengan bahasa formal. Jalur folder pribadi, kanal distribusi berkas, dan nama kontak diganti dengan penanda umum dan peran. Hasil uji diganti nama menjadi `deployment/bench/laptop-uji-1.json` (commit `279c5a2` dan `8703cb3`).
 - Tindak lanjut review Yasser (commit `22e756e` dan `676ace5`): perintah `verify` diberi argumen folder paket, bagian 5 tutorial memuat langkah berganti Ollama 0.40.22 ↔ 0.17.7 dengan folder model terpisah serta perintah E0 dan E4, dan contoh label benchmark diganti `<nama-perangkat>`. `demo_bench.py` kini menolak menimpa hasil yang sudah ada.
 
+### 2026-12-15 · DEP-03 · Revisi tampilan: background tavern dan posisi karakter
+
+- `app/assets/bg-tavern.jpg` diganti gambar tavern baru buatan Google Gemini (1280×720), menggantikan `tavern.jpg`. Gambar ini hanya dipakai Barnaby. Torvald dan Sylvara tetap memakai `bg-smithy.jpg` dan `bg-apothecary.jpg` (file dan preset sama dengan `main`). Gambar ditampilkan `cover`, jadi rasio tidak berubah dan tidak terdistorsi. Sumber dicatat di `app/assets/SUMBER.md`.
+- Layout panggung untuk semua preset, termasuk Bartender: Traveler di kiri, NPC di kanan. Portrait memakai orientasi asli tanpa mirror (Traveler menghadap kanan, NPC menghadap kiri). Bubble NPC di kanan atas, bubble Traveler di kiri bawah.
+- Tes: `python -m unittest app/test_app.py` (12 OK) dan `app/test_presets.py` (5 OK). Cek di browser 1400×900 per preset: Barnaby dengan tavern baru, Torvald dengan smithy, Sylvara dengan apothecary (ukuran gambar yang dimuat cocok dengan file masing-masing). Ketiga NPC di kanan, Traveler di kiri, tanpa transformasi gambar. Satu percakapan Roleplay dengan Barnaby menampilkan kedua bubble di sisi yang benar tanpa tumpang tindih.
+
 [Checklist Debby](../tugas/debby.md) · [Log AI Debby](../log-ai/debby.md)

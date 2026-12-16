@@ -6,10 +6,12 @@ Semua gambar berasal dari `asset.zip` yang dibagikan anggota tim lewat grup What
 | --- | --- | --- |
 | `portrait-traveler.jpg` | `traveler.jpg` | Player |
 | `portrait-bartender.jpg` | `bartender.jpg` | Barnaby Oakbarrel |
-| `bg-tavern.jpg` | `tavern.jpg` | The Copper Tankard Tavern |
+| `bg-tavern.jpg` | Sumber: Google Gemini. Gambar baru dari Debby (15 Desember 2026), menggantikan `tavern.jpg`. | The Copper Tankard Tavern |
 | `portrait-blacksmith.jpg` | `smithy.jpg` | Torvald Ironbrow |
 | `bg-smithy.jpg` | `forge.jpg` | Cinderhelm Smithy |
 | `portrait-herbalist.jpg` | `herbalist.jpg` | Sylvara Moonleaf |
 | `bg-apothecary.jpg` | `herbal_shop.jpg` | The Glowing Vial Apothecary |
 
 Alat pembuat: semua gambar dibuat dengan **Google Gemini** (gambar hasil AI generatif) oleh anggota tim, khusus untuk proyek ini. Gambar tidak diambil dari karya pihak lain.
+
+Revisi 15 Desember 2026: `bg-tavern.jpg` diganti gambar tavern baru (diperkecil ke 1280×720, JPEG kualitas 85) dan hanya dipakai untuk Barnaby. `tavern.jpg` dari `asset.zip` tidak dipakai lagi.
