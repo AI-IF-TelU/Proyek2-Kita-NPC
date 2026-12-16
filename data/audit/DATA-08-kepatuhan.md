@@ -1,6 +1,6 @@
 # DATA-08 · Data kepatuhan aturan (E3-v2)
 
-Status: **Tahap filter selesai, menunggu cek sampel akhir Dianne dan tinjauan**. Raw asli dari Darel sudah difilter dengan K7 terhadap `evaluation/cases.jsonl` **dan** dev set QA-05. Sesudah perbaikan dari cek sampel Dianne hasilnya 387 dialog (lihat [Hasil tahap filter](#hasil-tahap-filter)). Batas 15% masih sementara; hitungan final di DATA-09.
+Status: **Selesai** (15 Desember 2026). Raw asli dari Darel sudah difilter dengan K7 terhadap `evaluation/cases.jsonl` **dan** dev set QA-05. Sesudah perbaikan dari cek sampel Dianne hasilnya 387 dialog (lihat [Hasil tahap filter](#hasil-tahap-filter)), dan cek sampel akhir sudah selesai dengan keputusan menerima 387 dialog itu (lihat [Cek sampel akhir](#cek-sampel-akhir)). Batas 15% final dihitung di DATA-09: sintetis 1.150 giliran = 8,06% pada k = 927.
 
 Dasar tugas ini: [arahan data v2 bagian 5](../../docs/ARAHAN-DATA-V2.md#5-data-kepatuhan-aturan-data-08). Data ini hanya dipakai di train E3-v2, sedangkan E1 tetap murni NPC-Dialogue. Berkas ini tidak memuat teks sintetis. Keluaran mentah dan hasil render berada di folder yang diabaikan Git, lalu dibagikan lewat penyimpanan tim beserta checksum.
 
@@ -267,3 +267,11 @@ Perubahan ini tidak menyentuh `synth_spec.py`: `spec_sha256` dan `prompt_sha256`
 | 6 | Apakah daftar `synth_spec` bertabrakan dengan dev set QA-05? | Satu tabrakan (`a wax-sealed deed` ↔ `wax`), didokumentasikan di K7; daftar tidak diubah. | `test_only_known_list_collision_with_devset`, `test_wax_card_dropped_and_devset_run_k7_zero` |
 
 **Bukti.** 12 tes baru di `FilterSampleReviewDianne`. Pada `synth_filter.py` `23cc582`, 9 tes poin 1–4 gagal (`failures=5, errors=4`), termasuk tes kalimat patah yang ditambahkan sesudah run asli; 3 tes poin 5–6 adalah penjaga keputusan dan lulus pada kode lama maupun baru. `unittest` seluruh `data/tests`: **310 tes OK**. `verify_data.py` `LULUS`, dan `check_no_light_text.py` bersih. Perubahan hanya di `synth_filter.py` dan tes: `spec_sha256` dan hash gabungan `prompt_sha256` tidak berubah, jadi raw tetap diterima.
+
+## Cek sampel akhir
+
+Keputusan Dianne, 15 Desember 2026.
+
+- **Yang diperiksa:** 15 sampel dari dialog yang lolos (`seed 20261212`), diperiksa ulang setelah perbaikan filter (`4f748ac6…`), ditambah dua dialog yang dibaca terpisah: `synthetic:00319` (`no_bait`, aksi dihapus oleh batas aksi berulang) dan `synthetic:00388` (`rule_bait`).
+- **Temuan:** filter otomatis tidak mendeteksi penolakan yang diulang hampir kata demi kata (`synthetic:00388`) dan ritme aksi yang tidak merata setelah penghapusan aksi (`synthetic:00319`). Keduanya tetap lolos aturan filter dan tetap dalam karakter.
+- **Keputusan:** keluaran 387 dialog diterima apa adanya. Tidak ada dialog yang diubah atau dibuang, sehingga `synthetic_d08.jsonl` (`64e807f4…`) dan semua artefak `data-v2.0` tidak berubah.
