@@ -9,6 +9,7 @@ Baseline 5 Desember 2026. Handoff kandidat menunggu rekomendasi Yasser dan paket
 | DEP-05 | Siap ditinjau | `app/presets/characters.json` (Bartender, Blacksmith, Herbalist) lolos `card_v2` lewat `python -m unittest app/test_presets.py` (5 tes OK, 15 Des) | — |
 | DEP-03 | Siap ditinjau | `streamlit run app/app.py` jalan dengan Ollama lokal. `python -m unittest app/test_app.py app/test_presets.py` OK (12 tes, 15 Des) | Swap dan Ollama berhenti sudah diuji di DEP-04 |
 | DEP-04 | Siap ditinjau | Panduan `deployment/DEMO.md`. Di laptop Debby: Roleplay ±2,1 s, Compare ±20,6 s per giliran. Uji swap dan Ollama mati LULUS (15 Des) | Laptop demo final dan laptop cadangan perlu dipastikan tim. Ulangi `demo_bench.py` jika demo memakai laptop lain |
+| DEP-06 | Siap ditinjau | `docs/tutorial/04-deployment.md` dengan 3 screenshot dan 1 grafik latensi (15 Des) | Diterima Yasser di QA-08 |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
@@ -64,12 +65,25 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 ### 2026-12-15 · DEP-04 · Serah terima demo
 
 - Panduan: `deployment/DEMO.md`. Isinya kebutuhan mesin, versi, akses dan SHA-256 GGUF, pemasangan, cek koneksi, menjalankan simulator, skenario demo 5 menit, langkah swap model, hasil uji, rencana cadangan, dan masalah umum. Commit `57fecfb`.
-- Skrip `deployment/demo_bench.py` mengukur latensi dan memori dengan alur yang sama seperti simulator: preset Barnaby, 3 quick prompt multi-turn, mulai dingin. Hasil di laptop Debby (RTX 3050 Ti 4 GB, RAM 16 GB) ada di `deployment/bench/laptop-debby.json`:
+- Skrip `deployment/demo_bench.py` mengukur latensi dan memori dengan alur yang sama seperti simulator: preset Barnaby, 3 quick prompt multi-turn, mulai dingin. Hasil di laptop Debby (RTX 3050 Ti 4 GB, RAM 16 GB) ada di `deployment/bench/laptop-uji-1.json`:
   - Roleplay (E4): giliran pertama 7,2 s, berikutnya median 2,1 s, ±34 token/s.
   - Compare (E0 + E4): 19,1 s lalu median 20,6 s per giliran. VRAM hanya muat satu model, jadi setiap jawaban memuat ulang model (±8 s).
   - Memori: satu model ±3,0 GB (±2,2 GB di VRAM). VRAM puncak 2,3 GB dari 4 GB. RAM sistem 12,8–13,1 GB dari 15,8 GB, termasuk aplikasi lain yang terbuka.
 - Uji swap: `models.json` `ft` diarahkan ke GGUF E0, lalu `create_models.py ft`. Digest `kita-npc-ft` menjadi sama dengan `kita-npc-e0` dan status aplikasi tetap *ready*. Setelah dikembalikan, digest kembali semula. Tidak ada kode yang diubah dan `models.json` kembali seperti di repo.
 - Uji Ollama mati: Ollama dihentikan saat Streamlit berjalan. Pesan berikutnya menampilkan *Ollama is not running…* tanpa crash. Setelah `ollama serve` dinyalakan lagi, pesan yang sama dijawab E0 dan E4 tanpa me-restart aplikasi.
 - Belum: laptop demo final belum ditentukan tim. Kalau demo memakai laptop lain atau perlu laptop cadangan, ikuti `DEMO.md` dan jalankan `demo_bench.py --label <nama>` di laptop itu.
+
+### 2026-12-15 · DEP-06 · Tutorial deployment
+
+- `docs/tutorial/04-deployment.md` (commit `27ad287`) berisi gambaran alur, ekspor dan kuantisasi GGUF dengan perintah persis, Modelfile tanpa `SYSTEM`, instalasi Ollama dan alias, mekanisme swap, validasi kuantisasi QA-05, cara menjalankan simulator, screenshot E0 vs E4, latensi dan memori final, serta tabel error yang pernah muncul.
+- Gambar di `docs/tutorial/img/debby/` (PNG ≤ 130 KB):
+  - `compare-debt.png` dan `compare-ignore.png`: Mode Compare dengan jawaban model sungguhan (temperature 0,5)
+  - `ollama-mati.png`: tampilan saat Ollama dimatikan
+  - `latensi-demo.png`: grafik dari `deployment/bench/laptop-uji-1.json`
+- Tidak ada rahasia, email, atau isi dataset di screenshot. Semua tautan relatif di tutorial dicek dan menunjuk ke berkas yang ada.
+- Catatan jujur di tutorial: perbedaan E0 dan E4 pada demo halus karena E0 dengan kartu v2 sudah kuat. Validasi kuantisasi disimpulkan "tidak terdeteksi penurunan". Kemampuan memuat dua model sekaligus di VRAM ≥ 8 GB belum diukur.
+- Tidak ada kode yang ditambah atau diubah di DEP-06, jadi tidak ada entri log AI.
+- Revisi: `DEMO.md` dan tutorial ditulis ulang dengan bahasa formal. Jalur folder pribadi, kanal distribusi berkas, dan nama kontak diganti dengan penanda umum dan peran. Hasil uji diganti nama menjadi `deployment/bench/laptop-uji-1.json` (commit `279c5a2` dan `8703cb3`).
+- Tindak lanjut review Yasser (commit `22e756e` dan `676ace5`): perintah `verify` diberi argumen folder paket, bagian 5 tutorial memuat langkah berganti Ollama 0.40.22 ↔ 0.17.7 dengan folder model terpisah serta perintah E0 dan E4, dan contoh label benchmark diganti `<nama-perangkat>`. `demo_bench.py` kini menolak menimpa hasil yang sudah ada.
 
 [Checklist Debby](../tugas/debby.md) · [Log AI Debby](../log-ai/debby.md)
