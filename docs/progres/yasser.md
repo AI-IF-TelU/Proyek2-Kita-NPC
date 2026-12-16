@@ -11,7 +11,7 @@ Baseline 5 Desember 2026. Susun matriks skenario EN/ID dan 10 NPC baru.
 | QA-05 | Siap ditinjau | [Manifest dan instruksi ML-07](../../evaluation/QA-05.md) | DATA-09 terverifikasi, judge dan ambang terkunci. Uji GPU dan server Ollama masih perlu dijalankan. |
 | QA-06 | Siap ditinjau | [Audit ML-07](../../evaluation/QA-06.md) dan [skrip](../../evaluation/qa06_audit.py), `275d37b` | 13 Desember 2026 · Paket ML-07 lulus 29/29 pemeriksaan. Seluruh 1.614 keluaran lengkap. Satu respons LIGHT terpotong. Daftar rerun kosong untuk tim ML. Paket siap untuk QA-07. |
 | QA-07 | Siap ditinjau | [Keputusan setelah ML-12](../../evaluation/QA-07.md), [evaluasi awal](../../evaluation/qa07_evaluation.ipynb) | 13 Desember 2026. E4 lulus QA-05 (85% vs 82%). Untuk deployment gunakan E4 sebagai model utama dan E0 sebagai pembanding. McNemar per seed belum signifikan. Paket final ml08-e4-final. |
-| QA-08 | Berjalan | [Review ML-09](#2026-12-16--tinjauan-ml-09-untuk-qa-08) | Menunggu tindak lanjut tim ML dan verifikasi ulang sebelum penerimaan tutorial training. |
+| QA-08 | Siap ditinjau | [Tutorial terpadu](../tutorial/README.md) · [Evaluasi](../tutorial/03-evaluasi.md) · [Verifikasi](#verifikasi-qa-08) | Tutorial terpadu dan audit lokal siap ditinjau. Uji oleh anggota lain dikecualikan dari cakupan QA-08. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
@@ -36,6 +36,21 @@ Kontrak DATA-09 test-pack/2 diterima untuk implementasi. Finalisasi QA-05 memver
 ### 2026-12-13 - Penguncian QA-05
 
 PR #31 memuat manifest qa-05-v1. Verifikasi dua split dan paket DATA-09 lulus untuk 338 dialog. Runner menyiapkan 538 prediksi per model. Sepuluh tes QA-05 dan seluruh 14 tes evaluasi lulus. Pemeriksaan server memakai simulasi.
+
+### Verifikasi QA-08
+
+16 Desember 2026 · Acuan `49918f0` ditambah draf QA-08. Tindak lanjut training [#64](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/64), [review data #62](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/62#issuecomment-7757770481) dan [review deployment #60](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/60#issuecomment-7757773158) sudah masuk ke main. Tim QA menyatukan empat bab dalam Markdown dan menyiapkan [langkah penerimaan](../tutorial/README.md#uji-penerimaan-qa-08).
+
+**Hasil dari salinan bersih** menggunakan arsip Git dan draf tutorial di Windows, Python 3.14.7. Paket ML-07 dan tiga masukan DATA-09 dibaca dari Downloads. Mesin dan interpreter masih sama dengan lingkungan kerja QA.
+
+- 140 rujukan lokal pada kelima Markdown tersedia, termasuk 34 tautan berjangkar dan 16 PNG dengan checksum blok valid. Empat tautan PR dan dua tautan web eksternal dapat dibuka.
+- `python -B -m unittest discover -s evaluation` lulus 14 tes. `python -B -m unittest training.tests.test_ml07 training.tests.test_ml08 training.tests.test_ml12 deployment.test_deployment app.test_presets` lulus 34 tes.
+- [Bukti audit](../tutorial/img/yasser/audit-qa08.png) mencakup 1.614 keluaran, 29 pemeriksaan dan nol rerun. Mode `check` ML-12 mengonfirmasi E0, held-out dan metrik QA-07. [Grafik](../tutorial/img/yasser/hasil-e4.png) memakai rekap ML-12 tersimpan. Training, batch E4 dan penilaian Gemma tidak diulang.
+
+**Batas verifikasi.** Pada 16 Desember 2026, pemilik QA-08 memutuskan untuk melewati replikasi oleh anggota lain. Catatan ini memperbarui cakupan uji pada checklist awal.
+
+- Verifikasi data dengan `--scope all` belum lulus pada arsip tanpa hasil build. Ada 13 artefak v2 dan 9 artefak v1 yang tidak tersedia.
+- Ollama dan model GGUF tidak tersedia di lingkungan QA. Bukti demo pada bab 4 berasal dari pengujian deployment.
 
 ### 2026-12-16 · Tinjauan ML-09 untuk QA-08
 
