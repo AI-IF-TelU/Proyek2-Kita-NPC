@@ -171,7 +171,7 @@ Tampilannya di notebook, dengan daftar cek di atas dan grafik di bawah:
 
 ![Keluaran akhir notebook ML-11 di VS Code](img/darel/ml11-colab.png)
 
-Angkamu bisa sedikit berbeda, terutama bila GPU-nya lain. Yang perlu sama adalah polanya: NLL turun jauh dari E0, dan `Status: ok`.
+Angkamu bisa sedikit berbeda, terutama bila GPU-nya lain. Yang perlu sama adalah polanya: NLL turun jauh dari E0, dan `Status: ok`. Bila statusnya `failed`, sel terakhir berhenti dengan `RuntimeError` dan tidak mencetak "Selesai", walau checkpoint sudah terpilih. Jangan mengemas adapter itu, jangan mengulang training demi skor lain, dan kirim `report.json` ke Darel.
 
 | Hasil di Drive | Isi |
 | --- | --- |
@@ -232,7 +232,10 @@ EXPERIMENT = "E4"
 ADAPTER_RUN = "ml11-e4-uji-namamu/train/adapter_best"
 AUDIT = "/content/drive/MyDrive/Kita-NPC/runs/ml11-e4-uji-namamu/train/report.json"
 STATUS = "sementara"
+PACKAGE_SUFFIX = "-namamu"  # akhiran unik, supaya paket anggota lain tidak tertimpa
 ```
+
+Notebook membentuk `PACKAGE` dari `ml08-e4-sementara-namamu`, lalu `LOCAL_OUT` dan `DRIVE_OUT` dari nama itu. Dua anggota yang memakai akhiran berbeda tidak saling menimpa. Notebook juga berhenti bila folder tujuan di Drive sudah ada. Pengemasan ditolak bila `report.json` tidak berstatus `ok`.
 
 Jalankan semua sel. Hasil yang benar:
 
@@ -304,7 +307,7 @@ Evaluasi akhir memakai 100 kasus dengan 2 seed, dinilai oleh model lain (Gemma 2
 
 ### Batas hasil ini
 
-- Selisih E4 dan E0 hanya 6 dari 200 jawaban dan belum diuji signifikansinya. Kami hanya menyimpulkan bahwa E4 memenuhi kriteria.
+- Selisih E4 dan E0 hanya 6 dari 200 jawaban, dan uji McNemar eksak dua sisi ([QA-07](../../evaluation/QA-07.md)) menunjukkan selisih itu belum signifikan pada taraf 5%: p = 0,1460 untuk seed 42 dan p = 1,0000 untuk seed 43. E4 dipilih karena memenuhi kriteria QA-05, bukan karena terbukti lebih baik daripada E0.
 - Pada kategori aturan dunia, E4 sedikit di bawah E0 (67,5% dibanding 72,5%).
 - Beberapa hal diubah bersamaan di E4, jadi pengaruh masing-masing tidak bisa dipisahkan.
 - E4 dirancang setelah kami membaca kegagalan pada kasus evaluasi yang sama. Data latihnya tidak memakai nama, barang, atau tempat dari kasus itu, tetapi evaluasinya tidak sepenuhnya buta.

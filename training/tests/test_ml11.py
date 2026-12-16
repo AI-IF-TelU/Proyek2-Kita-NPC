@@ -110,6 +110,41 @@ class Notebook(unittest.TestCase):
             self.assertIn(needed, text)
         self.assertNotRegex(text, r"ghp_|github_pat_")
 
+    @staticmethod
+    def failure_cell():
+        cells = json.loads((TRAINING / "notebooks" / "colab_ml11.ipynb").read_text(encoding="utf-8"))["cells"]
+        return next("".join(c["source"]) for c in cells if "def run_failure" in "".join(c["source"]))
+
+    def run_failure(self):
+        """Ambil run_failure dari sel notebook, tanpa menjalankan sel (butuh Colab)."""
+        node = next(n for n in ast.parse(self.failure_cell()).body if isinstance(n, ast.FunctionDef) and n.name == "run_failure")
+        scope = {}
+        exec(compile(ast.Module([node], []), "colab_ml11", "exec"), scope)  # noqa: S102
+        return scope["run_failure"]
+
+    def test_failure_after_selected_checkpoint_is_reported(self):
+        failure = self.run_failure()(
+            {"status": "failed", "best": {"step": 121}, "checks": {"adapter_reloads_on_same_base": False, "loss_finite": True}}, 1)
+        self.assertIn("GAGAL", failure)
+        self.assertIn("121", failure)
+        self.assertIn("adapter_reloads_on_same_base", failure)
+        self.assertIn("jangan ulangi training", failure.lower())
+
+    def test_failed_report_is_reported_even_when_training_was_skipped(self):
+        self.assertTrue(self.run_failure()({"status": "failed", "best": {"step": 121}}, 0))
+
+    def test_missing_report_is_a_failure(self):
+        self.assertTrue(self.run_failure()({}, 1))
+
+    def test_passing_and_gate_b_runs_are_accepted(self):
+        run_failure = self.run_failure()
+        self.assertIsNone(run_failure({"status": "ok", "best": {"step": 121}, "checks": {"loss_finite": True}}, 0))
+        self.assertIsNone(run_failure({"status": "failed", "error": "NonFiniteLoss: semua checkpoint ditolak"}, 1))
+
+    def test_failure_is_raised_before_the_done_message(self):
+        text = self.failure_cell()
+        self.assertLess(text.index("raise RuntimeError(failure)"), text.index('print("Selesai.'))
+
 
 if __name__ == "__main__":
     unittest.main()

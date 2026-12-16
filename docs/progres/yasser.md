@@ -11,6 +11,7 @@ Baseline 5 Desember 2026. Susun matriks skenario EN/ID dan 10 NPC baru.
 | QA-05 | Siap ditinjau | [Manifest dan instruksi ML-07](../../evaluation/QA-05.md) | DATA-09 terverifikasi, judge dan ambang terkunci. Uji GPU dan server Ollama masih perlu dijalankan. |
 | QA-06 | Siap ditinjau | [Audit ML-07](../../evaluation/QA-06.md) dan [skrip](../../evaluation/qa06_audit.py), `275d37b` | 13 Desember 2026 · Paket ML-07 lulus 29/29 pemeriksaan. Seluruh 1.614 keluaran lengkap. Satu respons LIGHT terpotong. Daftar rerun kosong untuk tim ML. Paket siap untuk QA-07. |
 | QA-07 | Siap ditinjau | [Keputusan setelah ML-12](../../evaluation/QA-07.md), [evaluasi awal](../../evaluation/qa07_evaluation.ipynb) | 13 Desember 2026. E4 lulus QA-05 (85% vs 82%). Untuk deployment gunakan E4 sebagai model utama dan E0 sebagai pembanding. McNemar per seed belum signifikan. Paket final ml08-e4-final. |
+| QA-08 | Berjalan | [Review ML-09](#2026-12-16--tinjauan-ml-09-untuk-qa-08) | Menunggu tindak lanjut tim ML dan verifikasi ulang sebelum penerimaan tutorial training. |
 
 Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, ID tugas, hasil tes, tautan commit/PR atau versi artefak, dan langkah berikut. Catat siapa pengirim dan penerima untuk serah terima. Gunakan status dari [progres proyek](README.md).
 
@@ -35,3 +36,13 @@ Kontrak DATA-09 test-pack/2 diterima untuk implementasi. Finalisasi QA-05 memver
 ### 2026-12-13 - Penguncian QA-05
 
 PR #31 memuat manifest qa-05-v1. Verifikasi dua split dan paket DATA-09 lulus untuk 338 dialog. Runner menyiapkan 538 prediksi per model. Sepuluh tes QA-05 dan seluruh 14 tes evaluasi lulus. Pemeriksaan server memakai simulasi.
+
+### 2026-12-16 · Tinjauan ML-09 untuk QA-08
+
+Tim QA meninjau [tutorial training](../tutorial/02-training.md) pada `17e67b2` setelah PR [#52](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/52), #54 dan #55 masuk ke `main`. Tim ML diminta menindaklanjuti tiga temuan berikut.
+
+1. **Cegah pengemasan hasil training yang gagal.** Pada simulasi sel terakhir [notebook ML-11](../../training/notebooks/colab_ml11.ipynb), kode keluar 1 dengan checkpoint terpilih masih menghasilkan pesan “Selesai”. Dalam uji terpisah, `check_adapter()` di [skrip ML-08](../../training/scripts/ml08_package.py) menerima laporan berstatus `failed` dengan pemeriksaan muat ulang gagal saat hash cocok. Tambahkan tes regresi untuk hasil baru dan lama. Tampilkan kegagalan, cegah pengemasan, dan pertahankan larangan mengulang training demi skor lain. Laporan yang lulus dengan hash cocok harus tetap diterima.
+2. **Perbarui bagian 8.** [QA-07](../../evaluation/QA-07.md) sudah melaporkan uji McNemar eksak dua sisi. Selisih E4 dan E0 belum signifikan pada taraf 5% untuk seed 42 (p = 0,1460) maupun 43 (p = 1,0000). Pemilihan E4 mengikuti kriteria QA-05.
+3. **Bedakan folder paket uji di bagian 7.** Beri contoh akhiran unik pada `PACKAGE` sebelum membentuk `LOCAL_OUT` dan `DRIVE_OUT` di [notebook ML-08](../../training/notebooks/colab_ml08.ipynb). Dua anggota harus bisa membuat paket sementara masing-masing tanpa menimpa paket yang sudah ada.
+
+Sebanyak 130 tes training lulus dan 3 dilewati karena tokenizer Qwen dan Matplotlib belum tersedia. SHA-256 empat berkas data di Drive cocok dengan audit ML-11. Run resmi E4 berstatus `ok`, dengan checkpoint 121 dan NLL 1,8736. Hash konfigurasi dan bobot adapter cocok dengan manifest ML-08. Tinjauan ini tidak mencakup pelatihan ulang di GPU.
