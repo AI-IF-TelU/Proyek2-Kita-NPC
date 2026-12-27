@@ -26,8 +26,8 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 ### 2026-12-27 · Pengumpulan proyek 2 · Slide, laporan, dan info deployment
 
 - **Mandat:** permintaan Darel sebagai ketua untuk melengkapi repo dengan info deployment, laporan, dan slide. Jalur: `README.md`, `docs/DEPLOYMENT.md`, `docs/laporan/`, `docs/presentasi/`, dan berkas progres ini.
-- **Hasil:** [info deployment](../DEPLOYMENT.md), [laporan akhir](../laporan/laporan-akhir.md) (PDF 7 halaman), dan [slide](../presentasi/README.md) (25 halaman, PDF dan PPTX). README juga diperbarui: signifikansi E4, status deployment, dan daftar tutorial.
-- **Pemeriksaan:** semua tautan relatif di empat berkas Markdown ditemukan, dan tampilan kedua PDF ditinjau. Tidak ada kode yang berubah.
+- **Hasil:** [info deployment](../DEPLOYMENT.md), [laporan akhir](../laporan/laporan-akhir.md) (Markdown), dan [slide](../presentasi/README.md) (25 halaman, PDF dan PPTX). README juga diperbarui: signifikansi E4, status deployment, dan daftar tutorial.
+- **Pemeriksaan:** semua tautan relatif di empat berkas Markdown ditemukan, dan tampilan PDF slide ditinjau. Tidak ada kode yang berubah.
 - **Belum selesai:**
   - Demo daring belum ada. Aplikasi hanya berjalan lokal, dan bobot E4 masih terbatas untuk tim.
   - Repo sekarang publik, sedangkan keputusan 8 Desember 2026 tentang berkas ML-04 mengandalkan repo privat. Tiga berkas (`predictions.jsonl` E0 dan E3, serta `blind_responses.jsonl`) memuat jawaban model untuk 169 dialog LIGHT. Teks sumbernya tidak ikut. Perlu keputusan ketua dan tinjauan Dianne.

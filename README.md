@@ -7,7 +7,7 @@ Proyek ini melatih **Qwen3-4B-Instruct** menjadi karakter NPC game yang bisa dia
 | Dokumen | Buka |
 | --- | --- |
 | Info deployment | [Cara menjalankan, arsitektur, dan status akses](docs/DEPLOYMENT.md) |
-| Laporan | [PDF](docs/laporan/laporan-akhir.pdf) · [Markdown](docs/laporan/laporan-akhir.md) |
+| Laporan | [Laporan akhir](docs/laporan/laporan-akhir.md) |
 | Slide presentasi | [PDF](docs/presentasi/Kita-NPC-slide.pdf) · [PPTX](docs/presentasi/Kita-NPC-slide.pptx) |
 
 ## Hasil
