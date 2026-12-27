@@ -23,6 +23,22 @@ VPS hanya menjalankan **E4**. Satu model memakai sekitar 3 GB memori, dan tanpa 
 
 Ganti `<domain>`, `<user>`, dan `<ip-vps>` di semua perintah berikut.
 
+## 0. Periksa VPS yang sudah dipakai
+
+Lewati langkah ini bila VPS masih kosong. Perintah berikut hanya membaca:
+
+```bash
+lsb_release -ds; nproc; free -h; df -h /; sudo ss -tlnp; sudo ufw status; systemctl is-active caddy nginx apache2 docker ollama
+```
+
+| Temuan | Yang dilakukan |
+| --- | --- |
+| Port 80 atau 443 sudah dipakai | Jangan pasang Caddy. Tambahkan `<domain>` ke web server yang ada, diarahkan ke `127.0.0.1:8501` dengan dukungan WebSocket |
+| Ada layanan lain yang diakses dari luar | Izinkan port-nya di `ufw` **sebelum** `ufw enable`, supaya tidak terputus |
+| SSH tidak memakai port 22 | Izinkan port SSH itu dulu. Bila terlewat, kamu bisa terkunci dari server |
+| Ollama sudah terpasang | Periksa versinya. Memasang 0.40.22 akan mengganti versi yang ada |
+| RAM tersedia kurang dari 4 GB, atau disk kosong kurang dari 15 GB | Kosongkan dulu, atau pakai VPS lain |
+
 ## 1. Siapkan server
 
 Di VPS:
@@ -122,7 +138,7 @@ sudo systemctl enable --now kita-npc
 
 ## 5. Pasang domain dan HTTPS
 
-Ganti isi `/etc/caddy/Caddyfile` dengan:
+Tambahkan blok ini ke `/etc/caddy/Caddyfile`. Pada pemasangan baru, hapus dulu blok contoh `:80`:
 
 ```text
 <domain> {
