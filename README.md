@@ -2,6 +2,14 @@
 
 Proyek ini melatih **Qwen3-4B-Instruct** menjadi karakter NPC game yang bisa diajak bicara. NPC harus tetap pada perannya, mengingat percakapan, menaati aturan dunianya, dan menolak permintaan yang tidak sesuai karakternya. Training memakai QLoRA, dan hasilnya dibandingkan dengan model asli tanpa training (E0).
 
+## Dokumen pengumpulan
+
+| Dokumen | Buka |
+| --- | --- |
+| Info deployment | [Cara menjalankan, arsitektur, dan status akses](docs/DEPLOYMENT.md) |
+| Laporan | [PDF](docs/laporan/laporan-akhir.pdf) · [Markdown](docs/laporan/laporan-akhir.md) |
+| Slide presentasi | [PDF](docs/presentasi/Kita-NPC-slide.pdf) · [PPTX](docs/presentasi/Kita-NPC-slide.pptx) |
+
 ## Hasil
 
 | Model | Data latih | Respons OK (200) |
@@ -13,7 +21,7 @@ Proyek ini melatih **Qwen3-4B-Instruct** menjadi karakter NPC game yang bisa dia
 
 E4 memenuhi kriteria yang dikunci sebelum evaluasi, sehingga menjadi model default untuk demo. E0 ditampilkan sebagai pembanding.
 
-Selisih E4 dan E0 hanya 6 dari 200 respons dan belum diuji signifikansinya. Penilaian dilakukan otomatis dengan Gemma 2 9B dan tes frasa, dalam bahasa Inggris. Rincian dan batas lainnya ada di [laporan evaluasi E4](training/audit/ML-12-laporan.md).
+Selisih E4 dan E0 hanya 6 dari 200 respons dan belum signifikan (McNemar p = 0,146 untuk seed 42 dan p = 1,000 untuk seed 43). Penilaian dilakukan otomatis dengan Gemma 2 9B dan tes frasa, dalam bahasa Inggris. Rincian dan batas lainnya ada di [laporan evaluasi E4](training/audit/ML-12-laporan.md).
 
 ## Alur proyek
 
@@ -27,7 +35,7 @@ flowchart LR
     F --> G[Simulator NPC]
 ```
 
-Tahap GGUF, Ollama, dan simulator adalah bagian deployment. Kodenya belum ada di `main`.
+Tahap GGUF, Ollama, dan simulator adalah bagian deployment. Aplikasinya berjalan lokal, dan belum ada demo daring.
 
 ## Struktur repo
 
@@ -36,6 +44,8 @@ Tahap GGUF, Ollama, dan simulator adalah bagian deployment. Kodenya belum ada di
 | [`data/`](data/) | Skrip pengolahan data, tes, dan audit |
 | [`training/`](training/README.md) | Konfigurasi, skrip, notebook, dan hasil training |
 | [`evaluation/`](evaluation/README.md) | Kasus uji, penilai otomatis, dan laporan evaluasi |
+| [`deployment/`](deployment/) | Konfigurasi Ollama, uji GGUF, dan [panduan demo](deployment/DEMO.md) |
+| [`app/`](app/) | Simulator Streamlit dan preset karakter |
 | [`docs/`](docs/) | Rancangan, keputusan, checklist, progres, dan log |
 | [`docs/tutorial/`](docs/tutorial/) | Tutorial untuk menjalankan ulang proyek |
 
@@ -45,12 +55,12 @@ Teks dataset mentah, adapter, dan model **tidak disimpan di Git**. Anggota tim m
 
 | Tujuan | Buka |
 | --- | --- |
+| Menjalankan simulator | [Info deployment](docs/DEPLOYMENT.md) |
+| Mengikuti semua tahap | [Daftar tutorial](docs/tutorial/README.md) |
 | Menjalankan ulang training | [Tutorial training](docs/tutorial/02-training.md) |
 | Memakai model E4 | [Panduan serah terima model](training/ML-08-serah-terima.md) |
 | Memahami rancangan | [Rancangan teknis](docs/RANCANGAN.md), lalu [RETRAIN-V2](docs/RETRAIN-V2.md) dan [RETRAIN-V3](docs/RETRAIN-V3.md) |
 | Melihat evaluasi E0, E1, dan E3-v2 | [Laporan QA-07](evaluation/QA-07.md) |
-
-Tutorial bagian data, evaluasi, dan deployment menyusul.
 
 Tes training bisa dijalankan tanpa GPU:
 
