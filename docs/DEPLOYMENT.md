@@ -5,7 +5,7 @@ Kita-NPC berjalan sebagai simulator web **lokal**: Streamlit untuk tampilan dan 
 | Hal | Status |
 | --- | --- |
 | Kode dan panduan | Publik di repo ini |
-| Demo daring | **Belum ada.** Aplikasi baru diuji di laptop. Panduan pemasangannya ada di [demo publik di VPS](DEPLOY-VPS.md) |
+| Demo daring | **Belum ada.** Aplikasi baru diuji di laptop. Paket pemasangannya sudah siap di [demo publik dengan Coolify](DEPLOY-VPS.md) |
 | Berkas model GGUF | Terbatas untuk anggota tim, tidak disimpan di Git |
 
 ## Arsitektur
@@ -65,7 +65,7 @@ Waktu diukur pada laptop RTX 3050 Ti 4 GB dengan RAM 16 GB. Data lengkapnya ada 
 
 ## Dokumen terkait
 
-- [Demo publik di VPS](DEPLOY-VPS.md): pemasangan dengan domain dan HTTPS, belum dijalankan
+- [Demo publik di VPS dengan Coolify](DEPLOY-VPS.md): pemasangan E4 dengan HTTPS, belum dijalankan
 - [Panduan demo](../deployment/DEMO.md): langkah lengkap, skenario, dan rencana cadangan
 - [Tutorial deployment](tutorial/04-deployment.md): ekspor GGUF, Modelfile, dan daftar error
 - [Serah terima model](../training/ML-08-serah-terima.md): asal paket E4

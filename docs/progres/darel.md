@@ -27,9 +27,10 @@ Perbarui tabel ketika status berubah. Untuk riwayat penting, tambahkan tanggal, 
 
 - **Mandat:** permintaan Darel sebagai ketua untuk melengkapi repo dengan info deployment, laporan, dan slide. Jalur: `README.md`, `docs/DEPLOYMENT.md`, `docs/laporan/`, `docs/presentasi/`, dan berkas progres ini.
 - **Hasil:** [info deployment](../DEPLOYMENT.md), [laporan akhir](../laporan/laporan-akhir.md) (Markdown), dan [slide](../presentasi/README.md) (25 halaman, PDF dan PPTX). README juga diperbarui: signifikansi E4, status deployment, dan daftar tutorial.
-- **Pemeriksaan:** semua tautan relatif di empat berkas Markdown ditemukan, dan tampilan PDF slide ditinjau. Tidak ada kode yang berubah.
+- **Pemeriksaan:** semua tautan relatif di empat berkas Markdown ditemukan, dan tampilan PDF slide ditinjau. Dokumennya tidak mengubah kode. Kode demo publik dicatat di bawah.
 - **Belum selesai:**
-  - Demo daring belum ada. Darel memutuskan memakai VPS agar URL aktif terus. [Panduan VPS](../DEPLOY-VPS.md) sudah ditulis tetapi belum dijalankan di server. Konfigurasi E4 saja diuji lokal dengan Ollama tiruan. **Handoff ke Debby:** tinjau panduan dan sediakan GGUF E4.
+  - Demo daring belum aktif. Darel memutuskan memakai VPS dengan Coolify, dan mengerjakannya sendiri tanpa handoff ke anggota lain. Mandat ketua ini mencakup `docker-compose.yml`, `deployment/coolify/**`, dan `docs/DEPLOY-VPS.md`. Berkas Debby yang sudah ada tidak diubah.
+  - Paket Coolify dan [notebook GGUF E4](../../training/notebooks/colab_gguf.ipynb) sudah ditulis ([panduan](../DEPLOY-VPS.md)). Diuji lokal dengan Ollama tiruan: aplikasi berjalan dengan E4 saja, dan lima skenario `mulai.sh` sesuai harapan. Image Docker, notebook, dan VPS belum dijalankan.
   - Repo sekarang publik, sedangkan keputusan 8 Desember 2026 tentang berkas ML-04 mengandalkan repo privat. Tiga berkas (`predictions.jsonl` E0 dan E3, serta `blind_responses.jsonl`) memuat jawaban model untuk 169 dialog LIGHT. Teks sumbernya tidak ikut. Perlu keputusan ketua dan tinjauan Dianne.
 
 ### 2026-12-16 · ML-09 · Tindak lanjut review QA-08 ([PR #64](https://github.com/AI-IF-TelU/Proyek2-Kita-NPC/pull/64))
