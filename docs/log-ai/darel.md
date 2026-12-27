@@ -2,6 +2,20 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Darel.
 
+## 2026-12-27 · Sembunyikan mode Compare di demo publik
+
+- **Anggota aktif dan peran:** Darel, ML Engineer, dengan mandat ketua untuk `app/app.py` dan `app/test_app.py`.
+- **Agen atau alat:** Claude Code di aplikasi desktop (model Claude Opus 5.6).
+- **Tindakan AI yang benar-benar dilakukan:** menyembunyikan pilihan Mode dan Model bila hanya ada satu model, menambah satu tes, dan memperbarui panduan; membuat commit.
+- **File repo yang diubah:** `app/app.py`, `app/test_app.py`.
+- **Tes dan hasil aktual:** 13 tes aplikasi lulus. Dengan konfigurasi demo publik dan Ollama tiruan, pilihan Mode tidak muncul dan pesan dijawab E4.
+
+### Prompt asli tersanitasi
+
+```text
+ya, sembunyikan mode Compare
+```
+
 ## 2026-12-27 · Demo publik E4 dengan Coolify
 
 - **Anggota aktif dan peran:** Darel, ML Engineer, dengan mandat ketua untuk `docker-compose.yml` dan `deployment/coolify/**`.

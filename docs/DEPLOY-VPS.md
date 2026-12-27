@@ -70,7 +70,7 @@ Subdomain perlu data DNS tipe A ke IP VPS. Tanpa domain, Coolify memberi alamat 
 4. Buka dari dua perangkat sekaligus. Jawaban diproses bergantian, jadi yang kedua menunggu.
 5. Pastikan `http://<ip-vps>:11434` **tidak** bisa dibuka.
 
-Pilihan Mode di sidebar tetap ada, tetapi keduanya hanya menampilkan E4.
+Pilihan Mode tidak muncul di sidebar karena demo publik hanya punya satu model.
 
 ## Bila ada masalah
 

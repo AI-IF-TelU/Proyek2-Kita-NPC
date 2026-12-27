@@ -73,6 +73,16 @@ class TestApp(unittest.TestCase):
         next(b for b in at.button if "Reset" in b.label).click().run()
         self.assertEqual(self.texts(at), [])
 
+    def test_single_model_hides_mode(self, chat, status):
+        cfg = npc_chat.load_models()
+        cfg.update(models={"ft": cfg["models"]["ft"]}, compare=["ft"])
+        with mock.patch.object(npc_chat, "load_models", return_value=cfg):
+            at = self.run_app()
+            self.assertEqual(len(at.radio), 0)
+            self.assertEqual(len(at.selectbox), 1)  # hanya pilihan karakter
+            at.chat_input[0].set_value("Hello").run()
+        self.assertEqual(self.texts(at), ["Hello", "[ft] reply 1"])
+
     def test_quick_prompt_and_preset_switch(self, chat, status):
         at = self.run_app()
         at.selectbox[0].set_value("blacksmith").run()
