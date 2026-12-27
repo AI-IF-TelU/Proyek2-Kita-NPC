@@ -191,7 +191,7 @@ Setelah kuantisasi, kedua model diuji ulang pada 40 soal pengembangan. E0 lolos 
 
 Mode Compare lambat karena VRAM 4 GB hanya memuat satu model, sehingga model dimuat ulang untuk setiap jawaban.
 
-Simulator berjalan **lokal**. Saat laporan ini ditulis, belum ada alamat demo daring. Cara menjalankan dan syarat aksesnya ada di [info deployment](../DEPLOYMENT.md).
+Demo publik E4 bisa dibuka di [npc.chromazone.my.id](https://npc.chromazone.my.id). Demo ini berjalan di VPS 2 inti tanpa GPU: pesan pertama dijawab sekitar 25 detik, dan tiga pesan berikutnya 5,5 sampai 9,8 detik. Perbandingan E0 dan E4 dijalankan **lokal**. Caranya ada di [info deployment](../DEPLOYMENT.md).
 
 ## 8. Keterbatasan
 

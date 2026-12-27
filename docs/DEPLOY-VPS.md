@@ -2,7 +2,7 @@
 
 Panduan ini membuat simulator bisa dibuka lewat internet dan tetap aktif. Coolify membangun aplikasi dari repo ini, mengatur HTTPS, dan menyalakannya lagi setelah server restart.
 
-> **Status:** belum dijalankan di VPS. Konfigurasi, skrip awal, dan aplikasinya sudah diuji lokal dengan Ollama tiruan. Image Docker belum pernah dibangun, dan kecepatan jawaban di CPU belum diketahui.
+> **Status:** aktif di [npc.chromazone.my.id](https://npc.chromazone.my.id) sejak 27 Desember 2026, di VPS 2 inti dengan RAM 8 GB. Empat pesan uji dijawab dalam 24,8 (pesan pertama), 5,5, 9,8, dan 6,2 detik. Pemakaian oleh beberapa pengunjung sekaligus belum diuji.
 
 ```mermaid
 flowchart LR
