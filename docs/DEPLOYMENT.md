@@ -1,11 +1,13 @@
 # Info deployment
 
-Kita-NPC berjalan sebagai simulator web **lokal**: Streamlit untuk tampilan dan Ollama untuk menjalankan model.
+**Demo publik: [npc.chromazone.my.id](https://npc.chromazone.my.id)**
+
+Kita-NPC adalah simulator web: Streamlit untuk tampilan dan Ollama untuk menjalankan model. Demo publik memakai E4 saja di VPS. Versi lokal bisa membandingkan E0 dan E4.
 
 | Hal | Status |
 | --- | --- |
 | Kode dan panduan | Publik di repo ini |
-| Demo daring | **Belum ada.** Aplikasi baru diuji di laptop. Paket pemasangannya sudah siap di [demo publik dengan Coolify](DEPLOY-VPS.md) |
+| Demo daring | Aktif sejak 27 Desember 2026, E4 saja. Pesan pertama sekitar 25 detik, berikutnya 5 sampai 10 detik (diuji satu pengguna). Cara pasang: [demo publik dengan Coolify](DEPLOY-VPS.md) |
 | Berkas model GGUF | Terbatas untuk anggota tim, tidak disimpan di Git |
 
 ## Arsitektur
@@ -49,7 +51,7 @@ Aplikasi terbuka di `http://localhost:8501`. Sidebar harus menampilkan `Ollama 0
 ## Berkas model
 
 - **Anggota tim** mengambil kedua GGUF dari penyimpanan tim, lalu mencocokkan SHA-256 dengan [`gguf-manifest.json`](../deployment/gguf-manifest.json).
-- **Pembaca di luar tim** bisa membaca kode dan membuat GGUF E0 sendiri dari [model publik Qwen](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) dengan [tutorial deployment](tutorial/04-deployment.md#2-ekspor-dan-kuantisasi-gguf). Bobot E4 belum dibagikan ke publik, jadi demo lengkap belum bisa dijalankan di luar tim.
+- **Pembaca di luar tim** bisa membaca kode dan membuat GGUF E0 sendiri dari [model publik Qwen](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) dengan [tutorial deployment](tutorial/04-deployment.md#2-ekspor-dan-kuantisasi-gguf). Bobot E4 belum dibagikan ke publik, jadi E4 hanya bisa dicoba lewat [demo publik](https://npc.chromazone.my.id).
 
 ## Hasil uji
 
@@ -65,7 +67,7 @@ Waktu diukur pada laptop RTX 3050 Ti 4 GB dengan RAM 16 GB. Data lengkapnya ada 
 
 ## Dokumen terkait
 
-- [Demo publik di VPS dengan Coolify](DEPLOY-VPS.md): pemasangan E4 dengan HTTPS, belum dijalankan
+- [Demo publik di VPS dengan Coolify](DEPLOY-VPS.md): pemasangan E4 dengan HTTPS
 - [Panduan demo](../deployment/DEMO.md): langkah lengkap, skenario, dan rencana cadangan
 - [Tutorial deployment](tutorial/04-deployment.md): ekspor GGUF, Modelfile, dan daftar error
 - [Serah terima model](../training/ML-08-serah-terima.md): asal paket E4

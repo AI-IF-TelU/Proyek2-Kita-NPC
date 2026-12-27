@@ -35,7 +35,7 @@ flowchart LR
     F --> G[Simulator NPC]
 ```
 
-Tahap GGUF, Ollama, dan simulator adalah bagian deployment. Aplikasinya berjalan lokal, dan belum ada demo daring.
+Tahap GGUF, Ollama, dan simulator adalah bagian deployment. Demo E4 bisa dicoba di [npc.chromazone.my.id](https://npc.chromazone.my.id). Perbandingan E0 dan E4 dijalankan lokal.
 
 ## Struktur repo
 

@@ -8,7 +8,7 @@ Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau meng
 - **Agen atau alat:** Claude Code di aplikasi desktop (model Claude Opus 5.6).
 - **Tindakan AI yang benar-benar dilakukan:** menulis Docker Compose, Dockerfile, skrip konfigurasi E4 saja, skrip awal Ollama, notebook pembuat GGUF, dan panduan; membuat commit.
 - **File repo yang diubah:** `docker-compose.yml`, `deployment/coolify/` (`Dockerfile`, `siapkan.py`, `mulai.sh`, `.gitattributes`), `training/notebooks/colab_gguf.ipynb`.
-- **Tes dan hasil aktual:** kedua mode aplikasi berjalan tanpa galat dengan Ollama tiruan, dan `/_stcore/health` menjawab 200. Lima skenario `mulai.sh` sesuai harapan. Image Docker belum dibangun, notebook belum dijalankan di Colab, dan belum dipasang di VPS.
+- **Tes dan hasil aktual:** kedua mode aplikasi berjalan tanpa galat dengan Ollama tiruan, dan `/_stcore/health` menjawab 200. Lima skenario `mulai.sh` sesuai harapan. Setelah itu notebook dijalankan di Colab (SHA-256 GGUF sama dengan yang resmi) dan paketnya dipasang di VPS. Empat pesan uji di demo publik dijawab.
 
 ### Prompt asli tersanitasi
 
