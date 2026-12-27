@@ -118,8 +118,9 @@ with st.sidebar:
     char_id = st.selectbox("Character preset", list(characters), format_func=lambda i: characters[i]["name"])
     character = characters[char_id]
     st.caption(f"{character['role'].capitalize()} · {character['location']}")
-    mode = st.radio("Mode", [MODE_COMPARE, MODE_ROLEPLAY])
-    if mode == MODE_COMPARE:
+    if len(cfg["models"]) == 1:  # demo publik: tidak ada pembanding, jadi langsung Roleplay
+        active = list(cfg["models"])
+    elif st.radio("Mode", [MODE_COMPARE, MODE_ROLEPLAY]) == MODE_COMPARE:
         active = list(cfg["compare"])
     else:
         keys = list(cfg["models"])
