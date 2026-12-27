@@ -2,6 +2,20 @@
 
 Gunakan [format log dan aturan sanitasi](README.md) ketika AI menambah atau mengubah kode untuk tugas Darel.
 
+## 2026-12-27 · Demo publik E4 dengan Coolify
+
+- **Anggota aktif dan peran:** Darel, ML Engineer, dengan mandat ketua untuk `docker-compose.yml` dan `deployment/coolify/**`.
+- **Agen atau alat:** Claude Code di aplikasi desktop (model Claude Opus 5.6).
+- **Tindakan AI yang benar-benar dilakukan:** menulis Docker Compose, Dockerfile, skrip konfigurasi E4 saja, skrip awal Ollama, notebook pembuat GGUF, dan panduan; membuat commit.
+- **File repo yang diubah:** `docker-compose.yml`, `deployment/coolify/` (`Dockerfile`, `siapkan.py`, `mulai.sh`, `.gitattributes`), `training/notebooks/colab_gguf.ipynb`.
+- **Tes dan hasil aktual:** kedua mode aplikasi berjalan tanpa galat dengan Ollama tiruan, dan `/_stcore/health` menjawab 200. Lima skenario `mulai.sh` sesuai harapan. Image Docker belum dibangun, notebook belum dijalankan di Colab, dan belum dipasang di VPS.
+
+### Prompt asli tersanitasi
+
+```text
+Atur saja bagaimana, langsung dari saya tanpa minta apa-apa ke anggota lain. VPS saya menggunakan Coolify untuk deply
+```
+
 ## 2026-12-16 · ML-09 · Tindak lanjut review QA-08 (PR #64)
 
 - **Anggota aktif dan peran:** Darel, ML Engineer.
